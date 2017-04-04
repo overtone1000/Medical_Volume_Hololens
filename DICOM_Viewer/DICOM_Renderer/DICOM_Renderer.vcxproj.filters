@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="src_d3d_sensible">
+      <UniqueIdentifier>{1c70abab-202e-4c06-9904-6092451f4ec5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src_d3d_considercombination">
+      <UniqueIdentifier>{48328d62-aa04-4813-8ff2-a2edfec060b5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src_TRM_dicom">
+      <UniqueIdentifier>{9b4461eb-5c07-4a19-9570-c3e793966b3c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src_TRM_dicom\Textures">
+      <UniqueIdentifier>{540db3d0-8002-4fba-9b41-109c9c8704af}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src_TRM_dicom\DCMTK">
+      <UniqueIdentifier>{1f76c87d-caf0-4843-8eb6-a45ba3ac849c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM_Medical_Volume">
+      <UniqueIdentifier>{15dbf8d7-9571-498b-a12b-ebec6371b1f7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM_Shaders">
+      <UniqueIdentifier>{de5f595a-4191-43e7-ad08-66198666aecf}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="cameraclass.cpp">
+      <Filter>src_d3d_considercombination</Filter>
+    </ClCompile>
+    <ClCompile Include="core.cpp">
+      <Filter>src_d3d_sensible</Filter>
+    </ClCompile>
+    <ClCompile Include="graphics_manager.cpp">
+      <Filter>src_d3d_sensible</Filter>
+    </ClCompile>
+    <ClCompile Include="user_input_manager.cpp">
+      <Filter>src_d3d_sensible</Filter>
+    </ClCompile>
+    <ClCompile Include="d3dclass.cpp">
+      <Filter>src_d3d_sensible</Filter>
+    </ClCompile>
+    <ClCompile Include="DCMTK_3DFileData.cpp">
+      <Filter>src_TRM_dicom\DCMTK</Filter>
+    </ClCompile>
+    <ClCompile Include="DCMTK_Operations.cpp">
+      <Filter>src_TRM_dicom\DCMTK</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_2D.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_3D.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\DXMathHelper.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture_Base.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture2D.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Volume.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Mesh.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\colorshader.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="cameraclass.h">
+      <Filter>src_d3d_considercombination</Filter>
+    </ClInclude>
+    <ClInclude Include="core.h">
+      <Filter>src_d3d_sensible</Filter>
+    </ClInclude>
+    <ClInclude Include="graphics_manager.h">
+      <Filter>src_d3d_sensible</Filter>
+    </ClInclude>
+    <ClInclude Include="user_input_manager.h">
+      <Filter>src_d3d_sensible</Filter>
+    </ClInclude>
+    <ClInclude Include="d3dclass.h">
+      <Filter>src_d3d_sensible</Filter>
+    </ClInclude>
+    <ClInclude Include="resource.h" />
+    <ClInclude Include="DCMTK_Operations.h">
+      <Filter>src_TRM_dicom\DCMTK</Filter>
+    </ClInclude>
+    <ClInclude Include="DCMTK_3DFileData.h">
+      <Filter>src_TRM_dicom\DCMTK</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_2D.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_3D.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Structs.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture_Base.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture2D.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Volume.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Mesh.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\colorshader.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="stone01.tga">
+      <Filter>Resource Files</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="DICOM_Renderer.rc">
+      <Filter>Resource Files</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Color_vs.hlsl">
+      <Filter>TRM_Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_ps.hlsl">
+      <Filter>TRM_Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_ps_monochromatic.hlsl">
+      <Filter>TRM_Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_vs.hlsl">
+      <Filter>TRM_Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Color_ps.hlsl">
+      <Filter>TRM_Shaders</Filter>
+    </FxCompile>
+  </ItemGroup>
+</Project>

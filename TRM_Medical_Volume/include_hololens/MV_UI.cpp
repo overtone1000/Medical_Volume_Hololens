@@ -1,0 +1,346 @@
+#include "pch.h"
+#include "MV_UI.h"
+
+MV_UI::MV_UI()
+{
+	
+	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationY | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
+	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
+
+	m_interactionManager = SpatialInteractionManager::GetForCurrentView();
+	m_interactionManager->InteractionDetected += ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>
+		(std::bind(&MV_UI::SpatialInteractionDetected, this, std::placeholders::_1, std::placeholders::_2));
+
+	m_spatialgesturerecognizer->Tapped += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>
+		(std::bind(&MV_UI::Tapped, this, std::placeholders::_1, std::placeholders::_2));
+	m_spatialgesturerecognizer->NavigationStarted += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>
+		(std::bind(&MV_UI::NavigationStarted, this, std::placeholders::_1, std::placeholders::_2));
+	m_spatialgesturerecognizer->NavigationUpdated += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationUpdatedEventArgs^>
+		(std::bind(&MV_UI::NavigationUpdated, this, std::placeholders::_1, std::placeholders::_2));
+	m_spatialgesturerecognizer->NavigationCompleted += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCompletedEventArgs^>
+		(std::bind(&MV_UI::NavigationCompleted, this, std::placeholders::_1, std::placeholders::_2));
+	m_spatialgesturerecognizer->NavigationCanceled += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>
+		(std::bind(&MV_UI::NavigationCanceled, this, std::placeholders::_1, std::placeholders::_2));
+
+	m_speechRecognizer = ref new SpeechRecognizer();
+	m_speechCommandList = ref new Vector<String^>();
+	m_speechCommandList->Clear();
+	m_speechCommandList->Append(StringReference(L"Reposition"));
+	m_speechCommandList->Append(StringReference(L"Test"));
+	m_speechCommandList->Append(StringReference(L"AxialView"));
+	m_speechCommandList->Append(StringReference(L"SagittalView"));
+	m_speechCommandList->Append(StringReference(L"CoronalView"));
+	m_speechCommandList->Append(StringReference(L"DefaultView"));
+	m_speechCommandList->Append(StringReference(L"BottomView"));
+	m_speechCommandList->Append(StringReference(L"SideView"));
+	m_speechCommandList->Append(StringReference(L"MeshDisplayModeNone"));
+	m_speechCommandList->Append(StringReference(L"MeshDisplayModeDepth"));
+	m_speechCommandList->Append(StringReference(L"MeshDisplayModeWire"));
+	m_speechCommandList->Append(StringReference(L"MeshDisplayModeSolid"));
+	m_speechCommandList->Append(StringReference(L"FloatingSlice"));
+	m_speechCommandList->Append(StringReference(L"LockSlice"));
+	m_speechCommandList->Append(StringReference(L"DefaultWindows"));
+	m_speechCommandList->Append(StringReference(L"SoftTissueWindows"));
+	m_speechCommandList->Append(StringReference(L"BoneWindows"));
+	m_speechCommandList->Append(StringReference(L"LungWindows"));
+
+	spConstraint = ref new SpeechRecognitionListConstraint(m_speechCommandList);
+	m_speechRecognizer->Constraints->Clear();
+	m_speechRecognizer->Constraints->Append(spConstraint);
+
+	create_task(m_speechRecognizer->CompileConstraintsAsync()).then
+	([this](SpeechRecognitionCompilationResult^ compilationResult)
+	{
+		if (compilationResult->Status == SpeechRecognitionResultStatus::Success)
+		{
+			TRM_utils::debug("Starting speech recognizer.");
+			m_speechRecognizer->ContinuousRecognitionSession->StartAsync();
+		}
+		else
+		{
+			TRM_utils::debug("Speech recognizer did not compile.");
+		}
+	});
+
+	m_speechRecognizer->StateChanged +=
+		ref new TypedEventHandler<SpeechRecognizer ^, SpeechRecognizerStateChangedEventArgs ^>
+		(std::bind(&MV_UI::VerbalInputStateChange, this, std::placeholders::_1, std::placeholders::_2));
+
+	m_speechRecognizer->ContinuousRecognitionSession->ResultGenerated +=
+		ref new TypedEventHandler<SpeechContinuousRecognitionSession^, SpeechContinuousRecognitionResultGeneratedEventArgs^>
+		(std::bind(&MV_UI::VerbalInputReceived, this, std::placeholders::_1, std::placeholders::_2));
+}
+
+MV_UI::~MV_UI()
+{
+this->Release();
+}
+
+void MV_UI::HookHandler(MV_UI_Handler_Interface* eventhandler)
+{
+	this->handler = eventhandler;
+}
+
+void MV_UI::Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
+{
+	this->holographicFrame = newholographicFrame;
+	this->coordinateSystem = coordinateSystem;
+	this->CheckForUserInput(pointerState);
+	initialized = true;
+}
+
+void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
+{
+	if (pointerState != nullptr)
+	{
+		SpatialPointerPose^ spp = pointerState->TryGetPointerPose(coordinateSystem);
+		if (spp != nullptr)
+		{
+			TRM_utils::debug("User input received.");
+			//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+			//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		}
+	}
+		//For debugging
+		
+		SpatialPointerPose^ spp_d = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		if (spp_d != nullptr)
+		{
+			//handler->SetOrientation(two_meters_ahead(spp_d), Medical_Structs::Anatomic_Orientation::Default, spp_d->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+			//TRM_utils::debug("Debug reorientation");
+			//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp_d->Head);
+		}
+		
+}
+
+void MV_UI::VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args)
+{
+	if (args->State==SpeechRecognizerState::SoundStarted)
+	{
+		TRM_utils::debug("Speech Recognition: Sound Started.");
+	}
+	else if (args->State == SpeechRecognizerState::SoundEnded)
+	{
+		TRM_utils::debug("Speech Recognition: Sound Ended.");
+	}
+	else if (args->State==SpeechRecognizerState::SpeechDetected)
+	{
+		TRM_utils::debug("Speech Recognition: Speech Detected.");
+	}
+	else if (args->State==SpeechRecognizerState::Capturing)
+	{
+		TRM_utils::debug("Speech Recognition: Capturing.");
+	}
+	else if (args->State==SpeechRecognizerState::Processing)
+	{
+		TRM_utils::debug("Speech Recognition: Processing.");
+	}
+	else
+	{
+		TRM_utils::debug("Speech Recognition: " + TRM_utils::tostring((long long)args->State));
+	}
+}
+
+void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args)
+{
+	if (!initialized) { return; }
+	TRM_utils::debug("Interpreting speech recognition. Confidence of a match is " + TRM_utils::tostring((float)args->Result->RawConfidence));
+	if (args->Result->RawConfidence > 0.5f)
+	{
+		unsigned int i;
+		if (m_speechCommandList->IndexOf(args->Result->Text, &i))
+		{
+			switch (i)
+			{
+			case 0: //Reposition
+			{TRM_utils::debug("Verbal reposition requested.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			ChangePosition(spp); }
+			break;
+			case 1: //Test
+			{TRM_utils::debug("Verbal request test functional if this output is visible."); }
+			break;
+			case 2: //Axial orientation
+			{TRM_utils::debug("Verbal request for axial orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 3: //Sagittal orientation
+			{TRM_utils::debug("Verbal request for sagittal orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 4: //Coronal orientation
+			{TRM_utils::debug("Verbal request for coronal orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 5: //Default orientation
+			{TRM_utils::debug("Verbal request for default orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 6: //Bottom orientation
+			{TRM_utils::debug("Verbal request for bottom orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 7: //Side orientation
+			{TRM_utils::debug("Verbal request for side orientation received.");
+			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			break;
+			case 8: //Meshdisplaymodenone
+			{
+				TRM_utils::debug("Verbal request for no mesh received.");
+				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::None);
+			}
+			break;
+			case 9: //Meshdisplaymodedepth
+			{
+				TRM_utils::debug("Verbal request for depth mesh received.");
+				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::DepthOnly);
+			}
+			break;
+			case 10: //Meshdisplaymodewire
+			{
+				TRM_utils::debug("Verbal request for wire mesh received.");
+				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::Wire);
+			}
+			break;
+			case 11: //Meshdisplaymodesolid
+			{
+				TRM_utils::debug("Verbal request for solid mesh received.");
+				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::Solid);
+			}
+			break;
+			case 12: //FloatingSlice
+			{
+				TRM_utils::debug("Verbal request for floating slice received.");
+				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+				handler->SetDisplayMode(Medical_Structs::DisplayMode::FloatingSlice);
+				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
+			}
+			break;
+			case 13: //LockSlice
+			{
+				TRM_utils::debug("Verbal request for locked slice received.");
+				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+				handler->SetDisplayMode(Medical_Structs::DisplayMode::LockedSlice);
+				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
+			}
+			break;
+			case 14: //Default windows
+			{
+				TRM_utils::debug("Verbal request for default windows received.");
+				handler->SetDefaultWindows();
+			}
+			break;
+			case 15: //Soft tissue windows
+			{
+				TRM_utils::debug("Verbal request for soft tissue windows received.");
+				handler->SetWindows(50, 250);
+			}
+			break;
+			case 16: //Bone windows
+			{
+				TRM_utils::debug("Verbal request for bone windows received.");
+				handler->SetWindows(400, 1800);
+			}
+			break;
+			case 17: //Lung windows
+			{
+				TRM_utils::debug("Verbal request for lung windows received.");
+				handler->SetWindows(-550, 1600);
+			}
+			break;
+			default:
+			{
+				TRM_utils::debug("Recognized verbal request, but no corresponding defined action.");
+			}
+			break;
+			}
+		}
+	}
+}
+
+void MV_UI::ChangePosition(SpatialPointerPose^ spp)
+{
+	
+	TRM_utils::debug("Changing position.");
+	handler->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+}
+
+void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
+{
+	TRM_utils::debug("Interaction detected");
+	if (!this->handler) { return; }
+	if (this->handler->Initialized())
+	{
+		m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
+	}
+}
+
+void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ args)
+{
+	if (!initialized) { return; }
+	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
+	if (args->TapCount == 1)
+	{
+		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	if(args->TapCount == 2)
+	{ 
+		handler->RunMC(1250); //800 looked pretty good. 850 may get rid of some skin and leave only arteries and kidneys?
+		//handler->StartMeshRenderingTest();
+	}
+}
+
+void MV_UI::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)
+{
+	TRM_utils::debug("Navigation started");
+	last_scroll_value = 0;
+}
+
+void MV_UI::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigationUpdatedEventArgs ^ args)
+{
+	//TRM_utils::debug("Navigation updated");
+	handler->TexturespaceDistanceDelta(args->NormalizedOffset.y - last_scroll_value);
+	last_scroll_value=args->NormalizedOffset.y;
+}
+
+void MV_UI::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNavigationCompletedEventArgs ^ args)
+{
+	TRM_utils::debug("Navigation completed");
+}
+
+void MV_UI::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialNavigationCanceledEventArgs ^ args)
+{
+	TRM_utils::debug("Navigation cancelled");
+}
+
+DirectX::XMFLOAT3 MV_UI::two_meters_ahead(SpatialPointerPose ^ spp)
+{
+	// Get the gaze direction relative to the given coordinate system.
+	const float3 headPosition = spp->Head->Position;
+	const float3 headDirection = spp->Head->ForwardDirection;
+
+	// The hologram is positioned two meters along the user's gaze direction.
+	static const float distanceFromUser = 2.0f; // meters
+	const float3 gazeAtTwoMeters = headPosition + (distanceFromUser * headDirection);
+
+	// This will be used as the translation component of the hologram's
+	// model transform.
+	return DirectX::XMFLOAT3(gazeAtTwoMeters.x, gazeAtTwoMeters.y, gazeAtTwoMeters.z);
+}
+
+void MV_UI::Release()
+{
+	if (m_speechRecognizer) {
+		//m_speechRecognizer->Close();
+	}
+	if (m_speechCommandList) {
+		//m_speechCommandList->Dispose();
+	}
+}

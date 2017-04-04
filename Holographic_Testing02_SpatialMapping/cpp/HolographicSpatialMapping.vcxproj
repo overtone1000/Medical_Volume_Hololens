@@ -1,0 +1,293 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{bea6cfdc-1696-40b6-a809-359f0daad909}</ProjectGuid>
+    <Keyword>HolographicApp</Keyword>
+    <RootNamespace>HolographicSpatialMapping</RootNamespace>
+    <DefaultLanguage>en-US</DefaultLanguage>
+    <MinimumVisualStudioVersion>14.0</MinimumVisualStudioVersion>
+    <AppContainerApplication>true</AppContainerApplication>
+    <ApplicationType>Windows Store</ApplicationType>
+    <WindowsTargetPlatformVersion>10.0.14393.0</WindowsTargetPlatformVersion>
+    <WindowsTargetPlatformMinVersion>10.0.10586.0</WindowsTargetPlatformMinVersion>
+    <ApplicationTypeRevision>10.0</ApplicationTypeRevision>
+    <EnableDotNetNativeCompatibleProfile>true</EnableDotNetNativeCompatibleProfile>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v140</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <PlatformToolset>v140</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\ImageContentTask.props" />
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\MeshContentTask.props" />
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\ShaderGraphContentTask.props" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <IncludePath>C:\Users\Tyler Moore\Dropbox\My Programs\Visual Studio\TRM_Medical_Volume\include;C:\Users\Tyler Moore\Dropbox\My Programs\Visual Studio\TRM_Medical_Volume\include_hololens;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Link>
+      <AdditionalDependencies>d2d1.lib; d3d11.lib; dxgi.lib; dwrite.lib; windowscodecs.lib; %(AdditionalDependencies); </AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories); $(VCInstallDir)\lib\store; $(VCInstallDir)\lib</AdditionalLibraryDirectories>
+      <IgnoreSpecificDefaultLibraries>mincore.lib;kernel32.lib;ole32.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+    </Link>
+    <ClCompile>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(IntermediateOutputPath);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Link>
+      <AdditionalDependencies>d2d1.lib; d3d11.lib; dxgi.lib; dwrite.lib; windowscodecs.lib; %(AdditionalDependencies); </AdditionalDependencies>
+      <AdditionalLibraryDirectories>%(AdditionalLibraryDirectories); $(VCInstallDir)\lib\store; $(VCInstallDir)\lib</AdditionalLibraryDirectories>
+      <IgnoreSpecificDefaultLibraries>mincore.lib;kernel32.lib;ole32.lib;%(IgnoreSpecificDefaultLibraries)</IgnoreSpecificDefaultLibraries>
+    </Link>
+    <ClCompile>
+      <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
+      <PrecompiledHeaderOutputFile>$(IntDir)pch.pch</PrecompiledHeaderOutputFile>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(IntermediateOutputPath);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\colorshader.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_2D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_3D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubes.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Structs.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture2D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Texture_Base.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Medical_Volume.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Mesh.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MeshObjects.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI_Handler_Interface.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ProjectIncludes.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.h" />
+    <ClInclude Include="AppView.h" />
+    <ClInclude Include="Content\GetDataFromIBuffer.h" />
+    <ClInclude Include="Content\RealtimeSurfaceMeshRenderer.h" />
+    <ClInclude Include="Content\SurfaceMesh.h" />
+    <ClInclude Include="HolographicSpatialMappingMain.h" />
+    <ClInclude Include="Common\DeviceResources.h" />
+    <ClInclude Include="Common\DirectXHelper.h" />
+    <ClInclude Include="Common\CameraResources.h" />
+    <ClInclude Include="Common\StepTimer.h" />
+    <ClInclude Include="Content\SpatialInputHandler.h" />
+    <ClInclude Include="Content\ShaderStructures.h" />
+    <ClInclude Include="pch.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\colorshader.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_2D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_3D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\DXMathHelper.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubes.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture2D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture_Base.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Volume.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Mesh.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MeshObjects.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.cpp" />
+    <ClCompile Include="AppView.cpp" />
+    <ClCompile Include="Content\RealtimeSurfaceMeshRenderer.cpp" />
+    <ClCompile Include="Content\SurfaceMesh.cpp" />
+    <ClCompile Include="HolographicSpatialMappingMain.cpp" />
+    <ClCompile Include="Common\DeviceResources.cpp" />
+    <ClCompile Include="Common\CameraResources.cpp" />
+    <ClCompile Include="Content\SpatialInputHandler.cpp" />
+    <ClCompile Include="pch.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <AppxManifest Include="Package.appxmanifest">
+      <SubType>Designer</SubType>
+    </AppxManifest>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\DepthPixelShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\GeometryShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Geometry</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Geometry</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_PixelShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\PixelShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_GeometryShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Geometry</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_ps_monochromatic.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_VertexShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Texture_VPRTVertexShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\VertexShader.hlsl">
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\VPRTVertexShader.hlsl">
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Content\SimpleLightingPixelShader.hlsl">
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Content\SolidColorPixelShader.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="Content\SurfaceVertexShader.hlsl">
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Content\SurfaceVPRTVertexShader.hlsl">
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Content\SurfaceGeometryShader.hlsl">
+      <ShaderType>Geometry</ShaderType>
+      <ShaderModel>5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\README.md" />
+    <None Include="MarchingCubeDictionary\mcdictionary_v04.dat">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_CT04.kdt">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_CT04.vol">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_MR01.kdt">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_MR01.vol">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_MR01_small.kdt">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+    <None Include="MedicalData\consolidated_MR01_small.vol">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\microsoft-sdk.png" />
+    <Image Include="Assets\smalltile-sdk.png" />
+    <Image Include="Assets\splash-sdk.scale-100.png">
+      <DeploymentContent>true</DeploymentContent>
+    </Image>
+    <Image Include="Assets\squaretile-sdk.scale-100.png">
+      <DeploymentContent>true</DeploymentContent>
+    </Image>
+    <Image Include="Assets\storelogo-sdk.png" />
+    <Image Include="Assets\tile-sdk.png" />
+    <Image Include="Assets\windows-sdk.png" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\ImageContentTask.targets" />
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\MeshContentTask.targets" />
+    <Import Project="$(VSINSTALLDIR)\Common7\IDE\Extensions\Microsoft\VsGraphics\ShaderGraphContentTask.targets" />
+  </ImportGroup>
+</Project>

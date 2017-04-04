@@ -1,0 +1,46 @@
+Texture3D shaderTexture;
+SamplerState SampleType;
+
+cbuffer ModelConstantBuffer : register(b0)
+{
+	float4x4 modelToWorld;
+	float4x4 normalToWorld;
+};
+
+// A constant buffer that stores each set of view and projection matrices in column-major format.
+cbuffer ViewProjectionConstantBuffer : register(b1)
+{
+	float4   cameraPosition;
+	float4   lightPosition;
+	float4x4 viewProjection[2];
+};
+
+cbuffer ImageConstants : register(b2)
+{
+	float WindowCenter;
+	float WindowWidth;
+	float EmptyBuffer1;
+	float EmptyBuffer2;
+}
+
+struct PixelInputType
+{
+	float4 position : SV_POSITION;
+	float3 tex : TEXCOORD0;
+};
+
+float4 main(PixelInputType input) : SV_TARGET
+{
+	float intensity = shaderTexture.Sample(SampleType, input.tex);
+
+	intensity = (intensity - WindowCenter) / WindowWidth + 0.5;
+
+	float4 textureColor;
+	// Sample the pixel color from the texture using the sampler at this texture coordinate location.
+	textureColor[0] = intensity;
+	textureColor[1] = intensity;
+	textureColor[2] = intensity;
+	textureColor[3] = 1.0F;
+
+	return textureColor;
+}

@@ -1,0 +1,36 @@
+#pragma once
+
+#ifndef D3D10_SHADER_ENABLE_STRICTNESS
+#define D3D10_SHADER_ENABLE_STRICTNESS (1 << 11)
+#endif
+
+#include <d3d11_4.h>
+#include <d3d10shader.h>
+#include <d3dcompiler.h>
+#include <directxmath.h>
+#include <fstream>
+#include "shaderbase.h"
+#include "TRM_utils.h"
+using namespace DirectX;
+//using namespace std;
+
+class colorshader : public shaderbase {
+public:
+	colorshader();
+	~colorshader();
+	bool Initialize(ID3D11Device*, HWND);
+	void Shutdown();
+	bool PushToContext(ID3D11DeviceContext*, const XMMATRIX&, const XMMATRIX&, const XMMATRIX&);
+	bool PushBuffersToContext(ID3D11DeviceContext*, const XMMATRIX&, const XMMATRIX&, const XMMATRIX&);
+	void PushShadersToContext(ID3D11DeviceContext*);
+
+private:
+	bool InitializeShader(ID3D11Device*, HWND, WCHAR*, WCHAR*);
+	void ShutdownShader();
+	
+private:
+	ID3D11VertexShader* m_vertexShader=nullptr;
+	ID3D11PixelShader* m_pixelShader = nullptr;
+	ID3D11InputLayout* m_layout = nullptr;
+	ID3D11Buffer* m_matrixBuffer = nullptr;
+};

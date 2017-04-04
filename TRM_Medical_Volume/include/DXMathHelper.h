@@ -1,0 +1,38 @@
+#pragma once
+
+#include <DirectXMath.h>
+#include <cmath>
+#include "TRM_utils.h"
+
+using namespace DirectX;
+
+namespace DXMathHelper
+{
+	const double PI = 3.1415926535897;
+	bool float_equal(float val1, float val2, float epsilon);
+	bool xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon);
+	void xmfloat3_copy(XMFLOAT3* from, XMFLOAT3* to);
+	void xmfloat3_cross(XMFLOAT3 v1, XMFLOAT3 v2, XMFLOAT3 *return_vector);
+	float xmfloat3_dot(XMFLOAT3 v1, XMFLOAT3 v2);
+	float xmfloat3_anglebetween(XMFLOAT3 v1, XMFLOAT3 v2);
+	float xmfloat3_length(XMFLOAT3 v);
+	std::string xmfloat3_tostring(XMFLOAT3 v);
+	XMFLOAT3 xmfloat3_rotate(XMFLOAT3 rotate_0, XMFLOAT3 origin, XMFLOAT3 axis, float angle);
+	XMFLOAT3 xmfloat3_norm(XMFLOAT3 v);
+	XMFLOAT3 xmfloat3_component_add(XMFLOAT3 v1, XMFLOAT3 v2);
+	XMFLOAT3 xmfloat3_component_subtract(XMFLOAT3 v1, XMFLOAT3 v2);
+	XMFLOAT3 xmfloat3_component_multiply(XMFLOAT3 v1, XMFLOAT3 v2);
+	XMFLOAT3 xmfloat3_component_divide(XMFLOAT3 v1, XMFLOAT3 v2);
+	XMFLOAT3 xmfloat3_component_average(XMFLOAT3 v1, XMFLOAT3 v2, float fraction);
+	XMFLOAT3 xmfloat3_component_add(XMFLOAT3 v1, float f);
+	XMFLOAT3 xmfloat3_component_subtract(XMFLOAT3 v1, float f);
+	XMFLOAT3 xmfloat3_component_multiply(XMFLOAT3 v1, float f);
+	XMFLOAT3 xmfloat3_component_divide(XMFLOAT3 v1, float f);
+	XMFLOAT3 xmfloat3_lerp(XMFLOAT3 start, XMFLOAT3 end, float along);
+	XMFLOAT4X4 xmfloat4X4_inverse(XMFLOAT4X4 m);
+	void xmfloat3_to_float3(XMFLOAT3 v, float* outval);
+	XMFLOAT3 Transform(XMFLOAT3 from_vector, XMMATRIX* transform);
+	float PointPlaneDistance(XMFLOAT3 v, XMFLOAT3 plane_p[3]);
+	bool LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane_p[3], XMFLOAT3* result);
+};
+

@@ -1,0 +1,57 @@
+#pragma once
+
+#include <Collection.h>
+#include "TRM_utils.h"
+#include "ProjectIncludes.h"
+#include "MV_UI_Handler_Interface.h"
+
+using namespace Platform;
+using namespace Platform::Collections;
+using namespace Windows::Foundation;
+using namespace Windows::Foundation::Collections;
+using namespace Windows::Foundation::Numerics;
+using namespace Windows::Media::SpeechRecognition;
+using namespace Windows::Graphics::Holographic;
+using namespace Windows::UI::Input::Spatial;
+using namespace concurrency;
+using namespace Windows::Perception::Spatial;
+
+class MV_UI
+{
+public:
+	MV_UI();
+	~MV_UI();
+	void HookHandler(MV_UI_Handler_Interface* eventhandler);
+	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
+	void Release();
+
+
+private:
+	MV_UI_Handler_Interface* handler;
+	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
+	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);
+	void VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args);
+	void ChangePosition(SpatialPointerPose^ spp);
+
+	void SpatialInteractionDetected(SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^);
+	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
+	float last_scroll_value = 0;
+
+	void NavigationStarted(SpatialGestureRecognizer^ sender, SpatialNavigationStartedEventArgs^ args);
+	void NavigationUpdated(SpatialGestureRecognizer^ sender, SpatialNavigationUpdatedEventArgs^ args);
+	void NavigationCompleted(SpatialGestureRecognizer^ sender, SpatialNavigationCompletedEventArgs^ args);
+	void NavigationCanceled(SpatialGestureRecognizer^ sender, SpatialNavigationCanceledEventArgs^ args);
+
+	SpeechRecognizer^ m_speechRecognizer;
+	Vector<String^>^ m_speechCommandList;
+	SpeechRecognitionListConstraint^ spConstraint;
+	HolographicFrame^ holographicFrame;
+	SpatialCoordinateSystem^ coordinateSystem;
+
+	bool initialized = false;
+
+	DirectX::XMFLOAT3 two_meters_ahead(SpatialPointerPose^ spp);
+
+	SpatialGestureRecognizer^		m_spatialgesturerecognizer;
+	SpatialInteractionManager^ m_interactionManager;
+};

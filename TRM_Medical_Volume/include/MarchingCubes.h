@@ -1,0 +1,65 @@
+#pragma once
+
+//#include <ppltasks.h>    // For create_task
+ 
+#include <vector>
+#include <map>
+#include "MarchingCube.h"
+#include "MarchingCubeDictionary.h"
+#include "TRM_utils.h"
+#include "Medical_Texture3D.h"
+#include "Mesh.h"
+#include "MarchingCubeCalculator.h"
+#include <thread>
+#include "kdtree.h"
+
+class MarchingCubes
+{
+
+public:
+	struct Vertex_MC
+	{
+		XMFLOAT3 pos;
+		XMFLOAT3 norm;
+		XMFLOAT4 col;
+	};
+
+private:
+	Mesh<Vertex_MC> resulting_mesh;
+	unsigned long Convert_MCEdge_To_ID(Data_3D_Reference::Indices3D VoxelIndices, int EdgeIndex);
+	void DefineEdgeContributions();
+
+	std::vector<unsigned long> edge_contribution;
+	unsigned int Voxels_Per_Row;
+	unsigned int Voxels_Per_Slice;
+
+	kdtree kdt;
+
+public:
+	MarchingCubes();
+	~MarchingCubes();
+
+	MarchingCubeCases::FullCase Build_bruteforce(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value);
+	void Build(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value);
+	//void BuildAsync(ID3D11Device * dev, Medical_Volume * mv, float isosurface_value);
+	void Render(ID3D11DeviceContext* devContext, int indexedinstances);
+	void Initialize_mcdict(std::string mcdict_filename);
+	void Initialize_kdtree(Medical_Volume* mv, std::string filename);
+	bool StillBuilding();
+
+private:
+	bool kdtree_initialized = false;
+	bool continue_building = false;
+	std::thread build_thread;
+	//Concurrency::task<void> build_task;
+	ID3D11Device* dev; Medical_Volume* mv;  float isosurface_value;
+	void Build_Background();
+	void Join_Thread();
+	void ProcessCubes_Background();
+
+	std::mutex vertices_vector_mutex;
+	std::mutex indices_vector_mutex;
+	std::vector<unsigned long> indices;
+	std::vector<Vertex_MC> vertices;
+	std::map<unsigned int, unsigned int> index_vertex_dictionary; //key is the 
+};

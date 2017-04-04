@@ -7,6 +7,10 @@
 *.userosscache
 *.sln.docstates
 
+# Medical imaging data
+*.vol
+*.kdt
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
