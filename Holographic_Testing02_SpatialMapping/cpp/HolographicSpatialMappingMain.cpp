@@ -403,15 +403,15 @@ bool HolographicSpatialMappingMain::Render(
             {
 				switch (m_med_vol->GetMeshDisplayMode())
 				{
-				case MV_UI_Handler_Interface::MeshDisplayMode::DepthOnly:
+				case MV_UI::MeshDisplayMode::DepthOnly:
 					context->OMSetRenderTargets(0, nullptr, depthStencilView);
 					m_meshRenderer->RenderDepthOnly(pCameraResources->IsRenderingStereoscopic());
 					break;
-				case MV_UI_Handler_Interface::MeshDisplayMode::Wire:
+				case MV_UI::MeshDisplayMode::Wire:
 					context->OMSetRenderTargets(1, targets, depthStencilView);
 					m_meshRenderer->Render(pCameraResources->IsRenderingStereoscopic(), true);
 					break;
-				case MV_UI_Handler_Interface::MeshDisplayMode::Solid:
+				case MV_UI::MeshDisplayMode::Solid:
 					context->OMSetRenderTargets(1, targets, depthStencilView);
 					m_meshRenderer->Render(pCameraResources->IsRenderingStereoscopic(), false);
 					break;

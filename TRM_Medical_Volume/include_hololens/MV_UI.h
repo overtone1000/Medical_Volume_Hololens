@@ -3,7 +3,7 @@
 #include <Collection.h>
 #include "TRM_utils.h"
 #include "ProjectIncludes.h"
-#include "MV_UI_Handler_Interface.h"
+class Medical_Volume_Hololens; //forward declare and then reference the header only in the cpp to avoid circular reference
 
 using namespace Platform;
 using namespace Platform::Collections;
@@ -19,15 +19,23 @@ using namespace Windows::Perception::Spatial;
 class MV_UI
 {
 public:
-	MV_UI();
+	enum MeshDisplayMode
+	{
+		None,
+		DepthOnly,
+		Wire,
+		Solid
+	};
+
+	MV_UI(Medical_Volume_Hololens* const eventhandler);
 	~MV_UI();
-	void HookHandler(MV_UI_Handler_Interface* eventhandler);
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
 
 
 private:
-	MV_UI_Handler_Interface* handler;
+	Medical_Volume_Hololens* handler;
+
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
 	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);
 	void VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args);

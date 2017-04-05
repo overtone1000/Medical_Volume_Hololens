@@ -3,11 +3,18 @@
 
 
 //const std::string study_of_interest = "consolidated_MR01_small";
-const std::string study_of_interest = "consolidated_MR01";
+//const std::string study_of_interest = "consolidated_MR01";
 //const std::string study_of_interest = "consolidated_CT04";
+const std::string study_of_interest = "consolidated_CTfaceLeah_v01";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
+	user_interface = new MV_UI(this);
+}
+
+Medical_Volume_Hololens::~Medical_Volume_Hololens()
+{
+	delete user_interface;
 }
 
 /*
@@ -70,8 +77,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		);
 
 		m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
-
-		user_interface.HookHandler(this);
 
 		Transform_Transition::TransformState initialstate;
 		initialstate.time = 0;
@@ -149,11 +154,6 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
 
-void Medical_Volume_Hololens::TexturespaceDistanceDelta(float texturespacedistance_delta)
-{
-	Medical_Volume::TexturespaceDistanceDelta(texturespacedistance_delta);
-}
-
 /*
 void Medical_Volume_Hololens::ReorientSlice(long long currenttime)
 {
@@ -172,12 +172,6 @@ void Medical_Volume_Hololens::ReorientSlice(long long currenttime, Windows::Perc
 	OrientSliceTowardCamera(currenttime,camview);
 }
 */
-
-void Medical_Volume_Hololens::SetDisplayMode(DisplayMode mode)
-{
-	Medical_Volume::SetDisplayMode(mode);
-}
-
 void Medical_Volume_Hololens::SetDefaultWindows()
 {
 	t3D->default_windows();
@@ -186,11 +180,6 @@ void Medical_Volume_Hololens::SetDefaultWindows()
 void Medical_Volume_Hololens::SetWindows(float Center, float Width)
 {
 	t3D->update_window(Center, Width);
-}
-
-bool Medical_Volume_Hololens::Initialized()
-{
-	return Medical_Volume::Initialized();
 }
 
 void Medical_Volume_Hololens::StartMeshRenderingTest()
@@ -355,7 +344,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->PSSetShaderResources(0, 1, t3D->get_textureview_pp());
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
-	//mesh_slice.Render(deviceContext,2);
+	mesh_slice.Render(deviceContext, 2);
 
 	//deviceContext->PSSetSamplers(0, 1, nullptr);
 	c_shader_hl.PushToContext(deviceContext);
@@ -401,7 +390,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	user_interface.Update(holographicFrame, m_referenceFrame->CoordinateSystem, pointerState);
+	user_interface->Update(holographicFrame, m_referenceFrame->CoordinateSystem, pointerState);
 
 	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(m_referenceFrame->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
 	Transform_Transition::View camview;
@@ -566,7 +555,7 @@ void Medical_Volume_Hololens::ReleaseResources()
 	// Release camera-specific resources.
 	if (m_viewProjectionConstantBuffer) { m_viewProjectionConstantBuffer->Release(); m_viewProjectionConstantBuffer = nullptr; }
 
-	user_interface.Release();
+	user_interface->Release();
 }
 
 SpatialCoordinateSystem ^ Medical_Volume_Hololens::GetCoordinateSystem()
@@ -574,12 +563,12 @@ SpatialCoordinateSystem ^ Medical_Volume_Hololens::GetCoordinateSystem()
 	return m_referenceFrame->CoordinateSystem;
 }
 
-MV_UI_Handler_Interface::MeshDisplayMode Medical_Volume_Hololens::GetMeshDisplayMode()
+MV_UI::MeshDisplayMode Medical_Volume_Hololens::GetMeshDisplayMode()
 {
 	return meshdisplaymode;
 }
 
-void Medical_Volume_Hololens::SetMeshDisplayMode(MeshDisplayMode new_mode)
+void Medical_Volume_Hololens::SetMeshDisplayMode(MV_UI::MeshDisplayMode new_mode)
 {
 	this->meshdisplaymode = new_mode;
 }

@@ -6,7 +6,7 @@
 #include "Medical_Texture3D.h"
 #include "DXMathHelper.h"
 
-#include <d3d11_4.h>
+#include <d3d11.h>
 //#include "DCMTK_Operations.h"
 #include "Data_2D.h"
 #include "Mesh.h"

@@ -161,9 +161,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h">
       <Filter>TRM\Hololens</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI_Handler_Interface.h">
-      <Filter>TRM\Hololens</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ProjectIncludes.h">
       <Filter>TRM\Hololens</Filter>
     </ClInclude>
@@ -295,6 +292,12 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <AppxManifest Include="Package.appxmanifest" />
@@ -308,6 +311,8 @@
     <None Include="MedicalData\consolidated_MR01.vol" />
     <None Include="MedicalData\consolidated_MR01.kdt" />
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v01.kdt" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v01.vol" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\microsoft-sdk.png">

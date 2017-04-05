@@ -7,8 +7,6 @@
 #include "ShaderSet.h"
 #include "ShaderSet_Hololens.h"
 #include "TextureFileOperations.h"
-#include "MV_UI_Handler_Interface.h"
-
 #include "MV_UI.h"
 
 /*
@@ -55,11 +53,11 @@ using namespace Windows::Foundation::Collections;
 using namespace Windows::Foundation::Numerics;
 using namespace WindowsHolographicCodeSamples;
 
-class Medical_Volume_Hololens :	public Medical_Volume, MV_UI_Handler_Interface
+class Medical_Volume_Hololens :	public Medical_Volume
 {
 public:
 	Medical_Volume_Hololens();
-	//~Medical_Volume_Hololens();
+	~Medical_Volume_Hololens();
 	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator);
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
@@ -67,19 +65,16 @@ public:
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
 
-	MeshDisplayMode GetMeshDisplayMode();
+	MV_UI::MeshDisplayMode GetMeshDisplayMode();
 	
-	//These are necessary for the MV_UI_Handler_Interface
 	void SetPosition(DirectX::XMFLOAT3 position, long long time); 
-	void SetMeshDisplayMode(MeshDisplayMode new_mode);
+	void SetMeshDisplayMode(MV_UI::MeshDisplayMode new_mode);
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime);
-	void TexturespaceDistanceDelta(float texturespacedistance_delta);
 	//void ReorientSlice(long long currenttime);
 	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ head);
-	void SetDisplayMode(Medical_Structs::DisplayMode mode);
+
 	void SetDefaultWindows();
 	void SetWindows(float Center, float Width);
-	bool Initialized();
 	void StartMeshRenderingTest();
 	
 protected:
@@ -101,11 +96,11 @@ private:
 	bool updateMC = false;
 
 private:
-	MeshDisplayMode meshdisplaymode=MeshDisplayMode::Solid;
+	MV_UI::MeshDisplayMode meshdisplaymode= MV_UI::MeshDisplayMode::Solid;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
 	
-	MV_UI user_interface;
+	MV_UI* user_interface;
 	
 	Windows::Perception::Spatial::SpatialStationaryFrameOfReference^ m_referenceFrame;
 	

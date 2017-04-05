@@ -1,9 +1,11 @@
 #include "pch.h"
 #include "MV_UI.h"
+#include "Medical_Volume_Hololens.h" //include here to avoid the circular reference problem
 
-MV_UI::MV_UI()
+MV_UI::MV_UI(Medical_Volume_Hololens* const eventhandler)
 {
-	
+	this->handler = eventhandler;
+
 	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationY | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
 
@@ -73,12 +75,7 @@ MV_UI::MV_UI()
 
 MV_UI::~MV_UI()
 {
-this->Release();
-}
-
-void MV_UI::HookHandler(MV_UI_Handler_Interface* eventhandler)
-{
-	this->handler = eventhandler;
+	this->Release();
 }
 
 void MV_UI::Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
@@ -193,25 +190,25 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 8: //Meshdisplaymodenone
 			{
 				TRM_utils::debug("Verbal request for no mesh received.");
-				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::None);
+				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::None);
 			}
 			break;
 			case 9: //Meshdisplaymodedepth
 			{
 				TRM_utils::debug("Verbal request for depth mesh received.");
-				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::DepthOnly);
+				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::DepthOnly);
 			}
 			break;
 			case 10: //Meshdisplaymodewire
 			{
 				TRM_utils::debug("Verbal request for wire mesh received.");
-				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::Wire);
+				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::Wire);
 			}
 			break;
 			case 11: //Meshdisplaymodesolid
 			{
 				TRM_utils::debug("Verbal request for solid mesh received.");
-				handler->SetMeshDisplayMode(MV_UI_Handler_Interface::MeshDisplayMode::Solid);
+				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::Solid);
 			}
 			break;
 			case 12: //FloatingSlice
@@ -292,7 +289,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	}
 	if(args->TapCount == 2)
 	{ 
-		handler->RunMC(1250); //800 looked pretty good. 850 may get rid of some skin and leave only arteries and kidneys?
+		handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
 		//handler->StartMeshRenderingTest();
 	}
 }

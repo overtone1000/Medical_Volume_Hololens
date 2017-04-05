@@ -4,7 +4,7 @@
 #define D3D10_SHADER_ENABLE_STRICTNESS (1 << 11)
 #endif
 
-#include <d3d11_4.h>
+#include <d3d11.h>
 #include <d3d10shader.h>
 #include <d3dcompiler.h>
 #include <directxmath.h>
