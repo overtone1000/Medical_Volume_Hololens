@@ -71,7 +71,7 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>C:\Users\Tyler Moore\Dropbox\My Programs\Visual Studio\TRM_Medical_Volume\include;C:\Users\Tyler Moore\Dropbox\My Programs\Visual Studio\TRM_Medical_Volume\include_DCMTK;$(VC_IncludePath);$(IncludePath);C:\Program Files (x86)\DCMTK\include</IncludePath>
+    <IncludePath>..\..\TRM_Medical_Volume\include;..\..\TRM_Medical_Volume\include_DCMTK;$(VC_IncludePath);$(IncludePath);C:\Program Files (x86)\DCMTK\include</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
@@ -189,10 +189,18 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
