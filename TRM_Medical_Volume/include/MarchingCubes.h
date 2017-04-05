@@ -21,11 +21,17 @@ public:
 	{
 		XMFLOAT3 pos;
 		XMFLOAT3 norm;
-		XMFLOAT4 col;
+		//XMFLOAT4 col;
+	};
+	struct Vertex_MC_Fancy
+	{
+		XMFLOAT3 pos;
+		XMFLOAT3 norm;
 	};
 
 private:
 	Mesh<Vertex_MC> resulting_mesh;
+	Mesh<Vertex_MC_Fancy> fancy_mesh;
 	unsigned long Convert_MCEdge_To_ID(Data_3D_Reference::Indices3D VoxelIndices, int EdgeIndex);
 	void DefineEdgeContributions();
 
@@ -43,6 +49,7 @@ public:
 	void Build(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value);
 	//void BuildAsync(ID3D11Device * dev, Medical_Volume * mv, float isosurface_value);
 	void Render(ID3D11DeviceContext* devContext, int indexedinstances);
+	void RenderFancy(ID3D11DeviceContext* devContext, int indexedinstances);
 	void Initialize_mcdict(std::string mcdict_filename);
 	void Initialize_kdtree(Medical_Volume* mv, std::string filename);
 	bool StillBuilding();

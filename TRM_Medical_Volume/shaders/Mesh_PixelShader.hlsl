@@ -13,13 +13,18 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 	float4x4 viewProjection[2];
 };
 
+cbuffer ColorBuffer : register(b3)
+{
+	float4 meshcolor;
+};
+
 // Per-pixel data.
 struct PixelShaderInput
 {
 	float4 screenPos   : SV_POSITION;
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
-	float3 color       : COLOR0;
+	//float3 color       : COLOR0;
 	uint        idx         : TEXCOORD0;
 };
 
@@ -27,7 +32,7 @@ struct PixelShaderInput
 float4 main(PixelShaderInput input) : SV_TARGET
 {	
 	float3 lightDiffuseColorValue = float3(1.f, 1.f, 1.f);
-	float3 objectBaseColorValue = float3(input.color);
+	float3 objectBaseColorValue = meshcolor;
 
 	// N is the surface normal, which points directly away from the surface.
 	float3 N = normalize(input.worldNorm);
@@ -70,5 +75,5 @@ float4 main(PixelShaderInput input) : SV_TARGET
 	//const float3 oneMinusColorFadeFactor = float3(1.f, 1.f, 1.f) - (float3)colorFadeFactor;
 	//const float3 fadedColor = (surfaceLitColor * oneMinusColorFadeFactor) + (float3(0.75f, 0.1f, 0.1f) * (float3)colorFadeFactor);
 
-	return float4(surfaceLitColor, 1.f);
+	return float4(surfaceLitColor, meshcolor[3]);
 }

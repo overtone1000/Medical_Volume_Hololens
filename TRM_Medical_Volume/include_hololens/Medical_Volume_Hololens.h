@@ -80,6 +80,7 @@ public:
 protected:
 	MarchingCubes marchcubes;
 	bool render_mc = false;
+	bool render_fancy_mc = true;
 
 	TRM_utils::stopwatch pausecase;
 	bool pausing = false;
@@ -111,6 +112,10 @@ private:
 	ViewProjectionConstantBuffer viewProjectionConstantBufferData; //this needs to be updated every frame
 	ID3D11Buffer* m_viewProjectionConstantBuffer;
 
+	bool update_color_buffer = true;
+	XMFLOAT4 meshcolor = XMFLOAT4(0.66, 0.39, 0.72, 1);
+	ID3D11Buffer* m_PS_colorbuffer;
+
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	
 	D3D11_VIEWPORT m_d3dViewport;
@@ -118,6 +123,7 @@ private:
 	ShaderSet_Hololens t_shader_hl;
 	ShaderSet_Hololens c_shader_hl;
 	ShaderSet_Hololens mesh_shader_hl;
+	ShaderSet_Hololens mesh_shader_fancy_hl;
 	
 	std::string GetVolumeFileName(); //temporary function
 };

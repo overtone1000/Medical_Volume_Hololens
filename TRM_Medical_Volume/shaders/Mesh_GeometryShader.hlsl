@@ -15,7 +15,7 @@ struct GeometryShaderInput
 	float4 screenPos   : SV_POSITION;
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
-	float3 color       : COLOR0;
+	//float3 color       : COLOR0;
 	uint        instId      : TEXCOORD0;
 };
 
@@ -25,7 +25,7 @@ struct GeometryShaderOutput
 	float4 screenPos   : SV_POSITION;
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
-	float3 color       : COLOR0;
+	//float3 color       : COLOR0;
 	uint        idx         : TEXCOORD0;
 	uint        rtvId       : SV_RenderTargetArrayIndex;
 };
@@ -42,7 +42,7 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 		output.screenPos = input[i].screenPos;
 		output.worldPos = input[i].worldPos;
 		output.worldNorm = input[i].worldNorm;
-		output.color = input[i].color;
+		//output.color = input[i].color;
 		output.idx = input[i].instId;
 		output.rtvId = input[i].instId;
 		outStream.Append(output);

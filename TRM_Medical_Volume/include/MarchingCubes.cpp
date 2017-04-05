@@ -92,7 +92,8 @@ void MarchingCubes::DefineEdgeContributions()
 }
 
 MarchingCubes::MarchingCubes() :
-	resulting_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST)
+	resulting_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST),
+	fancy_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST)
 {
 }
 
@@ -217,7 +218,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 							{
 								TRM_utils::debug("Key " + TRM_utils::tostring(this_vertex_ID) + " not found.");
 								Vertex_MC thisvert;
-								thisvert.col = XMFLOAT4(1, 1, 1, 1);
+								//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 								thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 								thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 								//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
@@ -232,7 +233,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 
 								vertices.push_back(thisvert);
 
-								thisvert.col = XMFLOAT4(1, 0, 0, 1);
+								//thisvert.col = XMFLOAT4(1, 0, 0, 1);
 								vertices.push_back(thisvert); //Add a red "back" vertex
 
 								//TRM_utils::debug("Vertex added: " + TRM_utils::tostring(thisvert.pos.x) + ", " + TRM_utils::tostring(thisvert.pos.y) + ", " + TRM_utils::tostring(thisvert.pos.z) + "; total vertices = " + TRM_utils::tostring(vertices.size()));
@@ -329,6 +330,11 @@ void MarchingCubes::BuildAsync(ID3D11Device* dev, Medical_Volume* mv, float isos
 void MarchingCubes::Render(ID3D11DeviceContext * devContext, int indexedinstances)
 {
 	resulting_mesh.Render(devContext, indexedinstances);
+}
+
+void MarchingCubes::RenderFancy(ID3D11DeviceContext * devContext, int indexedinstances)
+{
+	fancy_mesh.Render(devContext, indexedinstances);
 }
 
 void MarchingCubes::Initialize_mcdict(std::string mcdict_filename)
@@ -641,7 +647,7 @@ void MarchingCubes::ProcessCubes_Background()
 				Data_3D_Reference::Indices3D i3D = mv->GetTexture()->volumedata.CubeIndex1D_to_Indices3D(thiscubeindex);
 
 				Vertex_MC dummyvert;
-				dummyvert.col = XMFLOAT4(0, 0, 0, 0);
+				//dummyvert.col = XMFLOAT4(0, 0, 0, 0);
 				dummyvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
 				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
@@ -684,7 +690,7 @@ void MarchingCubes::ProcessCubes_Background()
 						{
 							sw_fullanalysis_transforms.start();
 							Vertex_MC thisvert;
-							thisvert.col = XMFLOAT4(1, 1, 1, 1);
+							//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);

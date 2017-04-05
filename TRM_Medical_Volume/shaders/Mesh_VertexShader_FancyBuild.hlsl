@@ -18,7 +18,7 @@ struct VertexShaderInput
 {
 	float3 pos     : POSITION;
 	float3 norm : NORMAL0;
-	float4 color   : COLOR0;
+	//float4 color   : COLOR0;
 	uint        instId  : SV_InstanceID;
 };
 
@@ -30,7 +30,7 @@ struct VertexShaderOutput
 	float4 screenPos   : SV_POSITION;
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
-	float3 color       : COLOR0;
+	//float3 color       : COLOR0;
 	uint        rtvId      : TEXCOORD0;  // SV_InstanceID % 2
 };
 
@@ -57,7 +57,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	output.screenPos = (min16float4)pos;
 
 	// Pass a color.
-	output.color = input.color;
+	//output.color = input.color;
 
 	// Set the instance ID. The pass-through geometry shader will set the
 	// render target array index to whatever value is set here.

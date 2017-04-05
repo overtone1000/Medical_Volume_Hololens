@@ -76,6 +76,16 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 			)
 		);
 
+		// Create a constant buffer to set the mesh color
+		const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(meshcolor), D3D11_BIND_CONSTANT_BUFFER);
+		DX::ThrowIfFailed(
+			device->CreateBuffer(
+				&constantBufferDesc_meshcolorbuffer,
+				nullptr,
+				&m_PS_colorbuffer
+			)
+		);
+
 		m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
 
 		Transform_Transition::TransformState initialstate;
@@ -307,6 +317,20 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		);
 	}
 
+	// Loading is asynchronous. Resources must be created before they can be updated.
+	if (deviceContext != nullptr && m_PS_colorbuffer != nullptr && update_color_buffer) {
+		// Update the view and projection matrices.
+		deviceContext->UpdateSubresource(
+			m_PS_colorbuffer,
+			0,
+			nullptr,
+			&meshcolor,
+			0,
+			0
+		);
+		update_color_buffer = false;
+	}
+
 
 	//Load the current position_transform into the buffer
 	if (update_transform_buffer)
@@ -361,9 +385,15 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 	if (render_mc)
 	{
+		deviceContext->PSSetConstantBuffers(3, 1, &m_PS_colorbuffer);
 		//TRM_utils::debug("Rendering marching cubes result.");
 		mesh_shader_hl.PushToContext(deviceContext);
 		marchcubes.Render(deviceContext, 2);
+		if (render_fancy_mc)
+		{
+			mesh_shader_fancy_hl.PushToContext(deviceContext);
+			marchcubes.RenderFancy(deviceContext, 2);
+		}
 		//TRM_utils::debug("Done rendering marching cubes result.");
 	}
 }
@@ -559,6 +589,7 @@ void Medical_Volume_Hololens::ReleaseResources()
 
 	// Release camera-specific resources.
 	if (m_viewProjectionConstantBuffer) { m_viewProjectionConstantBuffer->Release(); m_viewProjectionConstantBuffer = nullptr; }
+	if (m_PS_colorbuffer) { m_PS_colorbuffer->Release(); m_PS_colorbuffer = nullptr; }
 
 	user_interface->Release();
 }
@@ -613,8 +644,7 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	{
 		Medical_Texture3D::vertex_input_description(),
 		Medical_Texture3D::normal_input_description(),
-		Medical_Texture3D::color_input_description()
-
+		//Medical_Texture3D::color_input_description()
 	};
 	mesh_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
 	//mesh_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
