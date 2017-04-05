@@ -45,7 +45,8 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const eventhandler)
 	m_speechCommandList->Append(StringReference(L"SoftTissueWindows"));
 	m_speechCommandList->Append(StringReference(L"BoneWindows"));
 	m_speechCommandList->Append(StringReference(L"LungWindows"));
-
+	m_speechCommandList->Append(StringReference(L"ShowSlice"));
+	m_speechCommandList->Append(StringReference(L"HideSlice"));
 	spConstraint = ref new SpeechRecognitionListConstraint(m_speechCommandList);
 	m_speechRecognizer->Constraints->Clear();
 	m_speechRecognizer->Constraints->Append(spConstraint);
@@ -249,6 +250,16 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			{
 				TRM_utils::debug("Verbal request for lung windows received.");
 				handler->SetWindows(-550, 1600);
+			}
+			break;
+			case 18://Show slice
+			{
+				handler->SetSliceDisplay(true);
+			}
+			break;
+			case 19://Hide slice
+			{
+				handler->SetSliceDisplay(false);
 			}
 			break;
 			default:

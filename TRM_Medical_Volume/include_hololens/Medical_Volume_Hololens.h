@@ -95,7 +95,11 @@ private:
 	float isosurface_value = 0;
 	bool updateMC = false;
 
+public:
+	void SetSliceDisplay(bool showslice);
+
 private:
+	bool showslice = true;
 	MV_UI::MeshDisplayMode meshdisplaymode= MV_UI::MeshDisplayMode::Solid;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);

@@ -218,6 +218,11 @@ void Medical_Volume_Hololens::StopMC()
 	render_mc = false;
 }
 
+void Medical_Volume_Hololens::SetSliceDisplay(bool showslice)
+{
+	this->showslice = showslice;
+}
+
 bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose)
 {
 	// Loading is asynchronous. Resources must be created before they can be updated.
@@ -344,11 +349,11 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->PSSetShaderResources(0, 1, t3D->get_textureview_pp());
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
-	mesh_slice.Render(deviceContext, 2);
+	if (showslice) { mesh_slice.Render(deviceContext, 2); }
 
 	//deviceContext->PSSetSamplers(0, 1, nullptr);
 	c_shader_hl.PushToContext(deviceContext);
-	mesh_slicerim.Render(deviceContext, 2);
+	if (showslice) { mesh_slicerim.Render(deviceContext, 2); }
 	mesh_cube.Render(deviceContext, 2);
 	mesh_3Dcursor.Render(deviceContext, 2);
 	mesh_axes.Render(deviceContext, 2);
