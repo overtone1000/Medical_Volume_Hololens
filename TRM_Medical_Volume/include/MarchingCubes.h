@@ -4,6 +4,7 @@
  
 #include <vector>
 #include <map>
+#include <list>
 #include "MarchingCube.h"
 #include "MarchingCubeDictionary.h"
 #include "TRM_utils.h"
@@ -27,6 +28,15 @@ public:
 	{
 		XMFLOAT3 pos;
 		XMFLOAT3 norm;
+		XMFLOAT3 voxel_center;
+		unsigned int creation_time;
+	};
+	struct FancyCube
+	{
+		int creation_time;
+		std::vector<Vertex_MC_Fancy> fancy_vertices;
+		std::vector<unsigned long> fancy_indices;
+		std::vector<unsigned long> normal_indices;
 	};
 
 private:
@@ -47,6 +57,7 @@ public:
 
 	MarchingCubeCases::FullCase Build_bruteforce(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value);
 	void Build(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value);
+	void BuildFancy(ID3D11Device* dev, Medical_Volume* mv, float isosurface_value, unsigned int time_constant);
 	//void BuildAsync(ID3D11Device * dev, Medical_Volume * mv, float isosurface_value);
 	void Render(ID3D11DeviceContext* devContext, int indexedinstances);
 	void RenderFancy(ID3D11DeviceContext* devContext, int indexedinstances);
@@ -61,12 +72,31 @@ private:
 	//Concurrency::task<void> build_task;
 	ID3D11Device* dev; Medical_Volume* mv;  float isosurface_value;
 	void Build_Background();
+	void Build_Background_Fancy(unsigned int time_constant);
 	void Join_Thread();
+	
 	void ProcessCubes_Background();
-
 	std::mutex vertices_vector_mutex;
 	std::mutex indices_vector_mutex;
 	std::vector<unsigned long> indices;
 	std::vector<Vertex_MC> vertices;
 	std::map<unsigned int, unsigned int> index_vertex_dictionary; //key is the 
+
+	struct BuildPerformance
+	{
+		unsigned int cubes_processed;
+		unsigned int blank_cubes;
+		std::string ToDebugString()
+		{
+			std::string retval="";
+			retval += "Fraction of cubes that are blank=" + TRM_utils::tostring((float)blank_cubes / (float)cubes_processed);
+			return retval;
+		}
+	};
+	BuildPerformance bf;
+	std::mutex performance_mutex;
+
+	void ProcessCubes_Background_Fancy();
+	std::list<FancyCube> fancycubequeue;
+	std::mutex fancycube_mutex;
 };

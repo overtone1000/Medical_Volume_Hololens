@@ -227,3 +227,16 @@ const D3D11_INPUT_ELEMENT_DESC Medical_Texture3D::normal_input_description()
 	retval.InstanceDataStepRate = 0;
 	return retval;
 }
+
+const D3D11_INPUT_ELEMENT_DESC Medical_Texture3D::uinteger_input_description()
+{
+	D3D11_INPUT_ELEMENT_DESC retval;
+	retval.SemanticName = "TEXCOORD";
+	retval.SemanticIndex = 1;
+	retval.Format = DXGI_FORMAT_R32_UINT;
+	retval.InputSlot = 0;
+	retval.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+	retval.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	retval.InstanceDataStepRate = 0;
+	return retval;
+}

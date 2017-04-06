@@ -83,7 +83,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device)
 
 		//Default
 		desc.FillMode = D3D11_FILL_SOLID;
-		desc.CullMode = D3D11_CULL_BACK; //D3D11_CULL_NONE;
+		desc.CullMode = D3D11_CULL_NONE; //D3D11_CULL_BACK; //
 		desc.FrontCounterClockwise = false;
 		desc.DepthBias = 0;
 		desc.DepthBiasClamp = 0.0f;
@@ -248,12 +248,11 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 
 	buffer_mutex.lock();
 
-	if (!mo || mo->vertexCount <= 0)
+	if (!mo || mo->vertexCount <= 0 || mo->indexCount <= 0)
 	{
 		buffer_mutex.unlock();
 		return;
 	}
-
 
 	try
 	{

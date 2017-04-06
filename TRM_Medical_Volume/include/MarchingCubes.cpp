@@ -213,8 +213,8 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 							this_vertex_ID = Convert_MCEdge_To_ID(i3D, m);
 
 							auto check = index_vertex_dictionary.find(this_vertex_ID);
-							
-							if (check==index_vertex_dictionary.end()) //could this be sped up by using a bitset representing all the vertices in the study?
+
+							if (check == index_vertex_dictionary.end()) //could this be sped up by using a bitset representing all the vertices in the study?
 							{
 								TRM_utils::debug("Key " + TRM_utils::tostring(this_vertex_ID) + " not found.");
 								Vertex_MC thisvert;
@@ -271,7 +271,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 					for (auto it = dictionary_case_full.triangles.rbegin(); it != dictionary_case_full.triangles.rend(); it++)
 					{
 						int i = short_index_list[*it];
-						indices.push_back(i+1); //The red "back" vertices
+						indices.push_back(i + 1); //The red "back" vertices
 						//TRM_utils::debug("Index added: " + TRM_utils::tostring(i));
 					}
 				}
@@ -280,7 +280,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 			}//Closes x loop
 		}//closes y loop
 	}//Closes z loop
-	
+
 	resulting_mesh.Update(dev, vertices, indices);
 	return retval;
 }
@@ -304,6 +304,27 @@ void MarchingCubes::Build(ID3D11Device* dev, Medical_Volume* mv, float isosurfac
 	continue_building = true;
 
 	build_thread = std::thread(&MarchingCubes::Build_Background, this);
+}
+
+void MarchingCubes::BuildFancy(ID3D11Device * dev, Medical_Volume * mv, float isosurface_value, unsigned int time_constant)
+{
+	//continue_building = false;
+	//build_thread.join();
+	if (!kdtree_initialized)
+	{
+		TRM_utils::debug("kdtree not initialized");
+		return;
+	}
+
+	Join_Thread();
+
+	this->dev = dev;
+	this->mv = mv;
+	this->isosurface_value = isosurface_value;
+
+	continue_building = true;
+
+	build_thread = std::thread(&MarchingCubes::Build_Background_Fancy, this, time_constant);
 }
 
 /*
@@ -506,6 +527,129 @@ void MarchingCubes::Build_Background()
 	continue_building = false;
 }
 
+void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
+{
+	TRM_utils::debug("Building fancy marching cubes.");
+	resulting_mesh.Clear();
+
+	//Define these two private variables once for the threads
+	Voxels_Per_Row = mv->GetTexture()->volumedata.width; //Don't subtract one here. Have to allow it to skip some indices that aren't real. THIS HAS BEEN CONFIRMED.
+	Voxels_Per_Slice = (mv->GetTexture()->volumedata.height)*Voxels_Per_Row; //Don't subtract one here. Have to allow it to skip some indices that aren't real. THIS HAS BEEN CONFIRMED.
+
+	DefineEdgeContributions(); //dependent on study size, so this has to happen after voxels_per_row and voxels_per_slice are defined
+
+	indices.clear();
+	vertices.clear();
+	index_vertex_dictionary.clear(); //key is the 
+
+	kdt.StartLeafFind(this->isosurface_value);
+
+	std::vector<std::thread*> threads;
+	for (int n = 0; n < 8; n++)
+	{
+		threads.push_back(new std::thread(&MarchingCubes::ProcessCubes_Background_Fancy, this));
+	}
+
+	//float percentofcubes_eliminated = 100.0*( 1.0-(float)cubes.size() / (float)(data->CubeStudyPitch()));
+
+	TRM_utils::stopwatch sw_update;
+	unsigned int update_interval = 1500;
+	sw_update.start();
+
+	unsigned int thiscubeindex;
+	while (kdt.LeavesRemain())
+	{
+		//Exit thread if flag is changed
+		if (!continue_building) {
+			TRM_utils::debug("Exit flag triggered.");
+			kdt.StopLeafFind();
+			return;
+		}
+
+		if (sw_update.elapsed() > update_interval)
+		{
+			unsigned int currentmillis = TRM_utils::millis();
+			//TRM_utils::debug("Updating fancy cubes.");
+			fancycube_mutex.lock();
+			while (fancycubequeue.size() > 0 && (currentmillis - fancycubequeue.begin()->creation_time) > time_constant)
+			{
+				FancyCube fc = *fancycubequeue.begin();
+				for (auto it = fc.normal_indices.begin(); it != fc.normal_indices.end(); it++)
+				{
+					//This requires no thread saftey for fancycubes.
+					//No other thread modifies the indices vector
+					indices.push_back(*it);
+				}
+				fancycubequeue.pop_front();
+			}
+			fancycube_mutex.unlock();
+			//TRM_utils::debug("Updating fancy vertices and indices.");
+			std::vector<Vertex_MC_Fancy> fancyvertices;
+			std::vector<unsigned long> fancyindices;
+			if (fancycubequeue.size() > 0)
+			{
+				for (auto it1 = fancycubequeue.cbegin(); it1 != fancycubequeue.cend(); it1++)
+				{
+					unsigned int startingindex = fancyvertices.size();//Do this before adding vertices to the vector
+					for (auto it2 = it1->fancy_vertices.begin(); it2 != it1->fancy_vertices.end(); it2++)
+					{
+						fancyvertices.push_back(*it2);
+					}
+					for (auto it2 = it1->fancy_indices.begin(); it2 != it1->fancy_indices.end(); it2++)
+					{
+						fancyindices.push_back(*it2 + startingindex);
+					}
+				}
+			}
+
+
+			//sw_bufferupdating.start();
+			vertices_vector_mutex.lock();
+			indices_vector_mutex.lock();
+			resulting_mesh.Update(dev, vertices, indices);
+			TRM_utils::debug("Updating fancy mesh with "
+				+ TRM_utils::tostring(fancyvertices.size()) + "vertices and "
+				+ TRM_utils::tostring(fancyindices.size()) + " indices");
+			TRM_utils::debug(bf.ToDebugString());
+			fancy_mesh.Update(dev, fancyvertices, fancyindices);
+			indices_vector_mutex.unlock();
+			vertices_vector_mutex.unlock();
+			//sw_bufferupdating.stop();
+
+			std::string debugstring;
+			debugstring = "Mesh updated with " + TRM_utils::tostring(vertices.size()) + " vertices and " + TRM_utils::tostring(indices.size()) + "indices.";
+			TRM_utils::debug(debugstring);
+
+			sw_update.reset();
+		}
+		else
+		{
+			std::this_thread::yield();
+		}
+	} //close while kdt.LeavesRemain() loop
+
+	for (auto it = threads.begin(); it != threads.end(); it++)
+	{
+		(*it)->join();
+	}
+
+	//Trying to avoid the hanging bad vertices by locking the mutices before the last mesh update.
+	vertices_vector_mutex.lock();
+	indices_vector_mutex.lock();
+	resulting_mesh.Update(dev, vertices, indices);
+	indices_vector_mutex.unlock();
+	vertices_vector_mutex.unlock();
+
+	for (auto it = threads.begin(); it != threads.end(); it++)
+	{
+		delete *it;
+	}
+
+	TRM_utils::debug("Mesh building finished.");
+
+	continue_building = false;
+}
+
 
 void MarchingCubes::Join_Thread()
 {
@@ -529,24 +673,6 @@ void MarchingCubes::ProcessCubes_Background()
 	MarchingCube thiscube;
 	MarchingCubeCalculator mc_calculator;
 
-	TRM_utils::stopwatch sw_update;
-	unsigned int update_interval = 3000;
-	sw_update.start();
-
-	TRM_utils::stopwatch sw_kdtree;
-	TRM_utils::stopwatch sw_loading;
-	TRM_utils::stopwatch sw_baseanalysis;
-	TRM_utils::stopwatch sw_baseanalysis_dictionarycall;
-	TRM_utils::stopwatch sw_baseanalysis_facesaddles;
-	TRM_utils::stopwatch sw_baseanalysis_internalsaddles;
-	TRM_utils::stopwatch sw_fullanalysis;
-	TRM_utils::stopwatch sw_fullanalysis_dictionarycall;
-	TRM_utils::stopwatch sw_fullanalysis_vertexcalcs;
-	TRM_utils::stopwatch sw_fullanalysis_transforms;
-	TRM_utils::stopwatch sw_fullanalysis_indexlookup;
-	TRM_utils::stopwatch sw_fullanalysis_indexinsert;
-	TRM_utils::stopwatch sw_bufferupdating;
-
 	while (kdt.LeavesRemain())
 	{
 		//Exit thread if flag is changed
@@ -557,7 +683,6 @@ void MarchingCubes::ProcessCubes_Background()
 		if (kdt.TryGetLeaf(&thiscubeindex))
 		{
 			//TRM_utils::debug("Cube index " + TRM_utils::tostring(thiscubeindex) + " received.");
-			sw_loading.start();
 
 			//TRM_utils::debug("X = " + TRM_utils::tostring(x));
 			thiscube.Clear();
@@ -571,19 +696,9 @@ void MarchingCubes::ProcessCubes_Background()
 				thiscube.corner_values[n] = mc_calculator.cube_values.corners[n] > isosurface_value;
 			}
 
-			sw_loading.stop();
-
-			sw_baseanalysis.start();
-
-			sw_baseanalysis_dictionarycall.start();
-
 			MarchingCube dictionary_case_base = MarchingCubeDictionary::dictionary_base[thiscube.PrimaryFlag()];
 
-			sw_baseanalysis_dictionarycall.stop();
-
 			//TRM_utils::debug("Base case " + TRM_utils::tostring(dictionary_case_base.case_base));
-
-			sw_baseanalysis_facesaddles.start();
 
 			for (int m = 0; m <= 5; m++)
 			{
@@ -597,10 +712,6 @@ void MarchingCubes::ProcessCubes_Background()
 				}
 			}
 
-			sw_baseanalysis_facesaddles.stop();
-
-			sw_baseanalysis_internalsaddles.start();
-
 			if (dictionary_case_base.saddles_to_check[6] || dictionary_case_base.saddles_to_check[7])
 			{
 				thiscube.EncodeInternalSaddle(mc_calculator.InternalSaddle_Bits(isosurface_value));
@@ -611,19 +722,9 @@ void MarchingCubes::ProcessCubes_Background()
 				thiscube.saddle_values[7] = false;
 			}
 
-			sw_baseanalysis_internalsaddles.stop();
-
-			sw_baseanalysis.stop();
-
-			sw_fullanalysis.start();
-
-			sw_fullanalysis_dictionarycall.start();
-
 			//Saddle_values fully populated now. Find out wha tthe full case is.
 			MarchingCube dictionary_case_full = MarchingCubeDictionary::dictionary_full[thiscube.TertiaryFlag()];
 			std::bitset<12> vert_used = dictionary_case_full.vertices_used();
-
-			sw_fullanalysis_dictionarycall.stop();
 
 			//TRM_utils::debug("Full case " + TRM_utils::tostring(dictionary_case_full.case_base));
 
@@ -642,7 +743,6 @@ void MarchingCubes::ProcessCubes_Background()
 				//Dim this_vertex_key As UInteger
 
 				int short_index_list[12]; //Saves lots of searches through the map to store the vertex_IDs
-				sw_fullanalysis_vertexcalcs.start();
 
 				Data_3D_Reference::Indices3D i3D = mv->GetTexture()->volumedata.CubeIndex1D_to_Indices3D(thiscubeindex);
 
@@ -651,7 +751,7 @@ void MarchingCubes::ProcessCubes_Background()
 				dummyvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
 				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
-				dummyvert.norm = XMFLOAT3(0,0,1);
+				dummyvert.norm = XMFLOAT3(0, 0, 1);
 
 				for (int m = 0; m < vert_used.size(); m++)
 				{
@@ -661,7 +761,6 @@ void MarchingCubes::ProcessCubes_Background()
 						this_vertex_ID = Convert_MCEdge_To_ID(i3D, m);
 						//TRM_utils::debug("This vertex ID = " + TRM_utils::tostring(this_vertex_ID));
 						bool need_to_define_vertex = false;
-						sw_fullanalysis_indexlookup.start();
 						vertices_vector_mutex.lock();
 						auto check = index_vertex_dictionary.find(this_vertex_ID);
 						unsigned int this_vertex_bufferindex = 0;
@@ -672,9 +771,7 @@ void MarchingCubes::ProcessCubes_Background()
 							//if the vertex is not yet defined, this thread will define it. claim the dictionary spot and the vertices spot.							
 							need_to_define_vertex = true;
 							this_vertex_bufferindex = vertices.size();
-							sw_fullanalysis_indexinsert.start();
 							index_vertex_dictionary[this_vertex_ID] = this_vertex_bufferindex; //define it in the dictionary
-							sw_fullanalysis_indexinsert.stop();
 
 							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
 						}
@@ -684,11 +781,9 @@ void MarchingCubes::ProcessCubes_Background()
 							//TRM_utils::debug("Vertex " + TRM_utils::tostring(this_vertex_bufferindex) + " already defined.");
 						}
 						vertices_vector_mutex.unlock();
-						sw_fullanalysis_indexlookup.stop();
 
 						if (need_to_define_vertex) //could this be sped up by using a bitset representing all the vertices in the study?
 						{
-							sw_fullanalysis_transforms.start();
 							Vertex_MC thisvert;
 							//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
@@ -697,7 +792,6 @@ void MarchingCubes::ProcessCubes_Background()
 							thisvert.pos = mv->Voxelspace_to_Texturespace(thisvert.pos);
 							thisvert.pos = mv->Texturespace_to_Modelspace(thisvert.pos);
 							thisvert.norm = mv->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
-							sw_fullanalysis_transforms.stop();
 
 							//Locking the vertices buffer fixes the problem encountered with non-initialized vertices showing up in the buffer
 							//But they still show up transiently. How to prevent this?
@@ -710,7 +804,6 @@ void MarchingCubes::ProcessCubes_Background()
 						short_index_list[m] = this_vertex_bufferindex;
 					}
 				}
-				sw_fullanalysis_vertexcalcs.stop();
 
 				indices_vector_mutex.lock();
 				for (auto it = dictionary_case_full.triangles.begin(); it != dictionary_case_full.triangles.end(); it++)
@@ -721,7 +814,198 @@ void MarchingCubes::ProcessCubes_Background()
 				}
 				indices_vector_mutex.unlock();
 			}
-			sw_fullanalysis.stop();
+		} //close if kdt.TryGetLeaf()
+		else
+		{
+			std::this_thread::yield();
+		}
+	} //close while kdt.LeavesRemain() loop
+}
+
+void MarchingCubes::ProcessCubes_Background_Fancy()
+{
+	unsigned int thiscubeindex;
+	MarchingCube thiscube;
+	MarchingCubeCalculator mc_calculator;
+
+	while (kdt.LeavesRemain())
+	{
+		//Exit thread if flag is changed
+		if (!continue_building) {
+			return;
+		}
+
+		if (kdt.TryGetLeaf(&thiscubeindex))
+		{
+			//TRM_utils::debug("Cube index " + TRM_utils::tostring(thiscubeindex) + " received.");
+
+			//TRM_utils::debug("X = " + TRM_utils::tostring(x));
+			thiscube.Clear();
+
+			//base_index = z*slicepitch + y*rowpitch + x;
+
+			mc_calculator.cube_values = mv->GetTexture()->volumedata.GetCube(thiscubeindex);
+
+			for (int n = 0; n < 8; n++)
+			{
+				thiscube.corner_values[n] = mc_calculator.cube_values.corners[n] > isosurface_value;
+			}
+
+			auto tempbase = MarchingCubeDictionary::dictionary_base.find(thiscube.PrimaryFlag());
+			MarchingCube dictionary_case_base;
+			if (tempbase != MarchingCubeDictionary::dictionary_base.end())
+			{
+				dictionary_case_base = tempbase->second;
+			}			
+
+			//TRM_utils::debug("Base case " + TRM_utils::tostring(dictionary_case_base.case_base));
+
+			for (int m = 0; m <= 5; m++)
+			{
+				if (dictionary_case_base.saddles_to_check[m])
+				{
+					thiscube.saddle_values[m] = mc_calculator.FaceSaddle_IsSolid(m, isosurface_value);
+				}
+				else
+				{
+					thiscube.saddle_values[m] = false;
+				}
+			}
+
+			if (dictionary_case_base.saddles_to_check[6] || dictionary_case_base.saddles_to_check[7])
+			{
+				thiscube.EncodeInternalSaddle(mc_calculator.InternalSaddle_Bits(isosurface_value));
+			}
+			else
+			{
+				thiscube.saddle_values[6] = false;
+				thiscube.saddle_values[7] = false;
+			}
+
+			//Saddle_values fully populated now. Find out wha tthe full case is.
+			auto tempfull = MarchingCubeDictionary::dictionary_full.find(thiscube.TertiaryFlag());
+			MarchingCube dictionary_case_full;
+			if (tempfull != MarchingCubeDictionary::dictionary_full.end())
+			{
+				dictionary_case_full = tempfull->second;
+			}
+			std::bitset<12> vert_used = dictionary_case_full.vertices_used();
+
+			//TRM_utils::debug("Full case " + TRM_utils::tostring(dictionary_case_full.case_base));
+
+			if (!vert_used.none()) //If there are any triangles to render...
+			{
+				if (dictionary_case_full.case_full == MarchingCubeCases::FullCase::Other_0)
+				{
+					TRM_utils::debug("Unknown case");
+				}
+
+				unsigned long this_vertex_ID;
+
+				//Dim VertUsedFlag As UShort = MC_Dictionary.Full_VerticesUsed(thiscube.TertiaryFlag)//
+				//Dim short_index_list(11) As UInteger
+				//Dim thisvert As Vertex_Position3_Color4_Normal3, thisvert_ID As ULong
+				//Dim this_vertex_key As UInteger
+
+				int short_index_list[12]; //Saves lots of searches through the map to store the vertex_IDs
+				int fancy_short_index_list[12];
+				Data_3D_Reference::Indices3D i3D = mv->GetTexture()->volumedata.CubeIndex1D_to_Indices3D(thiscubeindex);
+
+				Vertex_MC dummyvert;
+				//dummyvert.col = XMFLOAT4(0, 0, 0, 0);
+				dummyvert.pos = XMFLOAT3(i3D.x() + 0.5, i3D.y() + 0.5, i3D.z() + 0.5); //center of the voxel
+				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
+				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
+				dummyvert.norm = XMFLOAT3(0, 0, 1);
+
+				FancyCube fc;
+				fc.creation_time = TRM_utils::millis();
+				//TRM_utils::debug(TRM_utils::tostring(fc.creation_time));
+				for (int m = 0; m < vert_used.size(); m++)
+				{
+					if (vert_used[m])
+					{
+						//std::vector<unsigned int> MC_VI = { (unsigned int)x,(unsigned int)y,(unsigned int)z };
+						this_vertex_ID = Convert_MCEdge_To_ID(i3D, m);
+						//TRM_utils::debug("This vertex ID = " + TRM_utils::tostring(this_vertex_ID));
+						bool need_to_define_vertex = false;
+						vertices_vector_mutex.lock();
+						auto check = index_vertex_dictionary.find(this_vertex_ID);
+						unsigned int this_vertex_bufferindex = 0;
+						if (check == index_vertex_dictionary.end())
+						{
+							//TRM_utils::debug("Vertex " + TRM_utils::tostring(this_vertex_bufferindex) + " being created.");
+							//TRM_utils::debug("Buffer index = " + TRM_utils::tostring(this_vertex_bufferindex));
+							//if the vertex is not yet defined, this thread will define it. claim the dictionary spot and the vertices spot.							
+							need_to_define_vertex = true;
+							this_vertex_bufferindex = vertices.size();
+							index_vertex_dictionary[this_vertex_ID] = this_vertex_bufferindex; //define it in the dictionary
+
+							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
+						}
+						else
+						{
+							this_vertex_bufferindex = check->second; //if check isn't the end of the iterator, the map contains this key already
+																	 //TRM_utils::debug("Vertex " + TRM_utils::tostring(this_vertex_bufferindex) + " already defined.");
+						}
+						vertices_vector_mutex.unlock();
+
+						if (need_to_define_vertex) //could this be sped up by using a bitset representing all the vertices in the study?
+						{
+							Vertex_MC thisvert;
+							//thisvert.col = XMFLOAT4(1, 1, 1, 1);
+							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
+							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
+							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
+							thisvert.pos = mv->Voxelspace_to_Texturespace(thisvert.pos);
+							thisvert.pos = mv->Texturespace_to_Modelspace(thisvert.pos);
+							thisvert.norm = mv->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
+
+							//Locking the vertices buffer fixes the problem encountered with non-initialized vertices showing up in the buffer
+							//But they still show up transiently. How to prevent this?
+							//They will also sometimes be left around at the end. Maybe address this by locking the index mutex in the build thread?
+							vertices_vector_mutex.lock();
+							vertices[this_vertex_bufferindex] = thisvert;
+							vertices_vector_mutex.unlock();
+							//TRM_utils::debug("Vertex added: " + TRM_utils::tostring(thisvert.pos.x) + ", " + TRM_utils::tostring(thisvert.pos.y) + ", " + TRM_utils::tostring(thisvert.pos.z) + "; total vertices = " + TRM_utils::tostring(vertices.size()));
+						}
+						short_index_list[m] = this_vertex_bufferindex;
+
+						Vertex_MC_Fancy thisfancyvert;
+						thisfancyvert.pos = vertices[this_vertex_bufferindex].pos;
+						thisfancyvert.norm = vertices[this_vertex_bufferindex].norm;
+						thisfancyvert.voxel_center = dummyvert.pos;
+						thisfancyvert.creation_time = fc.creation_time;
+						fancy_short_index_list[m] = fc.fancy_vertices.size();
+						fc.fancy_vertices.push_back(thisfancyvert);
+					}
+				}
+
+				for (auto it = dictionary_case_full.triangles.begin(); it != dictionary_case_full.triangles.end(); it++)
+				{
+					int i;
+					i = fancy_short_index_list[*it];
+					fc.fancy_indices.push_back(i);
+					i = short_index_list[*it];
+					fc.normal_indices.push_back(i);
+				}
+
+				fancycube_mutex.lock();
+				fancycubequeue.push_back(fc);
+				fancycube_mutex.unlock();
+
+				performance_mutex.lock();
+				bf.cubes_processed++;
+				performance_mutex.unlock();
+
+			} //close if vert used
+			else
+			{
+				performance_mutex.lock();
+				bf.blank_cubes++;
+				bf.cubes_processed++;
+				performance_mutex.unlock();
+			}
 		} //close if kdt.TryGetLeaf()
 		else
 		{

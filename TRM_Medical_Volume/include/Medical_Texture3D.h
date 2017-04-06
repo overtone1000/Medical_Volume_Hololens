@@ -22,6 +22,7 @@ public:
 	static const D3D11_INPUT_ELEMENT_DESC texture_input_description();
 	static const D3D11_INPUT_ELEMENT_DESC color_input_description();
 	static const D3D11_INPUT_ELEMENT_DESC normal_input_description();
+	static const D3D11_INPUT_ELEMENT_DESC uinteger_input_description();
 protected:
 	ID3D11Texture3D * tex_3D;
 };

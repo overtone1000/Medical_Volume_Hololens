@@ -298,6 +298,12 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader_FancyBuild.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_PixelShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <AppxManifest Include="Package.appxmanifest" />

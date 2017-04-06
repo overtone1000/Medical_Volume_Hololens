@@ -63,6 +63,15 @@ protected:
 	Medical_Texture3D* t3D = nullptr;
 	void ConfigureTransforms(float scale_coordinate_system, bool invert_coordinate_system);
 
+	struct positionsdata
+	{
+		XMFLOAT3 modelcenter;
+		float padding;
+		//16 bute boundary
+	};
+	bool update_positions = true;
+	ID3D11Buffer* m_positions;
+
 	bool m_loadingComplete = false;
 
 	struct SpatialParameters

@@ -89,6 +89,7 @@ protected:
 	bool meshrenderingtest_initialized = false;
 	float meshrenderingtest_corners[8];
 
+	bool context_initialized = false;
 public:
 	void RunMC(float isosurface_value);
 	void StopMC();
@@ -100,7 +101,7 @@ public:
 	void SetSliceDisplay(bool showslice);
 
 private:
-	bool showslice = true;
+	bool showslice = false;
 	MV_UI::MeshDisplayMode meshdisplaymode= MV_UI::MeshDisplayMode::Solid;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
@@ -115,6 +116,19 @@ private:
 	bool update_color_buffer = true;
 	XMFLOAT4 meshcolor = XMFLOAT4(0.66, 0.39, 0.72, 1);
 	ID3D11Buffer* m_PS_colorbuffer;
+
+	struct timebufferdata
+	{
+		unsigned int current_millis;
+		unsigned int padding[3];
+		//16 byte boundary
+		unsigned int timeconstants[4];
+		//16 byte boundary
+	};
+	timebufferdata tbd;
+	ID3D11Buffer* m_timebuffer;
+
+	ID3D11BlendState* g_pBlendState;
 
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	

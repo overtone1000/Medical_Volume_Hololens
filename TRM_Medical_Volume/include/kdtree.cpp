@@ -324,6 +324,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 	switch (this->Type)
 	{
 	case NodeType::Min:
+		TRM_utils::debug("Passing through minimum node.");
 		//'The "NotContaining" node contains marching cubes whose minimum is greater than the
 		//'node threshold; therefore, if the testthreshold is less then or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
@@ -335,6 +336,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 		BoxesContainingThreshold->FindLeaves(lfa);
 		break;
 	case NodeType::Max:
+		TRM_utils::debug("Passing through maximum node.");
 		//'The "NotContaining" node contains marching cubes whose maximum is less than the
 		//'node threshold; therefore, if the testthreshold is greater then or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
@@ -347,6 +349,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 
 		break;
 	case NodeType::Terminal:
+		TRM_utils::debug("Arrived at terminal node.");
 		if (LeafCount > 0) 
 		{
 			//TRM_utils::debug("Terminal leaf found.");
@@ -356,7 +359,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 			lfa->file.seekg(lfa->LeafDataStart + Terminal_Node_Read_Start);
 
 			//If LeafCount is too big, a vector this size can't be created.
-			unsigned int read_size = 10000;
+			int read_size = 10000;
 			unsigned int read_count=0;
 			std::vector<unsigned int> result(read_size);
 			while (read_count < LeafCount)
@@ -366,16 +369,33 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 				if (LeafCount - read_count < read_size)
 				{
 					read_size = LeafCount - read_count;
+					if (read_size <= 0) { return; }
 					//TRM_utils::debug("Resizing read count to " + TRM_utils::tostring(read_size));
 					result.resize(read_size);
 				}
 				while (lfa->foundleaves.size() > read_size)
 				{
 					//TRM_utils::debug("Too many leaves found. Yielding.");
-					std::this_thread::yield();
+					using namespace std::chrono_literals;
+					std::this_thread::sleep_for(200ms);
 				}
 				//TRM_utils::debug("Reading.");
-				lfa->file.read((char *)result.data(), read_size * sizeof(unsigned int));
+				if (result.data() == nullptr)
+				{
+					TRM_utils::debug("Pointer error.");
+				}
+				if (result.size() != read_size)
+				{
+					TRM_utils::debug("Size is wrong.");
+				}
+				try
+				{
+					lfa->file.read((char *)result.data(), read_size * sizeof(unsigned int));
+				}
+				catch (int e)
+				{
+					TRM_utils::debug("Exception thrown by read attempt.");
+				}
 				lfa->foundleavesmutex.lock();
 				//TRM_utils::debug("Pushing leaves.");
 				for (auto it = result.begin(); it != result.end(); it++)
@@ -387,8 +407,8 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 				read_count += read_size;
 				//TRM_utils::debug("Loop done.");
 			}
-			//TRM_utils::debug("Terminal node read finished.");
 		}
+		TRM_utils::debug("Terminal node read finished.");
 		break;
 	}
 }
@@ -692,8 +712,17 @@ void kdtree::Create_Tree_Structure(Data_3D<float> * sourcedata)
 
 void kdtree::FindLeavesThread()
 {
+	while (!this->initialized)
+	{
+		using namespace std::chrono_literals;
+		TRM_utils::debug("kdtree not initialized. Waiting.");
+		std::chrono::duration<double, std::milli> sleeptime;
+		std::this_thread::sleep_for(1s);
+	}
+
 	lfa.file.open(storagefilename, std::ios::binary); //Open the file
 	TRM_utils::debug("Finding leaves thread starting.");
+
 	Trunk->FindLeaves(&lfa); //Fill the queue
 	
 	queuecomplete = true;
@@ -809,6 +838,9 @@ bool kdtree::LeavesRemain()
 bool kdtree::TryGetLeaf(unsigned int* passval)
 {
 	bool retval = false;
+
+	//Getting exceptions above near when lfa.foundleaves is changed. removing this peek outside the mutex to see if it fixes it.
+	//Didn't work.
 
 	if (!lfa.foundleaves.empty()) //Try once without locking the mutex
 	{

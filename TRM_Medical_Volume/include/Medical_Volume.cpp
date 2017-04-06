@@ -35,6 +35,7 @@ void Medical_Volume::ConfigureTransforms(float scale_coordinate_system, bool inv
 	Define_Voxelspace_to_Modelspace_Transform(); //has to be defined after Voxelspace_to_Texturespace (dependent)
 	TRM_utils::debug("Defining modelspace center");
 	modelspace_model_center = Texturespace_to_Modelspace(XMFLOAT3(0.5, 0.5, 0.5));
+	update_positions = true;
 }
 
 XMFLOAT3 Medical_Volume::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)

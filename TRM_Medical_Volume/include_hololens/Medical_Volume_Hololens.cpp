@@ -43,6 +43,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		democursorsize = 20 * ratio;
 		TRM_utils::debug("Configuring transforms.");
 		ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
+
 		TRM_utils::debug("Updating buffers.");
 		UpdateSliceBuffers(device, Slice_Orientation::XY);
 		UpdateCubeBuffers(device);
@@ -86,6 +87,48 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 			)
 		);
 
+		// Create a time buffer
+		tbd.timeconstants[0] = 5000; //Five seconds
+		tbd.timeconstants[1] = 10000; //Ten seconds
+		tbd.timeconstants[2] = 20000; //Twenty seconds
+		tbd.timeconstants[3] = 60000; //One minute
+		const CD3D11_BUFFER_DESC constantBufferDesc_timebuffer(sizeof(timebufferdata), D3D11_BIND_CONSTANT_BUFFER);
+		DX::ThrowIfFailed(
+			device->CreateBuffer(
+				&constantBufferDesc_timebuffer,
+				nullptr,
+				&m_timebuffer
+			)
+		);
+
+		//Create positions buffer
+		const CD3D11_BUFFER_DESC constantBufferDesc_positionsbuffer(sizeof(positionsdata), D3D11_BIND_CONSTANT_BUFFER);
+		DX::ThrowIfFailed(
+			device->CreateBuffer(
+				&constantBufferDesc_positionsbuffer,
+				nullptr,
+				&m_positions
+			)
+		);
+
+		//Create the blend state for depth buffering
+		D3D11_BLEND_DESC BlendState;
+		ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
+		for (int n = 0; n < 8; n++)
+		{
+			BlendState.RenderTarget[n].BlendEnable = TRUE;
+			BlendState.RenderTarget[n].BlendOp = D3D11_BLEND_OP_ADD;
+			BlendState.RenderTarget[n].BlendOpAlpha = D3D11_BLEND_OP_MAX;
+			BlendState.RenderTarget[n].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+			BlendState.RenderTarget[n].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+			BlendState.RenderTarget[n].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+			BlendState.RenderTarget[n].SrcBlendAlpha = D3D11_BLEND_ONE;
+			BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
+		}
+		DX::ThrowIfFailed(
+			device->CreateBlendState(&BlendState, &g_pBlendState)
+		);
+		
 		m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
 
 		Transform_Transition::TransformState initialstate;
@@ -319,7 +362,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 	// Loading is asynchronous. Resources must be created before they can be updated.
 	if (deviceContext != nullptr && m_PS_colorbuffer != nullptr && update_color_buffer) {
-		// Update the view and projection matrices.
+		//Update the mesh color buffer
 		deviceContext->UpdateSubresource(
 			m_PS_colorbuffer,
 			0,
@@ -329,6 +372,42 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 			0
 		);
 		update_color_buffer = false;
+	}
+	
+
+	// Loading is asynchronous. Resources must be created before they can be updated.
+	if (deviceContext != nullptr && m_timebuffer != nullptr) {
+		// Update the current time
+		tbd.current_millis = TRM_utils::millis();
+		// Update the time buffer
+		deviceContext->UpdateSubresource(
+			m_timebuffer,
+			0,
+			nullptr,
+			&tbd,
+			0,
+			0
+		);
+	}
+
+	// Loading is asynchronous. Resources must be created before they can be updated.
+
+	if (deviceContext != nullptr && m_positions != nullptr && update_positions) {
+		positionsdata positions;
+		positions.modelcenter = this->Modelspace_VolumeCenter();
+		TRM_utils::debug("Position buffer updated to "
+			+ TRM_utils::tostring(positions.modelcenter.x) + ","
+			+ TRM_utils::tostring(positions.modelcenter.y) + ","
+			+ TRM_utils::tostring(positions.modelcenter.z));
+		deviceContext->UpdateSubresource(
+			m_positions,
+			0,
+			nullptr,
+			&positions,
+			0,
+			0
+		);
+		update_positions = false;
 	}
 
 
@@ -356,12 +435,20 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		return;
 	}
 
+	if (!context_initialized)
+	{
+		float bf[4] = { 0, 0, 0, 0 };
+		UINT sampleMask = 0xffffffff;
+		deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
+		context_initialized = true;
+	}
+
 	//TRM_utils::debug("New Position = " + TRM_utils::tostring(position.x) + "," + TRM_utils::tostring(position.y) + "," + TRM_utils::tostring(position.z));
 	//Load window buffers
 	t_shader_hl.PushToContext(deviceContext);
 	// Set the viewport for this camera.
 	deviceContext->RSSetViewports(1, &m_d3dViewport);
-
+	
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, &transform_buffer);
 	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
@@ -392,6 +479,8 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		if (render_fancy_mc)
 		{
 			mesh_shader_fancy_hl.PushToContext(deviceContext);
+			deviceContext->VSSetConstantBuffers(4, 1, &m_timebuffer);
+			deviceContext->VSSetConstantBuffers(5, 1, &m_positions);
 			marchcubes.RenderFancy(deviceContext, 2);
 		}
 		//TRM_utils::debug("Done rendering marching cubes result.");
@@ -441,8 +530,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 
 	if (updateMC)
 	{
-		marchcubes.Build(device, this, isosurface_value);
-		//marchcubes.BuildAsync(device, this, isosurface_value);
+		//marchcubes.Build(device, this, isosurface_value);
+		marchcubes.BuildFancy(device, this, isosurface_value,tbd.timeconstants[0]);
 
 		/*
 		std::vector<unsigned long> testindices;
@@ -647,7 +736,19 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 		//Medical_Texture3D::color_input_description()
 	};
 	mesh_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
-	//mesh_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
+	
+	std::wstring vertexShaderFileName_fancymesh = devicesupportsVPRT ? L"ms-appx:///Mesh_VPRTVertexShader_FancyBuild.cso" : L"ms-appx:///Mesh_VertexShader_FancyBuild.cso";
+	std::wstring pixelShaderFileName_fancymesh = L"ms-appx:///Mesh_PixelShader_FancyBuild.cso";
+	std::wstring geometryShaderFileName_fancymesh = L"ms-appx:///Mesh_GeometryShader_FancyBuild.cso";
+	static const D3D11_INPUT_ELEMENT_DESC fancymeshinputelements[] =
+	{
+		Medical_Texture3D::vertex_input_description(),
+		Medical_Texture3D::normal_input_description(),
+		Medical_Texture3D::texture_input_description(),
+		Medical_Texture3D::uinteger_input_description()
+	};
+	mesh_shader_fancy_hl.InitializeAsynchronously(device, fancymeshinputelements, ARRAYSIZE(fancymeshinputelements), vertexShaderFileName_fancymesh, geometryShaderFileName_fancymesh, pixelShaderFileName_fancymesh, devicesupportsVPRT);
+
 }
 
 std::string Medical_Volume_Hololens::GetVolumeFileName()
