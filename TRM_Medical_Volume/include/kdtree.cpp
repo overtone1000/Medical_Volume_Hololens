@@ -314,9 +314,6 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 		TRM_utils::debug("Contine finding flag is false. Leaving.");
 		return;
 	}
-	if (lfa->Threshold >= this->Max || lfa->Threshold <= this->Min) { 
-		TRM_utils::debug("Threshold is out of range. Leaving."); 
-		return; }
 
 	switch (this->Type)
 	{
