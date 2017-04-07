@@ -456,7 +456,7 @@ void MarchingCubes::Build_Background()
 	//float percentofcubes_eliminated = 100.0*( 1.0-(float)cubes.size() / (float)(data->CubeStudyPitch()));
 
 	TRM_utils::stopwatch sw_update;
-	unsigned int update_interval = 3000;
+	unsigned int update_interval = 10000;
 	sw_update.start();
 
 	unsigned int thiscubeindex;
@@ -552,13 +552,26 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 
 	//float percentofcubes_eliminated = 100.0*( 1.0-(float)cubes.size() / (float)(data->CubeStudyPitch()));
 
+	//TRM_utils::stopwatch sw_dequeue;
+	//TRM_utils::stopwatch sw_addfromdequeue;
+	//TRM_utils::stopwatch sw_trim;
+	//TRM_utils::stopwatch sw_indexupdate;
+	TRM_utils::stopwatch sw_bufferupdating;
+
 	TRM_utils::stopwatch sw_update;
-	unsigned int update_interval = 1500;
+	unsigned int update_interval = time_constant/4;
 	sw_update.start();
 
+	TRM_utils::stopwatch sw_buildtime;
+	sw_buildtime.start();
+
 	unsigned int thiscubeindex;
-	while (kdt.LeavesRemain() || fancycubequeue.size()>0)
+	while (kdt.LeavesRemain())
 	{
+		//TRM_utils::debug("1. Clean up mesh in the end with a normal mesh, no fancy");
+		//TRM_utils::debug("2. Use a bigger time constant and then decrease update frequency. Half the time was updating the buffers.");
+		//TRM_utils::debug("3. Remember to get rid of stopwatches");
+
 		//Exit thread if flag is changed
 		if (!continue_building) {
 			TRM_utils::debug("Exit flag triggered.");
@@ -569,55 +582,29 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 		if (sw_update.elapsed() > update_interval)
 		{
 			unsigned int currentmillis = TRM_utils::millis();
-			//TRM_utils::debug("Updating fancy cubes.");
-			fancycube_mutex.lock();
-			while (fancycubequeue.size() > 0 && (currentmillis - fancycubequeue.begin()->creation_time) > time_constant)
-			{
-				FancyCube fc = *fancycubequeue.begin();
-				for (auto it = fc.normal_indices.begin(); it != fc.normal_indices.end(); it++)
-				{
-					//This requires no thread saftey for fancycubes.
-					//No other thread modifies the indices vector
-					indices.push_back(*it);
-				}
-				fancycubequeue.pop_front();
-			}
-			fancycube_mutex.unlock();
-			//TRM_utils::debug("Updating fancy vertices and indices.");
-			std::vector<Vertex_MC_Fancy> fancyvertices;
-			std::vector<unsigned long> fancyindices;
-			if (fancycubequeue.size() > 0)
-			{
-				for (auto it1 = fancycubequeue.cbegin(); it1 != fancycubequeue.cend(); it1++)
-				{
-					unsigned int startingindex = fancyvertices.size();//Do this before adding vertices to the vector
-					for (auto it2 = it1->fancy_vertices.begin(); it2 != it1->fancy_vertices.end(); it2++)
-					{
-						fancyvertices.push_back(*it2);
-					}
-					for (auto it2 = it1->fancy_indices.begin(); it2 != it1->fancy_indices.end(); it2++)
-					{
-						fancyindices.push_back(*it2 + startingindex);
-					}
-				}
-			}
-
-
-			//sw_bufferupdating.start();
-			vertices_vector_mutex.lock();
+			
+			sw_bufferupdating.start();
+			fancyvertices_vector_mutex.lock();
 			indices_vector_mutex.lock();
-			resulting_mesh.Update(dev, vertices, indices);
+			//resulting_mesh.Update(dev, vertices, indices);
 			TRM_utils::debug("Updating fancy mesh with "
 				+ TRM_utils::tostring(fancyvertices.size()) + "vertices and "
 				+ TRM_utils::tostring(fancyindices.size()) + " indices");
 			TRM_utils::debug(bf.ToDebugString());
 			fancy_mesh.Update(dev, fancyvertices, fancyindices);
 			indices_vector_mutex.unlock();
-			vertices_vector_mutex.unlock();
-			//sw_bufferupdating.stop();
+			fancyvertices_vector_mutex.unlock();
+			sw_bufferupdating.stop();
 
 			std::string debugstring;
 			debugstring = "Mesh updated with " + TRM_utils::tostring(vertices.size()) + " vertices and " + TRM_utils::tostring(indices.size()) + "indices.";
+			debugstring += '\n';
+			//debugstring += TRM_utils::tostring(sw_dequeue.elapsed()) + " for dequeue.\n";
+			//debugstring += TRM_utils::tostring(sw_addfromdequeue.elapsed()) + " for add from dequeue.\n";
+			//debugstring += TRM_utils::tostring(sw_trim.elapsed()) + " for trim.\n";
+			//debugstring += TRM_utils::tostring(sw_indexupdate.elapsed()) + " for index update.\n";
+			debugstring += TRM_utils::tostring(sw_bufferupdating.elapsed()) + " for buffer update.\n";
+
 			TRM_utils::debug(debugstring);
 
 			sw_update.reset();
@@ -636,7 +623,19 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 	//Trying to avoid the hanging bad vertices by locking the mutices before the last mesh update.
 	vertices_vector_mutex.lock();
 	indices_vector_mutex.lock();
+	TRM_utils::debug("Final fancy mesh update.");
+	fancy_mesh.Update(dev, fancyvertices, fancyindices);
+	while (fancyvertices.rbegin()->creation_time + time_constant > TRM_utils::millis())
+	{
+		TRM_utils::debug("Waiting for fancy mesh to finish.");
+		using namespace std::chrono_literals;
+		std::this_thread::sleep_for(1s);
+	}
+	fancyvertices.clear();
+	fancyindices.clear();
+	TRM_utils::debug("Normal mesh update.");
 	resulting_mesh.Update(dev, vertices, indices);
+	fancy_mesh.Clear();
 	indices_vector_mutex.unlock();
 	vertices_vector_mutex.unlock();
 
@@ -645,7 +644,9 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 		delete *it;
 	}
 
-	TRM_utils::debug("Mesh building finished.");
+	sw_buildtime.stop();
+
+	TRM_utils::debug("Mesh building finished in " + TRM_utils::tostring(((float)sw_buildtime.elapsed()) / 1000.0) + " seconds.");
 
 	continue_building = false;
 }
@@ -696,7 +697,12 @@ void MarchingCubes::ProcessCubes_Background()
 				thiscube.corner_values[n] = mc_calculator.cube_values.corners[n] > isosurface_value;
 			}
 
-			MarchingCube dictionary_case_base = MarchingCubeDictionary::dictionary_base[thiscube.PrimaryFlag()];
+			auto tempbase = MarchingCubeDictionary::dictionary_base.find(thiscube.PrimaryFlag());
+			MarchingCube dictionary_case_base;
+			if (tempbase != MarchingCubeDictionary::dictionary_base.end())
+			{
+				dictionary_case_base = tempbase->second;
+			}
 
 			//TRM_utils::debug("Base case " + TRM_utils::tostring(dictionary_case_base.case_base));
 
@@ -723,7 +729,12 @@ void MarchingCubes::ProcessCubes_Background()
 			}
 
 			//Saddle_values fully populated now. Find out wha tthe full case is.
-			MarchingCube dictionary_case_full = MarchingCubeDictionary::dictionary_full[thiscube.TertiaryFlag()];
+			auto tempfull = MarchingCubeDictionary::dictionary_full.find(thiscube.TertiaryFlag());
+			MarchingCube dictionary_case_full;
+			if (tempfull != MarchingCubeDictionary::dictionary_full.end())
+			{
+				dictionary_case_full = tempfull->second;
+			}
 			std::bitset<12> vert_used = dictionary_case_full.vertices_used();
 
 			//TRM_utils::debug("Full case " + TRM_utils::tostring(dictionary_case_full.case_base));
@@ -813,6 +824,18 @@ void MarchingCubes::ProcessCubes_Background()
 					//TRM_utils::debug("Index added: " + TRM_utils::tostring(i));
 				}
 				indices_vector_mutex.unlock();
+				
+				performance_mutex.lock();
+				bf.cubes_processed++;
+				performance_mutex.unlock();
+
+			} //close if vert used
+			else
+			{
+				performance_mutex.lock();
+				bf.blank_cubes++;
+				bf.cubes_processed++;
+				performance_mutex.unlock();
 			}
 		} //close if kdt.TryGetLeaf()
 		else
@@ -821,6 +844,7 @@ void MarchingCubes::ProcessCubes_Background()
 		}
 	} //close while kdt.LeavesRemain() loop
 }
+
 
 void MarchingCubes::ProcessCubes_Background_Fancy()
 {
@@ -856,7 +880,7 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 			if (tempbase != MarchingCubeDictionary::dictionary_base.end())
 			{
 				dictionary_case_base = tempbase->second;
-			}			
+			}
 
 			//TRM_utils::debug("Base case " + TRM_utils::tostring(dictionary_case_base.case_base));
 
@@ -908,19 +932,19 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 				//Dim this_vertex_key As UInteger
 
 				int short_index_list[12]; //Saves lots of searches through the map to store the vertex_IDs
-				int fancy_short_index_list[12];
+				int fancyshort_index_list[12];
+
 				Data_3D_Reference::Indices3D i3D = mv->GetTexture()->volumedata.CubeIndex1D_to_Indices3D(thiscubeindex);
 
 				Vertex_MC dummyvert;
 				//dummyvert.col = XMFLOAT4(0, 0, 0, 0);
-				dummyvert.pos = XMFLOAT3(i3D.x() + 0.5, i3D.y() + 0.5, i3D.z() + 0.5); //center of the voxel
+				dummyvert.pos = XMFLOAT3(i3D.x()+0.5, i3D.y() + 0.5, i3D.z() + 0.5);
 				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
 				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
 				dummyvert.norm = XMFLOAT3(0, 0, 1);
 
-				FancyCube fc;
-				fc.creation_time = TRM_utils::millis();
-				//TRM_utils::debug(TRM_utils::tostring(fc.creation_time));
+				unsigned int creation_time = TRM_utils::millis();
+
 				for (int m = 0; m < vert_used.size(); m++)
 				{
 					if (vert_used[m])
@@ -971,29 +995,33 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 						}
 						short_index_list[m] = this_vertex_bufferindex;
 
+						//Always add the fancyvertex
 						Vertex_MC_Fancy thisfancyvert;
 						thisfancyvert.pos = vertices[this_vertex_bufferindex].pos;
 						thisfancyvert.norm = vertices[this_vertex_bufferindex].norm;
 						thisfancyvert.voxel_center = dummyvert.pos;
-						thisfancyvert.creation_time = fc.creation_time;
-						fancy_short_index_list[m] = fc.fancy_vertices.size();
-						fc.fancy_vertices.push_back(thisfancyvert);
+						thisfancyvert.creation_time = creation_time;
+						//fancy_short_index_list[m] = fc.fancy_vertices.size();
+						//fc.fancy_vertices.push_back(thisfancyvert);
+
+						fancyvertices_vector_mutex.lock();
+						fancyshort_index_list[m] = fancyvertices.size();
+						fancyvertices.push_back(thisfancyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
+						fancyvertices_vector_mutex.unlock();
 					}
 				}
 
+				indices_vector_mutex.lock();
 				for (auto it = dictionary_case_full.triangles.begin(); it != dictionary_case_full.triangles.end(); it++)
 				{
-					int i;
-					i = fancy_short_index_list[*it];
-					fc.fancy_indices.push_back(i);
-					i = short_index_list[*it];
-					fc.normal_indices.push_back(i);
+					int i = short_index_list[*it];
+					indices.push_back(i);
+					//TRM_utils::debug("Index added: " + TRM_utils::tostring(i));
+					
+					i = fancyshort_index_list[*it];
+					fancyindices.push_back(i);
 				}
-
-				fancycube_mutex.lock();
-				fancycubequeue.push_back(fc);
-				fancycube_mutex.unlock();
-
+				indices_vector_mutex.unlock();
 				performance_mutex.lock();
 				bf.cubes_processed++;
 				performance_mutex.unlock();

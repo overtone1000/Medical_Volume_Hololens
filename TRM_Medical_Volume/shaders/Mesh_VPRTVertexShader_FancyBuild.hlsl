@@ -16,7 +16,9 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 cbuffer TimeBuffer : register(b4)
 {
 	uint current_millis;
-	uint timeconstants[7];
+	uint timeconstant1;
+	uint timeconstant2;
+	uint timeconstant3;
 };
 
 cbuffer Positions : register(b5)
@@ -54,7 +56,7 @@ VertexShaderOutput main(VertexShaderInput input)
 
 	//output.fade_progress = (float)(current_millis - input.creationtime) / (float)(timeconstants[0]);
 	float cm = (float)(current_millis - input.creationtime);
-	float d = (float)(timeconstants[0]);
+	float d = (float)(timeconstant1);
 	output.fade_progress = cm / d;
 	//output.fade_progress = cm / 10000.0;
 	output.fade_progress = clamp(output.fade_progress, 0.0, 1.0);

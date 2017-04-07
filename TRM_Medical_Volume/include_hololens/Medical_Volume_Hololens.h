@@ -120,10 +120,9 @@ private:
 	struct timebufferdata
 	{
 		unsigned int current_millis;
-		unsigned int padding[3];
-		//16 byte boundary
-		unsigned int timeconstants[4];
-		//16 byte boundary
+		unsigned int timeconstant1;
+		unsigned int timeconstant2;
+		unsigned int timeconstant3;
 	};
 	timebufferdata tbd;
 	ID3D11Buffer* m_timebuffer;

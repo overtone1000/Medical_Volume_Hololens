@@ -16,7 +16,9 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 cbuffer TimeBuffer : register(b4)
 {
 	uint current_millis;
-	uint timeconstants[7];
+	uint timeconstant1;
+	uint timeconstant2;
+	uint timeconstant3;
 };
 
 cbuffer Positions : register(b5)
@@ -55,7 +57,7 @@ VertexShaderOutput main(VertexShaderInput input)
 
 	//output.fade_progress = (float)(current_millis - input.creationtime) / (float)(timeconstants[0]);
 	float cm = (float)(current_millis - input.creationtime);
-	float d = (float)(timeconstants[0]);
+	float d = (float)(timeconstant1);
 	output.fade_progress = cm / d;
 	//output.fade_progress = cm / 10000.0;
 	output.fade_progress = clamp(output.fade_progress, 0.0, 1.0);
@@ -65,11 +67,19 @@ VertexShaderOutput main(VertexShaderInput input)
 	float4 cube_center4 = float4(input.cube_center_pos, 1.0f);
 	float4 model_center4 = float4(modelcenter.xyz, 1.0f);
 
-	//float4 pos_delta = (1.0, 1.0, 1.0, 1.0);
-	//float4 pos_delta = (-1.0, -1.0, -1.0, 1.0);
-	float4 pos_delta = mul(1.0 - output.fade_progress, (cube_center4-model_center4));
-	pos = pos + pos_delta;
+	float distance = 0.2;
 
+	float4 pos_delta = normalize(cube_center4 - model_center4);
+	float theta = atan2(pos_delta[0], pos_delta[1]);
+	theta += 4 * 3.14*(1.0 - output.fade_progress);
+
+	float2 xycomp = float2(pos_delta[0], pos_delta[1]);
+	float len = length(xycomp);
+	pos_delta[0] = sin(theta)*len;
+	pos_delta[1] = cos(theta)*len;
+
+	pos_delta = mul(distance*(1.0 - output.fade_progress), pos_delta);
+	pos = pos + pos_delta;
 
 	// Note which view this vertex has been sent to. Used for matrix lookup.
 	// Taking the modulo of the instance ID allows geometry instancing to be used

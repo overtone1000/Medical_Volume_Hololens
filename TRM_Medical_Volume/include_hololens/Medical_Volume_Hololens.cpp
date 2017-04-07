@@ -88,10 +88,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		);
 
 		// Create a time buffer
-		tbd.timeconstants[0] = 5000; //Five seconds
-		tbd.timeconstants[1] = 10000; //Ten seconds
-		tbd.timeconstants[2] = 20000; //Twenty seconds
-		tbd.timeconstants[3] = 60000; //One minute
+		tbd.timeconstant1 = 20000; //Twenty seconds
 		const CD3D11_BUFFER_DESC constantBufferDesc_timebuffer(sizeof(timebufferdata), D3D11_BIND_CONSTANT_BUFFER);
 		DX::ThrowIfFailed(
 			device->CreateBuffer(
@@ -530,8 +527,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 
 	if (updateMC)
 	{
-		//marchcubes.Build(device, this, isosurface_value);
-		marchcubes.BuildFancy(device, this, isosurface_value,tbd.timeconstants[0]);
+		marchcubes.Build(device, this, isosurface_value);
+		//marchcubes.BuildFancy(device, this, isosurface_value,tbd.timeconstant1);
 
 		/*
 		std::vector<unsigned long> testindices;

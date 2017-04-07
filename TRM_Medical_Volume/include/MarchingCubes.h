@@ -31,13 +31,6 @@ public:
 		XMFLOAT3 voxel_center;
 		unsigned int creation_time;
 	};
-	struct FancyCube
-	{
-		int creation_time;
-		std::vector<Vertex_MC_Fancy> fancy_vertices;
-		std::vector<unsigned long> fancy_indices;
-		std::vector<unsigned long> normal_indices;
-	};
 
 private:
 	Mesh<Vertex_MC> resulting_mesh;
@@ -97,6 +90,7 @@ private:
 	std::mutex performance_mutex;
 
 	void ProcessCubes_Background_Fancy();
-	std::list<FancyCube> fancycubequeue;
-	std::mutex fancycube_mutex;
+	std::mutex fancyvertices_vector_mutex;
+	std::vector<Vertex_MC_Fancy> fancyvertices;
+	std::vector<unsigned long> fancyindices;
 };
