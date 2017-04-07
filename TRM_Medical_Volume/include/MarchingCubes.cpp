@@ -557,7 +557,7 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 	sw_update.start();
 
 	unsigned int thiscubeindex;
-	while (kdt.LeavesRemain())
+	while (kdt.LeavesRemain() || fancycubequeue.size()>0)
 	{
 		//Exit thread if flag is changed
 		if (!continue_building) {

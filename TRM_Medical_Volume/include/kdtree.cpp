@@ -56,13 +56,10 @@ void kdtree::Node::WriteNodeToFile(std::ofstream * file)
 		TRM_utils::console("Writing erroneous empty generation " + TRM_utils::tostring(Generation) + " node.");
 	}
 
-	/*
 	std::string debugstring;
 
-	debugstring += "File position = " + TRM_utils::tostring(filepos);
-	debugstring += "\n";
-	debugstring += "Writing Generation " + TRM_utils::tostring(Generation);
-	debugstring += ", Type ";
+	debugstring += "Writing Generation " + TRM_utils::tostring(Generation) + " node,";
+	debugstring += "Type ";
 	switch (Type)
 	{
 	case NodeType::Max:
@@ -78,17 +75,17 @@ void kdtree::Node::WriteNodeToFile(std::ofstream * file)
 		debugstring += " Not a real type. Value " + TRM_utils::tostring(Type);
 		break;
 	}
-	debugstring += "(" + TRM_utils::tostring(Threshold);
-	debugstring += "/" + TRM_utils::tostring(Min);
-	debugstring += "/" + TRM_utils::tostring(Max) + ") ";
+	//debugstring += "(" + TRM_utils::tostring(Threshold);
+	//debugstring += "/" + TRM_utils::tostring(Min);
+	//debugstring += "/" + TRM_utils::tostring(Max) + ") ";
 
-	debugstring += TRM_utils::tostring(this->LeafCount) + " leaves.";
+	debugstring += ". " + TRM_utils::tostring(this->LeafCount) + " leaves.";
 
-	TRM_utils::console(debugstring);
-	*/
+	
 
 	if (this->Type != NodeType::Terminal)
 	{
+		TRM_utils::console(debugstring);
 		BoxesContainingThreshold->WriteNodeToFile(file);
 		BoxesNotContainingThreshold->WriteNodeToFile(file);
 	}
@@ -324,9 +321,9 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 	switch (this->Type)
 	{
 	case NodeType::Min:
-		TRM_utils::debug("Passing through minimum node.");
+		//TRM_utils::debug("Passing through minimum node.");
 		//'The "NotContaining" node contains marching cubes whose minimum is greater than the
-		//'node threshold; therefore, if the testthreshold is less then or equal to this node's
+		//'node threshold; therefore, if the testthreshold is less than or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
 		//'both nodes will need to proceed forward.
 		if (lfa->Threshold > Threshold)
@@ -336,9 +333,9 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 		BoxesContainingThreshold->FindLeaves(lfa);
 		break;
 	case NodeType::Max:
-		TRM_utils::debug("Passing through maximum node.");
+		//TRM_utils::debug("Passing through maximum node.");
 		//'The "NotContaining" node contains marching cubes whose maximum is less than the
-		//'node threshold; therefore, if the testthreshold is greater then or equal to this node's
+		//'node threshold; therefore, if the testthreshold is greater than or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
 		//'both nodes will need to proceed forward.
 		if (lfa->Threshold < Threshold)
@@ -349,7 +346,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 
 		break;
 	case NodeType::Terminal:
-		TRM_utils::debug("Arrived at terminal node.");
+		//TRM_utils::debug("Arrived at terminal node.");
 		if (LeafCount > 0) 
 		{
 			//TRM_utils::debug("Terminal leaf found.");
@@ -408,7 +405,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 				//TRM_utils::debug("Loop done.");
 			}
 		}
-		TRM_utils::debug("Terminal node read finished.");
+		//TRM_utils::debug("Terminal node read finished.");
 		break;
 	}
 }
@@ -479,67 +476,34 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		this->Type = NodeType::Terminal;
 	}
 
-	float minsplit;
-	float maxsplit;
-
+	float split;
+	
 	//Only sort non-terminal nodes
 	if (this->Type != NodeType::Terminal)
 	{
-		std::list<float> l_min;
-		std::list<float> l_max;
-		std::vector<float> v_min;
-		std::vector<float> v_max;
-		float medians_min[2];
-		float medians_max[2];
-
-		for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
+		std::list<float> l;
+		Histogram h(100);
+		switch (this->Type)
 		{
-			l_min.push_back(it->min);
-			l_max.push_back(it->max);
-		}
-		l_min.sort();
-		l_max.sort();
-		for (auto it = l_min.begin(); it != l_min.end(); it++)
-		{
-			v_min.push_back(*it);
-		}
-		for (auto it = l_max.begin(); it != l_max.end(); it++)
-		{
-			v_max.push_back(*it);
-		}
-
-		if (v_min.size() == 1)
-		{
-			minsplit = v_min[0];
-		}
-		else if (v_min.size() % 2 == 0)
-		{
-			medians_min[0] = v_min[v_min.size() / 2];
-			medians_min[1] = v_min[v_min.size() / 2 - 1];
-			minsplit = (medians_min[0] + medians_min[1]) / 2.0;
-		}
-		else
-		{
-			medians_max[0] = v_max[v_max.size() / 2];
-			medians_max[1] = v_max[v_max.size() / 2 + 1];
-			minsplit = (medians_min[0] + medians_min[1]) / 2.0;
-		}
-
-		if (v_max.size() == 1)
-		{
-			maxsplit = v_max[0];
-		}
-		else if (v_max.size() % 2 == 0)
-		{
-			medians_max[0] = v_max[v_max.size() / 2];
-			medians_max[1] = v_max[v_max.size() / 2 - 1];
-			maxsplit = (medians_max[0] + medians_max[1]) / 2.0;
-		}
-		else
-		{
-			medians_max[0] = v_max[v_max.size() / 2];
-			medians_max[1] = v_max[v_max.size() / 2 + 1];
-			maxsplit = (medians_max[0] + medians_max[1]) / 2.0;
+		case NodeType::Max:
+			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
+			{
+				l.push_back(it->max);
+			}
+			h.Create(l);
+			split = h.Median();
+			break;
+		case NodeType::Min:
+			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
+			{
+				l.push_back(it->min);
+			}
+			h.Create(l);
+			split = h.Median();
+			break;
+			break;
+		default:
+			break;
 		}
 	}
 
@@ -549,7 +513,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 	switch (this->Type)
 	{
 	case NodeType::Max:
-		this->Threshold = maxsplit;
+		this->Threshold = split;
 		if (this->BoxesContainingThreshold != nullptr) {
 			delete this->BoxesContainingThreshold;
 			BoxesContainingThreshold = nullptr;
@@ -562,7 +526,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		this->BoxesNotContainingThreshold = new Node(this, NodeType::Min);
 		for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 		{
-			if (it->max > maxsplit)
+			if (it->max > split)
 			{
 				Containing_Leaves.push_back(*it);
 			}
@@ -574,7 +538,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		InitializationLeaves.clear();
 		break;
 	case NodeType::Min:
-		this->Threshold = minsplit;
+		this->Threshold = split;
 		if (this->BoxesContainingThreshold != nullptr) {
 			delete this->BoxesContainingThreshold;
 			BoxesContainingThreshold = nullptr;
@@ -587,7 +551,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		this->BoxesNotContainingThreshold = new Node(this, NodeType::Max);
 		for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 		{
-			if (it->min > minsplit)
+			if (it->min < split)
 			{
 				Containing_Leaves.push_back(*it);
 			}

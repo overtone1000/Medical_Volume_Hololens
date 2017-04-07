@@ -84,6 +84,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_2D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_3D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.h" />
@@ -125,6 +126,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_2D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_3D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\DXMathHelper.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Histogram.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.cpp" />
@@ -267,28 +269,10 @@
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CT04.kdt">
+    <None Include="MedicalData\consolidated_CTfaceLeah_v02.kdt">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CT04.vol">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v01.kdt">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v01.vol">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_MR01.kdt">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_MR01.vol">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_MR01_small.kdt">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_MR01_small.vol">
+    <None Include="MedicalData\consolidated_CTfaceLeah_v02.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>
   </ItemGroup>

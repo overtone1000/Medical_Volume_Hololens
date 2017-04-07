@@ -135,6 +135,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp">
       <Filter>TRM\Medical_Volume\Marching Cubes</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Histogram.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -236,6 +239,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h">
       <Filter>TRM\Medical_Volume\Marching Cubes</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Content\SurfaceVertexShader.hlsl">
@@ -310,15 +316,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
-    <None Include="MedicalData\consolidated_MR01_small.kdt" />
-    <None Include="MedicalData\consolidated_MR01_small.vol" />
-    <None Include="MedicalData\consolidated_CT04.kdt" />
-    <None Include="MedicalData\consolidated_CT04.vol" />
-    <None Include="MedicalData\consolidated_MR01.vol" />
-    <None Include="MedicalData\consolidated_MR01.kdt" />
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat" />
-    <None Include="MedicalData\consolidated_CTfaceLeah_v01.kdt" />
-    <None Include="MedicalData\consolidated_CTfaceLeah_v01.vol" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v02.kdt" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v02.vol" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\microsoft-sdk.png">

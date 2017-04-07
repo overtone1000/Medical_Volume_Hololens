@@ -152,6 +152,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_2D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_3D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.h" />
@@ -182,6 +183,9 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">NotUsing</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Histogram.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>

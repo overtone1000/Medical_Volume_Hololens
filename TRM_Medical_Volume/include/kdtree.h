@@ -1,6 +1,7 @@
 #pragma once
  
 #include "TRM_utils.h"
+#include "Histogram.h"
 #include <fstream>
 #include <vector>
 #include <list>
