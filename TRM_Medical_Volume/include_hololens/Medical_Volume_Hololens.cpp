@@ -78,7 +78,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		);
 
 		// Create a constant buffer to set the mesh color
-		const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(meshcolor), D3D11_BIND_CONSTANT_BUFFER);
+		const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(old.color), D3D11_BIND_CONSTANT_BUFFER);
 		DX::ThrowIfFailed(
 			device->CreateBuffer(
 				&constantBufferDesc_meshcolorbuffer,
@@ -95,6 +95,16 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 				&constantBufferDesc_timebuffer,
 				nullptr,
 				&m_timebuffer
+			)
+		);
+
+		//Create overlaybuffer
+		const CD3D11_BUFFER_DESC constantBufferDesc_overlaybuffer(sizeof(OverlayData), D3D11_BIND_CONSTANT_BUFFER);
+		DX::ThrowIfFailed(
+			device->CreateBuffer(
+				&constantBufferDesc_overlaybuffer,
+				nullptr,
+				&m_overlaybuffer
 			)
 		);
 
@@ -232,6 +242,17 @@ void Medical_Volume_Hololens::SetWindows(float Center, float Width)
 	t3D->update_window(Center, Width);
 }
 
+void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
+{
+	old.overlayenabled = show_overlay;
+}
+
+void Medical_Volume_Hololens::OverlayThresholdDelta(float delta)
+{
+	old.threshold += delta;
+	TRM_utils::debug("Current threshold is " + TRM_utils::tostring(old.threshold));
+}
+
 void Medical_Volume_Hololens::StartMeshRenderingTest()
 {
 	checkedcases.clear();
@@ -256,11 +277,16 @@ void Medical_Volume_Hololens::StartMeshRenderingTest()
 	t3D->volumedata.DefinePitches();
 }
 
-void Medical_Volume_Hololens::RunMC(float isosurface_value)
+void Medical_Volume_Hololens::RunMC()
 {
-	this->isosurface_value = isosurface_value;
 	updateMC = true;
 	render_mc = true;
+}
+
+void Medical_Volume_Hololens::RunMC(float isosurface_value)
+{
+	old.threshold = isosurface_value;
+	RunMC();
 }
 
 void Medical_Volume_Hololens::StopMC()
@@ -364,7 +390,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 			m_PS_colorbuffer,
 			0,
 			nullptr,
-			&meshcolor,
+			&old.color,
 			0,
 			0
 		);
@@ -382,6 +408,19 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 			0,
 			nullptr,
 			&tbd,
+			0,
+			0
+		);
+	}
+
+	// Loading is asynchronous. Resources must be created before they can be updated.
+	if (deviceContext != nullptr && m_overlaybuffer != nullptr) {
+		//Update the data
+		deviceContext->UpdateSubresource(
+			m_overlaybuffer,
+			0,
+			nullptr,
+			&old,
 			0,
 			0
 		);
@@ -457,14 +496,17 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->PSSetShaderResources(0, 1, t3D->get_textureview_pp());
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
-	if (showslice) { mesh_slice.Render(deviceContext, 2); }
+	if (showslice) { 
+		deviceContext->PSSetConstantBuffers(3, 1, &m_overlaybuffer);
+		mesh_slice.Render(deviceContext, 2); 
+	}
 
 	//deviceContext->PSSetSamplers(0, 1, nullptr);
 	c_shader_hl.PushToContext(deviceContext);
 	if (showslice) { mesh_slicerim.Render(deviceContext, 2); }
 	mesh_cube.Render(deviceContext, 2);
-	mesh_3Dcursor.Render(deviceContext, 2);
-	mesh_axes.Render(deviceContext, 2);
+	//mesh_3Dcursor.Render(deviceContext, 2);
+	//mesh_axes.Render(deviceContext, 2);
 	//TRM_utils::debug("Rendering complete.");	
 
 	if (render_mc)
@@ -527,8 +569,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 
 	if (updateMC)
 	{
-		marchcubes.Build(device, this, isosurface_value);
-		//marchcubes.BuildFancy(device, this, isosurface_value,tbd.timeconstant1);
+		//marchcubes.Build(device, this, old.threshold);
+		marchcubes.BuildFancy(device, this, old.threshold,tbd.timeconstant1);
 
 		/*
 		std::vector<unsigned long> testindices;
@@ -644,8 +686,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 			TRM_utils::debug(deb);
 			//t3D->CreateTexture();
 			render_mc = true;
-			this->isosurface_value = 0.5;
-			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, this->isosurface_value);
+			old.threshold = 0.5;
+			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, old.threshold);
 
 			//TRM_utils::debug("Doing checked cases pause stuff");
 			bool casealreadychecked = false;

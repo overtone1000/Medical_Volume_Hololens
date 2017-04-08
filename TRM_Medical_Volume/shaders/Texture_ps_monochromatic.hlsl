@@ -23,6 +23,13 @@ cbuffer ImageConstants : register(b2)
 	float EmptyBuffer2;
 }
 
+cbuffer Overlay : register(b3)
+{
+	float4 OverlayColor;
+	float OverlayThreshold;
+	bool OverlayEnabled;
+}
+
 struct PixelInputType
 {
 	float4 position : SV_POSITION;
@@ -31,15 +38,25 @@ struct PixelInputType
 
 float4 main(PixelInputType input) : SV_TARGET
 {
-	float intensity = shaderTexture.Sample(SampleType, input.tex);
+	float HU = shaderTexture.Sample(SampleType, input.tex);
 
-	intensity = (intensity - WindowCenter) / WindowWidth + 0.5;
+	float intensity = (HU - WindowCenter) / WindowWidth + 0.5;
 
 	float4 textureColor;
 	// Sample the pixel color from the texture using the sampler at this texture coordinate location.
 	textureColor[0] = intensity;
 	textureColor[1] = intensity;
 	textureColor[2] = intensity;
+	
+	[branch]if (OverlayEnabled)
+	{
+		[branch]if (HU>=OverlayThreshold)
+		{
+			//textureColor = mul(intensity, OverlayColor); //Shades it. This is nice but not good for setting the threshold.
+			textureColor = OverlayColor;
+		}
+	}
+
 	textureColor[3] = 1.0F;
 
 	return textureColor;

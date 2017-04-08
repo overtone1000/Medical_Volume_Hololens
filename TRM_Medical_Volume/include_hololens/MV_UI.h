@@ -34,6 +34,14 @@ public:
 
 
 private:
+	enum InteractionMode
+	{
+		SlicePosition,
+		Threshold,
+		Rotation
+	};
+	InteractionMode imode = InteractionMode::SlicePosition;
+
 	Medical_Volume_Hololens* handler;
 
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);

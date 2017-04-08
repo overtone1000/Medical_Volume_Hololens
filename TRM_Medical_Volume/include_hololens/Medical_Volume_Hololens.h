@@ -75,6 +75,8 @@ public:
 
 	void SetDefaultWindows();
 	void SetWindows(float Center, float Width);
+	void SetOverlay(bool show_overlay);
+	void OverlayThresholdDelta(float delta);
 	void StartMeshRenderingTest();
 	
 protected:
@@ -91,17 +93,17 @@ protected:
 
 	bool context_initialized = false;
 public:
+	void RunMC();
 	void RunMC(float isosurface_value);
 	void StopMC();
 private:
-	float isosurface_value = 0;
 	bool updateMC = false;
 
 public:
 	void SetSliceDisplay(bool showslice);
 
 private:
-	bool showslice = false;
+	bool showslice = true;
 	MV_UI::MeshDisplayMode meshdisplaymode= MV_UI::MeshDisplayMode::Solid;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
@@ -114,9 +116,9 @@ private:
 	ID3D11Buffer* m_viewProjectionConstantBuffer;
 
 	bool update_color_buffer = true;
-	XMFLOAT4 meshcolor = XMFLOAT4(0.66, 0.39, 0.72, 1);
 	ID3D11Buffer* m_PS_colorbuffer;
 
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct timebufferdata
 	{
 		unsigned int current_millis;
@@ -126,6 +128,18 @@ private:
 	};
 	timebufferdata tbd;
 	ID3D11Buffer* m_timebuffer;
+
+#pragma pack 4
+	struct OverlayData
+	{
+		XMFLOAT4 color=XMFLOAT4(0.66, 0.39, 0.72, 1.0);
+		float threshold=-200;
+		bool overlayenabled=false;
+		bool padding1[3];
+		float padding2[2];
+	};
+	OverlayData old;
+	ID3D11Buffer* m_overlaybuffer;
 
 	ID3D11BlendState* g_pBlendState;
 

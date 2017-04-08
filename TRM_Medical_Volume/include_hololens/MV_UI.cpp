@@ -47,6 +47,13 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const eventhandler)
 	m_speechCommandList->Append(StringReference(L"LungWindows"));
 	m_speechCommandList->Append(StringReference(L"ShowSlice"));
 	m_speechCommandList->Append(StringReference(L"HideSlice"));
+	m_speechCommandList->Append(StringReference(L"ShowThreshold"));
+	m_speechCommandList->Append(StringReference(L"HideThreshold"));
+	m_speechCommandList->Append(StringReference(L"InteractionModeSlicePosition"));
+	m_speechCommandList->Append(StringReference(L"InteractionModeThreshold"));
+	m_speechCommandList->Append(StringReference(L"InteractionModeRotation"));
+	m_speechCommandList->Append(StringReference(L"BuildMarchingCubes"));
+
 	spConstraint = ref new SpeechRecognitionListConstraint(m_speechCommandList);
 	m_speechRecognizer->Constraints->Clear();
 	m_speechRecognizer->Constraints->Append(spConstraint);
@@ -254,12 +261,52 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			break;
 			case 18://Show slice
 			{
+				TRM_utils::debug("Verbal request to show slice received.");
 				handler->SetSliceDisplay(true);
 			}
 			break;
 			case 19://Hide slice
 			{
+				TRM_utils::debug("Verbal request to hide slice received.");
 				handler->SetSliceDisplay(false);
+			}
+			case 20://Show threshold
+			{
+				TRM_utils::debug("Verbal request to show threshold received.");
+				handler->SetSliceDisplay(true);
+				handler->SetOverlay(true);
+			}
+			break;
+			case 21://Hide threshold
+			{
+				TRM_utils::debug("Verbal request to hide threshold received.");
+				handler->SetSliceDisplay(false);
+				handler->SetOverlay(false);
+			}
+			break;
+			case 22://interaction mode slice position
+			{
+				TRM_utils::debug("Verbal request for slice position mode recieved.");
+				imode = InteractionMode::SlicePosition;
+			}
+			break;
+			case 23://interaction mode threshold
+			{
+				TRM_utils::debug("Verbal request for threshold mode recieved.");
+				imode = InteractionMode::Threshold;
+				handler->SetOverlay(true);
+			}
+			break;
+			case 24://interaction mode rotation
+			{
+				TRM_utils::debug("Verbal request for rotation mode recieved.");
+				imode = InteractionMode::Rotation;
+			}
+			break;
+			case 25://build marchingcubes
+			{
+				TRM_utils::debug("Verbal request to build marching cubes recieved.");
+				handler->RunMC();
 			}
 			break;
 			default:
@@ -300,7 +347,9 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	}
 	if(args->TapCount == 2)
 	{ 
-		handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
+		//Double tap is a good place for debug stuff
+
+		//handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
 		//handler->StartMeshRenderingTest();
 	}
 }
@@ -308,14 +357,42 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 void MV_UI::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)
 {
 	TRM_utils::debug("Navigation started");
-	last_scroll_value = 0;
+	last_scroll_value = 0; //Reset scroll value no matter what
+
+	switch (imode)
+	{
+	case InteractionMode::SlicePosition:
+		break;
+	case InteractionMode::Threshold:
+		break;
+	case InteractionMode::Rotation:
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
 }
 
 void MV_UI::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigationUpdatedEventArgs ^ args)
 {
 	//TRM_utils::debug("Navigation updated");
-	handler->TexturespaceDistanceDelta(args->NormalizedOffset.y - last_scroll_value);
-	last_scroll_value=args->NormalizedOffset.y;
+	float delta = args->NormalizedOffset.y - last_scroll_value;
+	last_scroll_value = args->NormalizedOffset.y;
+	
+	switch (imode)
+	{
+	case InteractionMode::SlicePosition:
+		handler->TexturespaceDistanceDelta(delta);
+		break;
+	case InteractionMode::Threshold:
+		handler->OverlayThresholdDelta(delta*200.0);
+		break;
+	case InteractionMode::Rotation:
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
 }
 
 void MV_UI::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNavigationCompletedEventArgs ^ args)
