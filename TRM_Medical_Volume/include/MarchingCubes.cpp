@@ -425,6 +425,9 @@ void MarchingCubes::Build_Background()
 	TRM_utils::debug("Building marching cubes.");
 	resulting_mesh.Clear();
 
+	TRM_utils::stopwatch sw_buildtime;
+	sw_buildtime.start();
+
 	//Define these two private variables once for the threads
 	Voxels_Per_Row = mv->GetTexture()->volumedata.width; //Don't subtract one here. Have to allow it to skip some indices that aren't real. THIS HAS BEEN CONFIRMED.
 	Voxels_Per_Slice = (mv->GetTexture()->volumedata.height)*Voxels_Per_Row; //Don't subtract one here. Have to allow it to skip some indices that aren't real. THIS HAS BEEN CONFIRMED.
@@ -522,7 +525,9 @@ void MarchingCubes::Build_Background()
 		delete *it;
 	}
 
-	TRM_utils::debug("Mesh building finished.");
+	sw_buildtime.stop();
+
+	TRM_utils::debug("Mesh building finished in " + TRM_utils::tostring(((float)sw_buildtime.elapsed()) / 1000.0) + " seconds.");
 
 	continue_building = false;
 }
