@@ -77,8 +77,8 @@ private:
 		
 	};
 
-	const static int TerminalNodeRange = 10;
-	const static int MaxGeneration = 20;
+	const static float TerminalNodeRange;
+	const static unsigned int MaxGeneration = 20;
 	
 	Node* Trunk;
 

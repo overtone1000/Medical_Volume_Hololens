@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "kdtree.h"
 
+const float kdtree::TerminalNodeRange = 2.0;
+
 kdtree::Node::Node(NodeType type)
 {
 	this->ParentNode = nullptr;
@@ -440,6 +442,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 	if (maxmin - minmin <= TerminalNodeRange && maxmax - minmax <= TerminalNodeRange)
 	{
 		this->Type = NodeType::Terminal;
+		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " having hit threshold different target.");
 	}
 	else
 	{
@@ -466,11 +469,13 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 	if (InitializationLeaves.size() <= 1) //if there is only one leaf
 	{
 		this->Type = NodeType::Terminal;
+		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " due to lack of leaves.");
 	}
 
 	if (this->Generation >= MaxGeneration) //too many generations
 	{
 		this->Type = NodeType::Terminal;
+		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " due to generation limit.");
 	}
 
 	float split;
@@ -483,6 +488,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		switch (this->Type)
 		{
 		case NodeType::Max:
+			TRM_utils::console("Sorting on max generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->max);
@@ -491,6 +497,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 			split = h.Median();
 			break;
 		case NodeType::Min:
+			TRM_utils::console("Sorting on min generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->min);

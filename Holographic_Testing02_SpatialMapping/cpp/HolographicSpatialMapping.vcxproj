@@ -269,10 +269,10 @@
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v02.kdt">
+    <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v02.vol">
+    <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>
   </ItemGroup>

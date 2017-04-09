@@ -5,7 +5,7 @@
 //const std::string study_of_interest = "consolidated_MR01_small";
 //const std::string study_of_interest = "consolidated_MR01";
 //const std::string study_of_interest = "consolidated_CT04";
-const std::string study_of_interest = "consolidated_CTfaceLeah_v02";
+const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
