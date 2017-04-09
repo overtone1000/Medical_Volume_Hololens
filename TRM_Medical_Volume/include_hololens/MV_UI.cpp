@@ -86,7 +86,7 @@ MV_UI::~MV_UI()
 	this->Release();
 }
 
-void MV_UI::ReplaceVectors_and_UpdateBuffers(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
+void MV_UI::Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
 {
 	this->holographicFrame = newholographicFrame;
 	this->coordinateSystem = coordinateSystem;
