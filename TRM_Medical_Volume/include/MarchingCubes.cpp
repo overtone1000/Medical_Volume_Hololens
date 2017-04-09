@@ -582,19 +582,23 @@ void MarchingCubes::Build_Background_Fancy(unsigned int time_constant)
 		if (sw_update.elapsed() > update_interval)
 		{
 			unsigned int currentmillis = TRM_utils::millis();
-			
+		
+			//This is less efficient with memory but should be faster...
 			sw_bufferupdating.start();
 			fancyvertices_vector_mutex.lock();
 			indices_vector_mutex.lock();
 			//resulting_mesh.Update(dev, vertices, indices);
-			TRM_utils::debug("Updating fancy mesh with "
-				+ TRM_utils::tostring(fancyvertices.size()) + "vertices and "
-				+ TRM_utils::tostring(fancyindices.size()) + " indices");
-			TRM_utils::debug(bf.ToDebugString());
-			fancy_mesh.Update(dev, fancyvertices, fancyindices);
+			std::vector<Vertex_MC_Fancy> tempfancyvertices = std::vector<Vertex_MC_Fancy>(fancyvertices);
+			std::vector<unsigned long> tempfancyindices= std::vector<unsigned long>(fancyindices);
 			indices_vector_mutex.unlock();
 			fancyvertices_vector_mutex.unlock();
 			sw_bufferupdating.stop();
+
+			TRM_utils::debug("Updating fancy mesh with "
+				+ TRM_utils::tostring(tempfancyvertices.size()) + "vertices and "
+				+ TRM_utils::tostring(tempfancyindices.size()) + " indices");
+			TRM_utils::debug(bf.ToDebugString());
+			fancy_mesh.Update(dev, tempfancyvertices, tempfancyindices);
 
 			std::string debugstring;
 			debugstring = "Mesh updated with " + TRM_utils::tostring(vertices.size()) + " vertices and " + TRM_utils::tostring(indices.size()) + "indices.";
