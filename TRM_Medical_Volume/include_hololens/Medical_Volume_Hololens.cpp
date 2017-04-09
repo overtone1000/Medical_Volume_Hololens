@@ -553,7 +553,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	user_interface->Update(holographicFrame, m_referenceFrame->CoordinateSystem, pointerState);
+	user_interface->ReplaceVectors_and_UpdateBuffers(holographicFrame, m_referenceFrame->CoordinateSystem, pointerState);
 
 	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(m_referenceFrame->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
 	Transform_Transition::View camview;
