@@ -86,7 +86,7 @@ MV_UI::~MV_UI()
 	this->Release();
 }
 
-void MV_UI::Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
+void MV_UI::ReplaceVectors_and_UpdateBuffers(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
 {
 	this->holographicFrame = newholographicFrame;
 	this->coordinateSystem = coordinateSystem;
@@ -270,6 +270,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 				TRM_utils::debug("Verbal request to hide slice received.");
 				handler->SetSliceDisplay(false);
 			}
+			break;
 			case 20://Show threshold
 			{
 				TRM_utils::debug("Verbal request to show threshold received.");
@@ -280,7 +281,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 21://Hide threshold
 			{
 				TRM_utils::debug("Verbal request to hide threshold received.");
-				handler->SetSliceDisplay(false);
+				//handler->SetSliceDisplay(false);
 				handler->SetOverlay(false);
 			}
 			break;
@@ -342,8 +343,8 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
-		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
 	if(args->TapCount == 2)
 	{ 

@@ -29,7 +29,7 @@ public:
 
 	MV_UI(Medical_Volume_Hololens* const eventhandler);
 	~MV_UI();
-	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
+	void ReplaceVectors_and_UpdateBuffers(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
 
 
