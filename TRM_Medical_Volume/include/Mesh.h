@@ -12,7 +12,7 @@ public:
 	~Mesh();
 
 	bool Update(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices);
-	bool AddUpdate(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices);
+	//bool AddUpdate(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices);
 	bool Update(ID3D11Device * device, VertexType* vertices, int vertex_count, unsigned long* indices, int index_count);
 	void Clear();
 	void Render(ID3D11DeviceContext * deviceContext, int indexed_count);
@@ -22,9 +22,9 @@ public:
 	std::mutex buffer_mutex;
 	bool rendering_on = true;
 private:
-	bool Update(ID3D11Device* device);
-	std::vector<VertexType> vertex_vector;
-	std::vector<unsigned long> index_vector;
+	//bool Update(ID3D11Device* device);
+	//std::vector<VertexType> vertex_vector;
+	//std::vector<unsigned long> index_vector;
 	MeshObjects* mo;
 	ID3D11RasterizerState *rsstate = nullptr;
 	bool initialized = false;
@@ -72,7 +72,7 @@ inline int Mesh<VertexType>::GetVertexStride()
 }
 
 template<typename VertexType>
-inline bool Mesh<VertexType>::Update(ID3D11Device * device)
+inline bool Mesh<VertexType>::Update(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices)
 {
 
 	bool retval = true;
@@ -105,10 +105,10 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device)
 	HRESULT result;
 
 	// Set the number of vertices in the vertex array.
-	new_mo->vertexCount = vertex_vector.size();
+	new_mo->vertexCount = vertices.size();
 
 	// Set the number of indices in the index array.
-	new_mo->indexCount = index_vector.size();
+	new_mo->indexCount = indices.size();
 
 	// Set up the description of the static vertex buffer.
 	vertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
@@ -119,7 +119,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device)
 	vertexBufferDesc.StructureByteStride = 0;
 
 	// Give the subresource structure a pointer to the vertex data.
-	vertexData.pSysMem = vertex_vector.data();
+	vertexData.pSysMem = vertices.data();
 	vertexData.SysMemPitch = 0;
 	vertexData.SysMemSlicePitch = 0;
 
@@ -139,7 +139,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device)
 	indexBufferDesc.StructureByteStride = 0;
 
 	// Give the subresource structure a pointer to the index data.
-	indexData.pSysMem = index_vector.data();
+	indexData.pSysMem = indices.data();
 	indexData.SysMemPitch = 0;
 	indexData.SysMemSlicePitch = 0;
 
@@ -166,6 +166,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device)
 	return retval;
 }
 
+/*
 template<typename VertexType>
 inline bool Mesh<VertexType>::Update(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices)
 {
@@ -180,7 +181,9 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device, std::vector<VertexTy
 		return true;
 	}
 }
+*/
 
+/*
 template<typename VertexType>
 inline bool Mesh<VertexType>::AddUpdate(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices)
 {
@@ -200,25 +203,26 @@ inline bool Mesh<VertexType>::AddUpdate(ID3D11Device * device, std::vector<Verte
 		return this->Update(device);
 	}
 }
+*/
 
 template<typename VertexType>
 inline bool Mesh<VertexType>::Update(ID3D11Device * device, VertexType* vertices, int vertex_count, unsigned long* indices, int index_count)
 {
-	vertex_vector.clear();
+	std::vector<VertexType> vertex_vector;
 	for (int n = 0; n <= vertex_count; n++)
 	{
 		vertex_vector.push_back(vertices[n]);
 	}
 
 	//vertex_vector.assign(vertices, vertices+vertex_count); //Can't do this. Memory will be deleted below.
-	index_vector.clear();
+	std::vector<unsigned long> index_vector;
 	for (int n = 0; n <= index_count; n++)
 	{
 		index_vector.push_back(indices[n]);
 	}
 	//index_vector.assign(indices, indices+index_count); //Can't do this. Memory will be deleted below.
 
-	bool retval = Update(device);
+	bool retval = Update(device,vertex_vector,index_vector);
 
 	// Release the passed in arrays now that the vertex and index buffers have been created and loaded.
 	delete[] vertices;
@@ -230,8 +234,8 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device, VertexType* vertices
 template<typename VertexType>
 inline void Mesh<VertexType>::Clear()
 {
-	vertex_vector.clear();
-	index_vector.clear();
+	//vertex_vector.clear();
+	//index_vector.clear();
 	if (mo != nullptr) { 
 		buffer_mutex.lock();
 		mo->Release(); 
