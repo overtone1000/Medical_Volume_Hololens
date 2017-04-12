@@ -319,26 +319,20 @@
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol" />
+    <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Assets\microsoft-sdk.png">
-      <Filter>Assets</Filter>
-    </Image>
     <Image Include="Assets\smalltile-sdk.png">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Assets\storelogo-sdk.png">
+    <Image Include="Assets\splash-sdk.png">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Assets\tile-sdk.png">
+    <Image Include="Assets\StoreLogo.png">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Assets\windows-sdk.png">
+    <Image Include="Assets\squaretile-sdk.png">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Assets\squaretile-sdk.scale-100.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.scale-100.png" />
   </ItemGroup>
 </Project>

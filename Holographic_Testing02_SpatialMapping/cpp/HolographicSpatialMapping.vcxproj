@@ -47,7 +47,13 @@
   <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
   </ImportGroup>
-  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Label="UserMacros">
+    <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
+    <AppxBundle>Always</AppxBundle>
+    <AppxBundlePlatforms>x86</AppxBundlePlatforms>
+    <PackageCertificateThumbprint>C566AA40BA5878E7699429FAD3B08BE26B25A041</PackageCertificateThumbprint>
+    <PackageCertificateKeyFile>HolographicSpatialMapping_TemporaryKey.pfx</PackageCertificateKeyFile>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <IncludePath>..\..\TRM_Medical_Volume\include;..\..\TRM_Medical_Volume\include_hololens;$(IncludePath)</IncludePath>
   </PropertyGroup>
@@ -266,6 +272,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="..\README.md" />
+    <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat">
       <DeploymentContent>true</DeploymentContent>
     </None>
@@ -277,17 +284,10 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Assets\microsoft-sdk.png" />
     <Image Include="Assets\smalltile-sdk.png" />
-    <Image Include="Assets\splash-sdk.scale-100.png">
-      <DeploymentContent>true</DeploymentContent>
-    </Image>
-    <Image Include="Assets\squaretile-sdk.scale-100.png">
-      <DeploymentContent>true</DeploymentContent>
-    </Image>
-    <Image Include="Assets\storelogo-sdk.png" />
-    <Image Include="Assets\tile-sdk.png" />
-    <Image Include="Assets\windows-sdk.png" />
+    <Image Include="Assets\splash-sdk.png" />
+    <Image Include="Assets\squaretile-sdk.png" />
+    <Image Include="Assets\StoreLogo.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

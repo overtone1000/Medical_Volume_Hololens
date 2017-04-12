@@ -488,7 +488,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		switch (this->Type)
 		{
 		case NodeType::Max:
-			TRM_utils::console("Sorting on max generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
+			//TRM_utils::console("Sorting on max generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->max);
@@ -497,7 +497,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 			split = h.Median();
 			break;
 		case NodeType::Min:
-			TRM_utils::console("Sorting on min generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
+			//TRM_utils::console("Sorting on min generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->min);
