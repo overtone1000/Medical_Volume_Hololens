@@ -320,6 +320,7 @@
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol" />
     <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
+    <None Include="MedicalData\consolidated_CTApartial_v01.vol" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\smalltile-sdk.png">

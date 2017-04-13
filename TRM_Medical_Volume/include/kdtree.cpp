@@ -741,14 +741,11 @@ void kdtree::ReadFromFile(std::string filename)
 
 	std::ifstream file;
 
-	//Delete the file if it exists
-	/*
 	if (!TRM_utils::fileexists(storagefilename.c_str()))
 	{
 		TRM_utils::console("File not found or cannot be accessed.");
 		return;
 	}
-	*/
 
 	//Open in binary mode (no character type processing such as newline)
 	file.open(storagefilename, std::ios::binary);
@@ -773,7 +770,10 @@ void kdtree::ReadFromFile(std::string filename)
 
 void kdtree::StartLeafFind(float TestThreshold)
 {
-	if (!initialized) { return;}
+	if (!initialized) {
+		TRM_utils::debug("kdtree not initialized.");
+		return;
+	}
 
 	if (leaffindthread.joinable())
 	{
