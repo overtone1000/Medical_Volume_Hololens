@@ -1,8 +1,10 @@
 // A constant buffer that stores the model transform.
 cbuffer ModelConstantBuffer : register(b0)
 {
-	float4x4 modelToWorld;
-	float4x4 normalToWorld;
+	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
+	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
+	float4x4 textureToModel;
+	float4x4 modelToTexture;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -45,7 +47,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	// Taking the modulo of the instance ID allows geometry instancing to be used
 	// along with stereo instanced drawing; in that case, two copies of each
 	// instance would be drawn, one for left and one for right.
-	int idx = input.instId % 2;
+	int idx = input.instId % 2; //correct projection is viewProjection[idx]
 
 	// Transform the vertex position into world space.
 	pos = mul(pos, modelToWorld);

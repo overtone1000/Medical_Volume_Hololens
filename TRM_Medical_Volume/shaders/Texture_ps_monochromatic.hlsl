@@ -3,8 +3,10 @@ SamplerState SampleType;
 
 cbuffer ModelConstantBuffer : register(b0)
 {
-	float4x4 modelToWorld;
-	float4x4 normalToWorld;
+	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
+	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
+	float4x4 textureToModel;
+	float4x4 modelToTexture;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
