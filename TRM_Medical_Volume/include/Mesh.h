@@ -209,14 +209,14 @@ template<typename VertexType>
 inline bool Mesh<VertexType>::Update(ID3D11Device * device, VertexType* vertices, int vertex_count, unsigned long* indices, int index_count)
 {
 	std::vector<VertexType> vertex_vector;
-	for (int n = 0; n <= vertex_count; n++)
+	for (int n = 0; n < vertex_count; n++)
 	{
 		vertex_vector.push_back(vertices[n]);
 	}
 
 	//vertex_vector.assign(vertices, vertices+vertex_count); //Can't do this. Memory will be deleted below.
 	std::vector<unsigned long> index_vector;
-	for (int n = 0; n <= index_count; n++)
+	for (int n = 0; n < index_count; n++)
 	{
 		index_vector.push_back(indices[n]);
 	}
