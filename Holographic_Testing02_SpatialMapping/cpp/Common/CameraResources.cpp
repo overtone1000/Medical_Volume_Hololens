@@ -225,7 +225,8 @@ void DX::CameraResources::UpdateViewProjectionBuffer(
             float4 cameraPosition = float4(viewInverse.m41, viewInverse.m42, viewInverse.m43, 0.f);
             float4 lightPosition = cameraPosition + float4(0.f, 0.25f, 0.f, 0.f);
 
-            XMStoreFloat4(&viewProjectionConstantBufferData.cameraPosition, DirectX::XMLoadFloat4(&cameraPosition));
+            XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[0], DirectX::XMLoadFloat4(&cameraPosition));
+			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[1], DirectX::XMLoadFloat4(&cameraPosition));
             XMStoreFloat4(&viewProjectionConstantBufferData.lightPosition, DirectX::XMLoadFloat4(&lightPosition));
         }
     }

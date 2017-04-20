@@ -3,8 +3,8 @@
 
 
 
-//const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
-const std::string study_of_interest = "consolidated_CTApartial_v01";
+const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
+//const std::string study_of_interest = "consolidated_CTApartial_v01";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
@@ -26,6 +26,8 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 
 void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator)
 {
+	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
+	//This could be done more simply with a thread in the Medical_Volume class.
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
 	Concurrency::create_task([this, device, deviceContext, textureFilename, devicesupportsVPRT, locator]()
@@ -49,6 +51,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		UpdateAxesBuffers(device, 100 * ratio);
 		Update3DcursorBuffers(device, Modelspace_VolumeCenter(), 20 * ratio);
 		UpdateSliceRimBuffers(device);
+		UpdateRayCastingBuffers(device);
 		TRM_utils::debug("Building orientation pairs.");
 		BuildOrientationPairs();
 
@@ -252,14 +255,13 @@ void Medical_Volume_Hololens::OverlayThresholdDelta(float delta)
 	TRM_utils::debug("Current threshold is " + TRM_utils::tostring(old.threshold));
 }
 
-void Medical_Volume_Hololens::StartMeshRenderingTest()
+void Medical_Volume_Hololens::StartMarchingCubesTest()
 {
 	checkedcases.clear();
 	pausecase.stop();
 	pausecase.reset();
 
-	meshrenderingtest = true;
-	meshrenderingtest_initialized = false;
+	marchingcubestest_initialized = false;
 	for (int n = 0; n < 8; n++)
 	{
 		meshrenderingtest_corners[n] = 0;
@@ -274,6 +276,240 @@ void Medical_Volume_Hololens::StartMeshRenderingTest()
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
 	t3D->volumedata.voxeldimensions = XMFLOAT3(200, 200, 200);
 	t3D->volumedata.DefinePitches();
+
+	marchingcubestest = true;
+}
+
+void Medical_Volume_Hololens::StartRayCastingTest()
+{
+
+	TRM_utils::debug("Starting raycasting test.");
+	checkedcases.clear();
+	pausecase.stop();
+	pausecase.reset();
+
+	raycastingtest_initialized = false;
+	for (int n = 0; n < 8; n++)
+	{
+		meshrenderingtest_corners[n] = 0;
+	}
+	t3D->volumedata.data = meshrenderingtest_corners;
+	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
+	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
+	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
+	t3D->volumedata.width = 2;
+	t3D->volumedata.height = 2;
+	t3D->volumedata.depth = 2;
+	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
+	t3D->volumedata.voxeldimensions = XMFLOAT3(200, 200, 200);
+	t3D->volumedata.DefinePitches();
+
+	pausecase.start();
+	raycastingtest = true;
+}
+
+void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
+{
+	if (marchingcubestest)
+	{
+		if (!marchingcubestest_initialized)
+		{
+			t3D->CreateTexture();
+
+			//Coordinate system needs to be inverted for DirectX
+			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
+			democursorsize = 20 * ratio;
+			TRM_utils::debug("Configuring transforms.");
+			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
+
+			TRM_utils::debug("Building orientation pairs.");
+			BuildOrientationPairs();
+
+			TRM_utils::debug("Updating buffers.");
+			UpdateSliceBuffers(device, Slice_Orientation::XY);
+			UpdateCubeBuffers(device);
+			UpdateAxesBuffers(device, 100 * ratio);
+
+			//UpdateSliceRimBuffers(device);
+
+			marchingcubestest_initialized = true;
+		}
+
+		if (pausecase.elapsed() > 10000)
+		{
+			pausing = false;
+		}
+		if (!marchcubes.StillBuilding() && !pausing)
+		{
+			meshrenderingtest_corners[0] += 0.1;
+			std::string deb = "";
+			XMFLOAT3 cursorpositions[8];
+			XMFLOAT4 cursorcolors[8];
+			for (int n = 0; n < 8; n++)
+			{
+				if (meshrenderingtest_corners[n] >= 0.9)
+				{
+					meshrenderingtest_corners[n] = 0.1;
+					if (n < 7)
+					{
+						meshrenderingtest_corners[n + 1] += 0.1;
+					}
+					else
+					{
+						for (int m = 0; m < 8; m++)
+						{
+							meshrenderingtest_corners[m] = 0;
+						}
+					}
+				}
+				std::string thisn = TRM_utils::tostring(meshrenderingtest_corners[n]);
+				while (thisn.length() < 3) { thisn += " "; }
+				deb += thisn + ",";
+
+				XMFLOAT3 position = XMFLOAT3(0.25, 0.25, 0.25);
+				int temp = n;
+				if (temp > 3)
+				{
+					position.z = 0.75;
+					temp -= 4;
+				}
+				if (temp > 1)
+				{
+					position.y = 0.75;
+					temp -= 2;
+				}
+				if (temp > 0)
+				{
+					position.x = 0.75;
+				}
+				cursorpositions[n] = this->Texturespace_to_Modelspace(position);
+				if (meshrenderingtest_corners[n] > 0.5) {
+					cursorcolors[n] = XMFLOAT4(1, 1, 1, 1);
+				}
+				else
+				{
+					cursorcolors[n] = XMFLOAT4(1, 0, 0, 1);
+				}
+			}
+			Update3DcursorBuffers(device, 8, cursorpositions, cursorcolors, 0.05);
+
+
+			TRM_utils::debug(deb);
+			t3D->volumedata.data = meshrenderingtest_corners;
+			t3D->CreateTexture();
+			render_mc = true;
+			old.threshold = 0.5;
+			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, old.threshold);
+
+			//TRM_utils::debug("Doing checked cases pause stuff");
+			bool casealreadychecked = false;
+			for (auto it = checkedcases.begin(); it != checkedcases.end(); it++)
+			{
+				if (result == *it)
+				{
+					casealreadychecked = true;
+					break;
+				}
+			}
+			if (!casealreadychecked)
+			{
+				pausing = true;
+				pausecase.reset();
+				pausecase.start();
+				checkedcases.push_back(result);
+			}
+		}
+	}
+}
+
+void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
+{
+	if (raycastingtest)
+	{
+		if (!raycastingtest_initialized)
+		{
+			//t3D->CreateTexture();
+
+			//Coordinate system needs to be inverted for DirectX
+			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
+			democursorsize = 20 * ratio;
+			TRM_utils::debug("Configuring transforms.");
+			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
+
+			TRM_utils::debug("Building orientation pairs.");
+			BuildOrientationPairs();
+
+			TRM_utils::debug("Updating buffers.");
+			UpdateSliceBuffers(device, Slice_Orientation::XY);
+			UpdateCubeBuffers(device);
+			UpdateAxesBuffers(device, 100 * ratio);
+
+			//UpdateSliceRimBuffers(device);
+
+			raycastingtest_initialized = true;
+		}
+
+		if (pausecase.elapsed() > 10000)
+		{
+			TRM_utils::debug("Updating raycast test texture.");
+			meshrenderingtest_corners[0] += 0.1;
+			std::string deb = "";
+			XMFLOAT3 cursorpositions[8];
+			XMFLOAT4 cursorcolors[8];
+			for (int n = 0; n < 8; n++)
+			{
+				if (meshrenderingtest_corners[n] >= 0.9)
+				{
+					meshrenderingtest_corners[n] = 0.1;
+					if (n < 7)
+					{
+						meshrenderingtest_corners[n + 1] += 0.1;
+					}
+					else
+					{
+						for (int m = 0; m < 8; m++)
+						{
+							meshrenderingtest_corners[m] = 0;
+						}
+					}
+				}
+				std::string thisn = TRM_utils::tostring(meshrenderingtest_corners[n]);
+				while (thisn.length() < 3) { thisn += " "; }
+				deb += thisn + ",";
+
+				XMFLOAT3 position = XMFLOAT3(0.25, 0.25, 0.25);
+				int temp = n;
+				if (temp > 3)
+				{
+					position.z = 0.75;
+					temp -= 4;
+				}
+				if (temp > 1)
+				{
+					position.y = 0.75;
+					temp -= 2;
+				}
+				if (temp > 0)
+				{
+					position.x = 0.75;
+				}
+				cursorpositions[n] = this->Texturespace_to_Modelspace(position);
+				if (meshrenderingtest_corners[n] > 0.5) {
+					cursorcolors[n] = XMFLOAT4(1, 1, 1, 1);
+				}
+				else
+				{
+					cursorcolors[n] = XMFLOAT4(1, 0, 0, 1);
+				}
+			}
+			Update3DcursorBuffers(device, 8, cursorpositions, cursorcolors, 0.05);
+
+			TRM_utils::debug(deb);
+			//t3D->CreateTexture();
+			render_raycast = true;
+			old.threshold = 0.5;
+		}
+	}
 }
 
 void Medical_Volume_Hololens::RunMC()
@@ -330,7 +566,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 	// content that is not world-locked instead.
 
 	/*
-	XMFLOAT4   cameraPosition;
+	XMfloat4   cameraPositions[2];
 	XMFLOAT4  lightPosition;
 	XMFLOAT4X4 viewProjection[2];
 	*/
@@ -354,8 +590,8 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		);
 
 		float4x4 viewInverse;
-		bool invertible = Windows::Foundation::Numerics::invert(viewCoordinateSystemTransform.Left, &viewInverse);
-		if (invertible)
+		bool left_invertible = Windows::Foundation::Numerics::invert(viewCoordinateSystemTransform.Left, &viewInverse);
+		if (left_invertible)
 		{
 			// For the purposes of this sample, use the camera position as a light source.
 			float4 cameraPosition = float4(viewInverse.m41, viewInverse.m42, viewInverse.m43, 0.f);
@@ -364,8 +600,20 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 			//cameraPosition = float4(0, 0, 0, 0);
 			//lightPosition = float4(0, 0, 0, 0);
 			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
-			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPosition, DirectX::XMLoadFloat4(&cameraPosition));
+			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[0], DirectX::XMLoadFloat4(&cameraPosition));
 			XMStoreFloat4(&viewProjectionConstantBufferData.lightPosition, DirectX::XMLoadFloat4(&lightPosition));
+		}
+		bool right_invertible = Windows::Foundation::Numerics::invert(viewCoordinateSystemTransform.Right, &viewInverse);
+		if (right_invertible)
+		{
+			// For the purposes of this sample, use the camera position as a light source.
+			float4 cameraPosition = float4(viewInverse.m41, viewInverse.m42, viewInverse.m43, 0.f);
+			float4 lightPosition = cameraPosition + float4(0.f, 0.25f, 0.f, 0.f);
+
+			//cameraPosition = float4(0, 0, 0, 0);
+			//lightPosition = float4(0, 0, 0, 0);
+			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
+			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[1], DirectX::XMLoadFloat4(&cameraPosition));
 		}
 	}
 
@@ -512,16 +760,24 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	{
 		deviceContext->PSSetConstantBuffers(3, 1, &m_PS_colorbuffer);
 		//TRM_utils::debug("Rendering marching cubes result.");
-		mesh_shader_hl.PushToContext(deviceContext);
+		mc_shader_hl.PushToContext(deviceContext);
 		marchcubes.Render(deviceContext, 2);
 		if (render_fancy_mc)
 		{
-			mesh_shader_fancy_hl.PushToContext(deviceContext);
+			mc_shader_fancy_hl.PushToContext(deviceContext);
 			deviceContext->VSSetConstantBuffers(4, 1, &m_timebuffer);
 			deviceContext->VSSetConstantBuffers(5, 1, &m_positions);
 			marchcubes.RenderFancy(deviceContext, 2);
 		}
 		//TRM_utils::debug("Done rendering marching cubes result.");
+	}
+
+	if (render_raycast)
+	{
+		raycast_shader_hl.PushToContext(deviceContext);
+		//TODO: need to render the rectangular prism representing the volume
+		//make sure culling is correct!
+		mesh_raycast.Render(deviceContext, 2);
 	}
 }
 
@@ -599,114 +855,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		updateMC = false;
 	}
 
-	if (meshrenderingtest)
-	{
-		if (!meshrenderingtest_initialized)
-		{
-			//t3D->CreateTexture();
-
-			//Coordinate system needs to be inverted for DirectX
-			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-			democursorsize = 20 * ratio;
-			TRM_utils::debug("Configuring transforms.");
-			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
-
-			TRM_utils::debug("Building orientation pairs.");
-			BuildOrientationPairs();
-
-			TRM_utils::debug("Updating buffers.");
-			UpdateSliceBuffers(device, Slice_Orientation::XY);
-			UpdateCubeBuffers(device);
-			UpdateAxesBuffers(device, 100 * ratio);
-
-			//UpdateSliceRimBuffers(device);
-
-			meshrenderingtest_initialized = true;
-		}
-
-		if (pausecase.elapsed() > 10000)
-		{
-			pausing = false;
-		}
-		if (!marchcubes.StillBuilding() && !pausing)
-		{
-			meshrenderingtest_corners[0] += 0.1;
-			std::string deb = "";
-			XMFLOAT3 cursorpositions[8];
-			XMFLOAT4 cursorcolors[8];
-			for (int n = 0; n < 8; n++)
-			{
-				if (meshrenderingtest_corners[n] >= 0.9)
-				{
-					meshrenderingtest_corners[n] = 0.1;
-					if (n < 7)
-					{
-						meshrenderingtest_corners[n + 1] += 0.1;
-					}
-					else
-					{
-						for (int m = 0; m < 8; m++)
-						{
-							meshrenderingtest_corners[m] = 0;
-						}
-					}
-				}
-				std::string thisn = TRM_utils::tostring(meshrenderingtest_corners[n]);
-				while (thisn.length() < 3) { thisn += " "; }
-				deb += thisn + ",";
-
-				XMFLOAT3 position = XMFLOAT3(0.25, 0.25, 0.25);
-				int temp = n;
-				if (temp > 3)
-				{
-					position.z = 0.75;
-					temp -= 4;
-				}
-				if (temp > 1)
-				{
-					position.y = 0.75;
-					temp -= 2;
-				}
-				if (temp > 0)
-				{
-					position.x = 0.75;
-				}
-				cursorpositions[n] = this->Texturespace_to_Modelspace(position);
-				if (meshrenderingtest_corners[n] > 0.5) {
-					cursorcolors[n] = XMFLOAT4(1, 1, 1, 1);
-				}
-				else
-				{
-					cursorcolors[n] = XMFLOAT4(1, 0, 0, 1);
-				}
-			}
-			Update3DcursorBuffers(device,8,cursorpositions,cursorcolors,0.05);
-
-			TRM_utils::debug(deb);
-			//t3D->CreateTexture();
-			render_mc = true;
-			old.threshold = 0.5;
-			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, old.threshold);
-
-			//TRM_utils::debug("Doing checked cases pause stuff");
-			bool casealreadychecked = false;
-			for (auto it = checkedcases.begin(); it != checkedcases.end(); it++)
-			{
-				if (result == *it)
-				{
-					casealreadychecked = true;
-					break;
-				}
-			}
-			if (!casealreadychecked)
-			{
-				pausing = true;
-				pausecase.reset();
-				pausecase.start();
-				checkedcases.push_back(result);
-			}
-		}
-	}
+	MarchingCubesTest(device);
+	RayCastingTest(device);
 }
 
 void Medical_Volume_Hololens::ReleaseResources()
@@ -744,6 +894,9 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	// target array index, thus avoiding any overhead that would be 
 	// incurred by setting the geometry shader stage.
 	//std::wstring vertexShaderFileName = m_usingVprtShaders ? L"ms-appx:///VprtVertexShader.cso" : L"ms-appx:///VertexShader.cso";
+
+	//Parts of this function should be done in the Medical_Volume_Hololens class
+	//This is because file access on Windows UWP is so different
 	std::wstring vertexShaderFileName_texture = devicesupportsVPRT ? L"ms-appx:///Texture_VprtVertexShader.cso" : L"ms-appx:///Texture_VertexShader.cso";
 	std::wstring pixelShaderFileName_texture = L"ms-appx:///Texture_ps_monochromatic.cso";
 	std::wstring geometryShaderFileName_texture = L"ms-appx:///Texture_GeometryShader.cso";
@@ -773,7 +926,7 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 		Medical_Texture3D::normal_input_description(),
 		//Medical_Texture3D::color_input_description()
 	};
-	mesh_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
+	mc_shader_hl.InitializeAsynchronously(device, meshinputelements, ARRAYSIZE(meshinputelements), vertexShaderFileName_mesh, geometryShaderFileName_mesh, pixelShaderFileName_mesh, devicesupportsVPRT);
 	
 	std::wstring vertexShaderFileName_fancymesh = devicesupportsVPRT ? L"ms-appx:///Mesh_VPRTVertexShader_FancyBuild.cso" : L"ms-appx:///Mesh_VertexShader_FancyBuild.cso";
 	std::wstring pixelShaderFileName_fancymesh = L"ms-appx:///Mesh_PixelShader_FancyBuild.cso";
@@ -785,7 +938,17 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 		Medical_Texture3D::texture_input_description(),
 		Medical_Texture3D::uinteger_input_description()
 	};
-	mesh_shader_fancy_hl.InitializeAsynchronously(device, fancymeshinputelements, ARRAYSIZE(fancymeshinputelements), vertexShaderFileName_fancymesh, geometryShaderFileName_fancymesh, pixelShaderFileName_fancymesh, devicesupportsVPRT);
+	mc_shader_fancy_hl.InitializeAsynchronously(device, fancymeshinputelements, ARRAYSIZE(fancymeshinputelements), vertexShaderFileName_fancymesh, geometryShaderFileName_fancymesh, pixelShaderFileName_fancymesh, devicesupportsVPRT);
+
+	std::wstring vertexShaderFileName_raycast= devicesupportsVPRT ? L"ms-appx:///RayCast_VPRTVertexShader.cso" : L"ms-appx:///RayCast_VertexShader.cso";
+	std::wstring pixelShaderFileName_raycast = L"ms-appx:///RayCast_PixelShader.cso";
+	std::wstring geometryShaderFileName_raycast = L"ms-appx:///RayCast_GeometryShader.cso";
+	static const D3D11_INPUT_ELEMENT_DESC raycastinputelements[] =
+	{
+		Medical_Texture3D::vertex_input_description(),
+	};
+	raycast_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
+
 
 }
 

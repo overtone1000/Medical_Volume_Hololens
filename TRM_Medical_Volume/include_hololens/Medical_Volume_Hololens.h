@@ -77,18 +77,26 @@ public:
 	void SetWindows(float Center, float Width);
 	void SetOverlay(bool show_overlay);
 	void OverlayThresholdDelta(float delta);
-	void StartMeshRenderingTest();
+	void StartMarchingCubesTest();
+	void StartRayCastingTest();
 	
 protected:
+	void MarchingCubesTest(ID3D11Device* device);
+	void RayCastingTest(ID3D11Device* device);
+
 	MarchingCubes marchcubes;
 	bool render_mc = false;
 	bool render_fancy_mc = true;
 
+	bool render_raycast = false;
+
 	TRM_utils::stopwatch pausecase;
 	bool pausing = false;
 	std::vector<MarchingCubeCases::FullCase> checkedcases;
-	bool meshrenderingtest = false;
-	bool meshrenderingtest_initialized = false;
+	bool marchingcubestest = false;
+	bool marchingcubestest_initialized = false;
+	bool raycastingtest = false;
+	bool raycastingtest_initialized = false;
 	float meshrenderingtest_corners[8];
 
 	bool context_initialized = false;
@@ -128,8 +136,9 @@ private:
 	};
 	timebufferdata tbd;
 	ID3D11Buffer* m_timebuffer;
+	static_assert((sizeof(timebufferdata) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
 
-#pragma pack 4
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct OverlayData
 	{
 		XMFLOAT4 color=XMFLOAT4(0.66, 0.39, 0.72, 1.0);
@@ -138,6 +147,8 @@ private:
 		bool padding1[3];
 		float padding2[2];
 	};
+	static_assert((sizeof(OverlayData) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
+
 	OverlayData old;
 	ID3D11Buffer* m_overlaybuffer;
 
@@ -149,8 +160,9 @@ private:
 	
 	ShaderSet_Hololens t_shader_hl;
 	ShaderSet_Hololens c_shader_hl;
-	ShaderSet_Hololens mesh_shader_hl;
-	ShaderSet_Hololens mesh_shader_fancy_hl;
+	ShaderSet_Hololens mc_shader_hl;
+	ShaderSet_Hololens mc_shader_fancy_hl;
+	ShaderSet_Hololens raycast_shader_hl;
 	
 	std::string GetVolumeFileName(); //temporary function
 };

@@ -59,6 +59,10 @@ protected:
 		XMFLOAT3 position;
 		XMFLOAT3 texture;
 	};
+	struct VertexType_rc
+	{
+		XMFLOAT3 position;
+	};
 
 	Medical_Texture3D* t3D = nullptr;
 	void ConfigureTransforms(float scale_coordinate_system, bool invert_coordinate_system);
@@ -180,6 +184,10 @@ public:
 	//Axes
 	Mesh<VertexType_col> mesh_axes;
 	bool UpdateAxesBuffers(ID3D11Device* device, float size);
+
+	//Raycasting
+	Mesh<VertexType_rc> mesh_raycast;
+	bool UpdateRayCastingBuffers(ID3D11Device* device);
 
 protected:
 	float democursorsize=20;

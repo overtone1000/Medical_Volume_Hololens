@@ -8,7 +8,7 @@ cbuffer ModelConstantBuffer : register(b0)
 // A constant buffer that stores each set of view and projection matrices in column-major format.
 cbuffer ViewProjectionConstantBuffer : register(b1)
 {
-	float4   cameraPosition;
+	float4   cameraPositions[2];
 	float4   lightPosition;
 	float4x4 viewProjection[2];
 };
@@ -45,7 +45,7 @@ float4 main(PixelShaderInput input) : SV_TARGET
 	float3 L = normalize(lightIncidentVectorNotNormalized);
 
 	// V is the camera incident vector, which is a normal that points from the surface to the camera.
-	float3 V = normalize(float3(cameraPosition.xyz - input.worldPos));
+	float3 V = normalize(float3(cameraPositions[input.idx].xyz - input.worldPos));
 
 	// H is a normalized vector that is halfway between L and V.
 	float3 H = normalize(L + V);

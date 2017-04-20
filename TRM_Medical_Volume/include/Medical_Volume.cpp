@@ -8,7 +8,8 @@ Medical_Volume::Medical_Volume() :
 	mesh_slicerim(D3D11_PRIMITIVE_TOPOLOGY_LINELIST),
 	mesh_cube(D3D11_PRIMITIVE_TOPOLOGY_LINELIST),
 	mesh_3Dcursor(D3D11_PRIMITIVE_TOPOLOGY_LINELIST),
-	mesh_axes(D3D11_PRIMITIVE_TOPOLOGY_LINELIST)
+	mesh_axes(D3D11_PRIMITIVE_TOPOLOGY_LINELIST),
+	mesh_raycast(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST)
 {
 	t_shader = new textureshader();
 	c_shader = new colorshader();
@@ -1358,6 +1359,93 @@ bool Medical_Volume::UpdateAxesBuffers(ID3D11Device * device, float size)
 	indices[5] = 5;
 
 	return mesh_axes.Update(device, vertices, vertexCount, indices, indexCount);
+}
+
+bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
+{
+	VertexType_rc* vertices;
+	unsigned long* indices;
+
+	// Set the number of vertices in the vertex array.
+	int vertexCount = 8;
+
+	// Set the number of indices in the index array.
+	int indexCount = 36; //6 per side
+
+	// Create the vertex array.
+	vertices = new VertexType_rc[vertexCount];
+	if (!vertices)
+	{
+		return false;
+	}
+
+	// Create the index array.
+	indices = new unsigned long[indexCount];
+	if (!indices)
+	{
+		return false;
+	}
+
+	// Load the vertex array with data.
+
+	vertices[0].position = XMFLOAT3(0.0f, 1.0f, 0.0f);
+	vertices[1].position = XMFLOAT3(0.0f, 0.0f, 0.0f);
+	vertices[2].position = XMFLOAT3(1.0f, 0.0f, 0.0f);
+	vertices[3].position = XMFLOAT3(1.0f, 1.0f, 0.0f);
+	vertices[4].position = XMFLOAT3(0.0f, 1.0f, 1.0f);
+	vertices[5].position = XMFLOAT3(0.0f, 0.0f, 1.0f);
+	vertices[6].position = XMFLOAT3(1.0f, 0.0f, 1.0f);
+	vertices[7].position = XMFLOAT3(1.0f, 1.0f, 1.0f);
+
+	for (int n = 0; n <= 7; n++)
+	{
+		//Now convert to real space.
+		vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
+	}
+
+	indices[0] = 0;
+	indices[1] = 1;
+	indices[2] = 3;
+	indices[3] = 3;
+	indices[4] = 1;
+	indices[5] = 4;
+
+	indices[6] = 4;
+	indices[7] = 5;
+	indices[8] = 0;
+	indices[9] = 0;
+	indices[10] = 5;
+	indices[11] = 1;
+
+	indices[12] = 3;
+	indices[13] = 2;
+	indices[14] = 7;
+	indices[15] = 7;
+	indices[16] = 2;
+	indices[17] = 6;
+	
+	indices[18] = 7;
+	indices[19] = 6;
+	indices[20] = 4;
+	indices[21] = 4;
+	indices[22] = 6;
+	indices[23] = 5;
+
+	indices[24] = 1;
+	indices[25] = 5;
+	indices[26] = 4;
+	indices[27] = 4;
+	indices[28] = 5;
+	indices[29] = 6;
+
+	indices[30] = 0;
+	indices[31] = 3;
+	indices[32] = 2;
+	indices[33] = 2;
+	indices[34] = 3;
+	indices[35] = 7;
+
+	return mesh_raycast.Update(device, vertices, vertexCount, indices, indexCount);
 }
 
 bool Medical_Volume::LoadTexture(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string filename)
