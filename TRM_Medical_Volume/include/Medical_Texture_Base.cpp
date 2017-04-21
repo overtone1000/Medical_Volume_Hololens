@@ -19,10 +19,10 @@ Medical_Texture_Base::~Medical_Texture_Base()
 
 bool Medical_Texture_Base::default_windows()
 {
-	return update_window(default_window_center, default_window_width);
+	return update_window(default_window_center, default_window_width,0);
 }
 
-bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth)
+bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth, float isosurface_value)
 {
 	D3D11_BUFFER_DESC pDesc;
 	pDesc.Usage = D3D11_USAGE_DYNAMIC;
@@ -35,7 +35,7 @@ bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth)
 	float windowarray[4];
 	windowarray[0] = WindowCenter;
 	windowarray[1] = WindowWidth;
-	windowarray[2] = 0.0F;
+	windowarray[2] = isosurface_value;
 	windowarray[3] = 0.0F;
 
 	D3D11_SUBRESOURCE_DATA pInitialData;

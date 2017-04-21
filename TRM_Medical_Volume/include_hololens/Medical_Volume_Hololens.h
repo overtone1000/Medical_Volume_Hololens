@@ -152,6 +152,16 @@ private:
 	OverlayData old;
 	ID3D11Buffer* m_overlaybuffer;
 
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
+	struct TransformData
+	{
+		XMMATRIX textureToModelspace;
+		XMMATRIX modelToTexturespace;
+		unsigned int model_dimensions[4];
+	};
+	ID3D11Buffer* m_transformbuffer;
+	static_assert((sizeof(TransformData) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
+
 	ID3D11BlendState* g_pBlendState;
 
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);

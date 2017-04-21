@@ -1397,11 +1397,14 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 	vertices[6].position = XMFLOAT3(1.0f, 0.0f, 1.0f);
 	vertices[7].position = XMFLOAT3(1.0f, 1.0f, 1.0f);
 
+	//RayCaster should feed in the vertices in texturespace only. Realspace conversion can happen on GPU.
+	/*
 	for (int n = 0; n <= 7; n++)
 	{
 		//Now convert to real space.
 		vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
 	}
+	*/
 
 	indices[0] = 0;
 	indices[1] = 1;

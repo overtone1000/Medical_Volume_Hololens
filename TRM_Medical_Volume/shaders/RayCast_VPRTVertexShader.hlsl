@@ -5,8 +5,6 @@ cbuffer ModelConstantBuffer : register(b0)
 {
 	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
 	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
-	float4x4 textureToModel;
-	float4x4 modelToTexture;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -17,11 +15,18 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 	float4x4 viewProjection[2];
 };
 
+cbuffer TransformsBuffer : register(b2)
+{
+	float4x4 textureToModel;
+	float4x4 modelToTexture;
+	uint4 modeldimensions;
+};
+
 // Structs
 struct VertexInputType
 {
     float4 tex3D_position : POSITION;
-	uint   instId  : SV_InstanceID; //VPRT only
+	uint   instId  : SV_InstanceID;
 };
 
 struct PixelInputType
@@ -41,12 +46,12 @@ PixelInputType main(VertexInputType input)
     PixelInputType output;
 
 	output.idx = input.instId % 2; //correct projection is viewProjection[idx]
-	output.rtvId = idx; //VPRT only
+	output.rtvId = output.idx; //VPRT only
 	
 	output.tex3D_position = input.tex3D_position;
 	float4 model_position = mul(output.tex3D_position, textureToModel);
 	output.world_position = mul(model_position, modelToWorld);
-	output.screen_position= mul(output.world_position, viewProjection[idx]);
+	output.screen_position= mul(output.world_position, viewProjection[output.idx]);
 	//float4 worldPos = (min16float3)pos;
 	//pos = mul(pos, viewProjection[idx]);
 	//float4 screenPos = (min16float4)pos;

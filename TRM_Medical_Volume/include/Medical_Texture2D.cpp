@@ -102,7 +102,7 @@ bool Medical_Texture2D::CreateTexture()
 	double width;
 	center = 93;
 	width = 251;
-	update_window((float)center, (float)width);
+	update_window((float)center, (float)width, 0);
 
 	TRM_utils::debug("Texture2D Creation successful");
 	

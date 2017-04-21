@@ -8,15 +8,7 @@
 #pragma pack_matrix( row_major )
 //#pragma warning(disable:4000)
 
-Texture3D shaderTexture0 : register(t0);
-Texture3D shaderTexture1 : register(t1);
-Texture3D shaderTexture2 : register(t2);
-Texture3D shaderTexture3 : register(t3);
-Texture3D shaderTexture4 : register(t4);
-Texture3D shaderTexture5 : register(t5);
-Texture3D shaderTexture6 : register(t6);
-Texture3D shaderTexture7 : register(t7);
-
+Texture3D shaderTexture;
 SamplerState SampleType;
 
 // Don't forget get cbuffers of floats have to come in multiples of 4.
@@ -28,20 +20,27 @@ cbuffer ImageConstants : register(b0)
 	float EmptyBuffer2;
 };
 
-cbuffer TextureDepthArray : register(b1) 
+// A constant buffer that stores each set of view and projection matrices in column-major format.
+cbuffer ViewProjectionConstantBuffer : register(b1)
 {
-	//float TextureDeepestIndex[16];
-	float TextureDeepestIndex[8];
+	float4   cameraPositions[2];
+	float4   lightPosition;
+	float4x4 viewProjection[2];
 };
 
-cbuffer TextureParameters : register(b2) 
+cbuffer TransformsBuffer : register(b2)
 {
-	uint LastTextureIndex;
-	uint Width;
-	uint Height;
-	uint Depth;
+	float4x4 textureToModel;
+	float4x4 modelToTexture;
+	uint4 modeldimensions;
 };
 
+cbuffer ColorBuffer : register(b3)
+{
+	float4 meshcolor;
+};
+
+/*
 cbuffer LightBuffer : register(b3)
 {
 	float4 ambientColor;
@@ -51,82 +50,13 @@ cbuffer LightBuffer : register(b3)
     //float padding2;
     //float padding3;
 };
+*/
 
 cbuffer MatrixBuffer : register(b4)
 {
     matrix texture_to_real_transformmatrix;
     matrix real_to_texture_transformmatrix;
 };
-
-float SampleMultiTexture(float3 texcoord)
-{
-	
-	int TextureIndex;
-	float Slice;
-	
-	//Slice=texcoord[2]*TextureDeepestIndex[LastTextureIndex];
-	
-	//Slice (which is actually the index of the slice) now ranges from
-	//0.5 to (LastTextureIndex)+0.5 so that the padded part of the first and last textures 
-	//is accessible. So, slice = slice index + 0.5
-	Slice=texcoord[2]*(1+TextureDeepestIndex[LastTextureIndex])-0.5;
-	
-			
-	TextureIndex=-1;
-	do
-	{
-	  TextureIndex+=1;
-	} while( Slice > TextureDeepestIndex[TextureIndex] && TextureIndex<int(LastTextureIndex) );
-			
-	[call] switch(TextureIndex)
-	{
-		//The +0.5 in numerator and +1 in denominator correctly accounts for the
-		//effective "padded" half voxel at each end of the array.
-		case 0 : texcoord[2]=(Slice+0.5)/(TextureDeepestIndex[TextureIndex]+1);
-		break;
-		default : texcoord[2]=(Slice-TextureDeepestIndex[int(TextureIndex-1)]+0.5)/(TextureDeepestIndex[TextureIndex]-TextureDeepestIndex[int(TextureIndex-1)]+1);
-		break;
-	}
-
-    //[call] switch( TextureIndex ) 
-    switch( TextureIndex ) 
-    {
-	  case 0 : { return shaderTexture0.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 1 : { return shaderTexture1.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 2 : { return shaderTexture2.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 3 : { return shaderTexture3.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 4 : { return shaderTexture4.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 5 : { return shaderTexture5.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 6 : { return shaderTexture6.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  case 7 : { return shaderTexture7.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	  //case 8 : { return shaderTexture8.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 9 : { return shaderTexture9.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 10 : { return shaderTexture10.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 11 : { return shaderTexture11.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 12 : { return shaderTexture12.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 13 : { return shaderTexture13.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 14 : { return shaderTexture14.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  //case 15 : { return shaderTexture15.SampleLevel(SampleType, texcoord,0).x; }
-	  //break;
-	  default : { return shaderTexture0.SampleLevel(SampleType, texcoord,0).x; }
-	  break;
-	}
-}
 
 float3 real_to_texture(float3 realcoordinates, float normal){
 	//If the vector is a normal, pass 0 to normal. If not, pass 1.
@@ -142,24 +72,24 @@ float3 texture_to_real(float3 texturecoordinates, float normal){
 
 float3 voxel_to_texture(uint3 voxel){
 	float3 texcoord;
-	texcoord[0] = (float(voxel[0])+0.5)/Width;
-	texcoord[1] = (float(voxel[1])+0.5)/Height;
-	texcoord[2] = (float(voxel[2])+0.5)/Depth;
+	texcoord[0] = (float(voxel[0])+0.5)/modeldimensions[0];
+	texcoord[1] = (float(voxel[1])+0.5)/modeldimensions[1];
+	texcoord[2] = (float(voxel[2])+0.5)/modeldimensions[2];
 	return texcoord;
 }
 
 float voxel_to_value(uint3 voxel, float3 coord){
 	float3 texcoord;
-	texcoord[0] = (float(voxel[0])+0.5+coord[0])/Width;
-	texcoord[1] = (float(voxel[1])+0.5+coord[1])/Height;
-	texcoord[2] = (float(voxel[2])+0.5+coord[2])/Depth;
-	return SampleMultiTexture(texcoord);
+	texcoord[0] = (float(voxel[0])+0.5+coord[0])/modeldimensions[0];
+	texcoord[1] = (float(voxel[1])+0.5+coord[1])/modeldimensions[1];
+	texcoord[2] = (float(voxel[2])+0.5+coord[2])/modeldimensions[2];
+	return shaderTexture.Sample(SampleType, texcoord);
 }
 
 float VoxelValue(uint3 voxel)
 {
 	float3 texcoord=voxel_to_texture(voxel);
-	return SampleMultiTexture(texcoord);
+	return shaderTexture.Sample(SampleType, texcoord);
 }
 
 struct cubicsolution
@@ -181,10 +111,12 @@ struct ps_out
 //////////////
 struct PixelInputType
 {
-    float4 sv_position : SV_POSITION; //for raytracing, don't use SV_POSITION as this transforms to pixel space.
-    float4 position : POSITION;
-	float4 color : COLOR;
-	float3 normal : NORMAL;
+	float3 tex3D_position : TEXCOORD0;
+	float4 world_position : TEXCOORD1;
+	float4 screen_position : SV_POSITION;
+	float4 ray_direction : NORMAL0;
+	uint   idx         : TEXCOORD2;
+	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
 struct ray_plane_solution
@@ -193,39 +125,61 @@ struct ray_plane_solution
 	bool exists;
 };
 
-// This provides the final color for a given point (the standard PixelShader code).
-float4 getcolor(PixelInputType input, float3 K)
+struct GetColorInputType
 {
-	float3 lightDir;
-    float lightIntensity;
-    float4 color_from_diffuse=float4(0,0,0,1);
-    float4 color_from_specular=float4(0,0,0,1);
-	
-	float Shininess = 8;
-	float4 SpecularColor=float4(1,1,1,1);
-	float SpecularIntensity=0.5;
-	
-		
-	// Set the default output color to the ambient light value for all pixels.
-       
-	for( uint i = 0;i <= 2; i++ ){  
-	
-		lightDir = normalize(lightDirection[i]);
-		lightIntensity = saturate(dot(input.normal, -lightDir));
-		color_from_diffuse += (diffuseColor[i] * lightIntensity);
-	    
-	    //method1	    
-		//float3 r = normalize(2*dot(lightDir,input.normal)*input.normal-lightDir);
-		//method2
-		//float3 r = normalize(lightDir-input.normal);
-		//float3 v = normalize(K);
-		//method3
-		float3 r=normalize(2*dot(input.normal,-lightDir)*input.normal+lightDir);
-		color_from_specular+=SpecularIntensity*SpecularColor*pow(saturate(dot(r,normalize(K))),Shininess);
-	}
-	float4 finalcol=saturate(input.color*(ambientColor+color_from_diffuse+color_from_specular));
-	finalcol[3]=input.color[3];//preserve alpha
-	return finalcol;
+	float4 world_position;
+	float4 ray_direction;
+	float3 world_normal;
+};
+
+// This provides the final color for a given point (the standard PixelShader code).
+float4 getcolor(GetColorInputType input)
+{
+	float3 lightDiffuseColorValue = float3(1.f, 1.f, 1.f);
+	float3 objectBaseColorValue = meshcolor;
+
+	// N is the surface normal, which points directly away from the surface.
+	float3 N = normalize(input.world_normal);
+
+	// L is the light incident vector, which is a normal that points from the surface to the light.
+	float3 lightIncidentVectorNotNormalized = float3(lightPosition.xyz - input.world_position);
+	float  distanceFromSurfaceToLight = length(lightIncidentVectorNotNormalized);
+	float  oneOverDistanceFromSurfaceToLight = float(1.f) / distanceFromSurfaceToLight;
+	float3 L = normalize(lightIncidentVectorNotNormalized);
+
+	// V is the camera incident vector, which is a normal that points from the surface to the camera.
+	float3 V = normalize(input.ray_direction);
+
+	// H is a normalized vector that is halfway between L and V.
+	float3 H = normalize(L + V);
+
+	// We take the dot products of N with L and H.
+	float nDotL = dot(N, L);
+	float nDotH = dot(N, H);
+
+	// The dot products should be clamped to 0 as a lower bound.
+	float clampedNDotL = max(float(0.f), nDotL);
+	float clampedNDotH = max(float(0.f), nDotH);
+
+	// We can then use dot(N, L) to determine the diffuse lighting contribution.
+	float3 diffuseColor = lightDiffuseColorValue * objectBaseColorValue * clampedNDotL;
+
+	// The specular contribution is based on dot(N, H).
+	const float  specularExponent = float(4.f);
+	const float3 specularColorValue = float3(1.f, 1.f, 0.9f);
+	const float3 specularColor = specularColorValue * pow(clampedNDotH, specularExponent) * oneOverDistanceFromSurfaceToLight;
+
+	// Now, we can sum the ambient, diffuse, and specular contributions to determine the lighting value for the pixel.
+	const float3 surfaceLitColor = objectBaseColorValue * float(0.2f) + diffuseColor * float(0.6f) + specularColor * float(0.2f);
+
+	// In this example, new surfaces are treated differently by highlighting them in a different
+	// color. This allows you to observe changes in the spatial map that are due to new meshes,
+	// as opposed to mesh updates.
+
+	//const float3 oneMinusColorFadeFactor = float3(1.f, 1.f, 1.f) - (float3)colorFadeFactor;
+	//const float3 fadedColor = (surfaceLitColor * oneMinusColorFadeFactor) + (float3(0.75f, 0.1f, 0.1f) * (float3)colorFadeFactor);
+
+	return float4(surfaceLitColor, meshcolor[3]);
 }
 
 float3x3 inverse(float3x3 input)
@@ -263,9 +217,9 @@ ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_ind
 		float3 Kqw;
 		float3 Sq;
 
-		uint max_x = Width - (uint)1;
-		uint max_y = Height - (uint)1;
-		uint max_z = Depth - (uint)1;
+		uint max_x = modeldimensions[0] - (uint)1;
+		uint max_y = modeldimensions[1] - (uint)1;
+		uint max_z = modeldimensions[2] - (uint)1;
 		
 		ray_plane_solution result;
 				
@@ -550,7 +504,7 @@ cubicsolution Isosurface_Intersection(uint3 cube, float isosurface_value, float3
 	K=K_tex*(t_f-t_n);
 	S=(S_tex+K_tex*t_n)-origincorner;
 	
-	float3 cubespacevec={Width,Height,Depth};
+	float3 cubespacevec={modeldimensions[0],modeldimensions[1],modeldimensions[2]};
 	S=S*cubespacevec;
 	K=K*cubespacevec;
 			
@@ -656,6 +610,15 @@ cubicsolution Isosurface_Intersection(uint3 cube, float isosurface_value, float3
 ////////////////////////////////////////////////////////////////////////////////
 
 ps_out main(PixelInputType input)
+{
+	ps_out retval;
+	retval.color = float4(1, 1, 1, 1);
+	retval.depth = 0.0;
+	return retval;
+}
+
+/* Main function commented for testing
+ps_out main(PixelInputType input)
 {	
 	ps_out returnval=(ps_out)0;
 	returnval.depth=0;
@@ -723,11 +686,11 @@ ps_out main(PixelInputType input)
 	
 	ray_plane_solution solutions[6]={(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0};
 	solutions[0]=ray_plane_intersection(1,0,K_tex,S_tex);
-	solutions[1]=ray_plane_intersection(1,Depth-1,K_tex,S_tex);
+	solutions[1]=ray_plane_intersection(1,modeldimensions[2]-1,K_tex,S_tex);
 	solutions[2]=ray_plane_intersection(2,0,K_tex,S_tex);
-	solutions[3]=ray_plane_intersection(2,Width-1,K_tex,S_tex);
+	solutions[3]=ray_plane_intersection(2,modeldimensions[0]-1,K_tex,S_tex);
 	solutions[4]=ray_plane_intersection(3,0,K_tex,S_tex);
-	solutions[5]=ray_plane_intersection(3,Height-1,K_tex,S_tex);
+	solutions[5]=ray_plane_intersection(3,modeldimensions[1]-1,K_tex,S_tex);
 	
 	int nearsolution=-1;
 	int farsolution=-1;
@@ -780,8 +743,11 @@ ps_out main(PixelInputType input)
 	float4 testretcol=float4(0,0,0,0);
 	//testretcol=float4(real_to_texture(solutions[farsolution].solution_real,1),0.5); //This works fine with both nearsolution and farsolution.
 
-	//if(SampleMultiTexture(solutions[nearsolution].solution_texture)>=isosurface_value){testretcol+=float4(0,1,0,0.5);}
-	//if(SampleMultiTexture(solutions[farsolution].solution_texture)>=isosurface_value){testretcol+=float4(0,0,1,0.5);}
+	float nearval=shaderTexture.Sample(SampleType, solutions[nearsolution].solution_texture);
+	float farval=shaderTexture.Sample(SampleType, solutions[farsolution].solution_texture);
+	
+	//if(nearval>=isosurface_value){testretcol+=float4(0,1,0,0.5);}
+	//if(farval>=isosurface_value){testretcol+=float4(0,0,1,0.5);}
 	//return testretcol;
 	//this works great!
 	
@@ -816,3 +782,4 @@ ps_out main(PixelInputType input)
     return returnval;
     }
 }
+*/

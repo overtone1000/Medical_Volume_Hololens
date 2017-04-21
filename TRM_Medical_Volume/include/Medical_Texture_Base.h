@@ -17,7 +17,7 @@ public:
 	Medical_Texture_Base(ID3D11Device * dev);
 	~Medical_Texture_Base();
 	bool default_windows();
-	bool update_window(float WindowCenter, float WindowWidth);
+	bool update_window(float WindowCenter, float WindowWidth, float isosurface_value);
 	ID3D11ShaderResourceView** get_textureview_pp();
 	ID3D11ShaderResourceView* get_textureview_p();
 	ID3D11Buffer* get_windowbuffer();

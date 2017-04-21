@@ -110,6 +110,25 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 			)
 		);
 
+		//Create transformbuffer
+		const CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer(sizeof(TransformData), D3D11_BIND_CONSTANT_BUFFER);
+		TransformData td;
+		td.textureToModelspace = Texturespace_to_Modelspace_Transform;
+		td.modelToTexturespace = Modelspace_to_Texturespace_Transform;
+		td.model_dimensions[0] = this->GetTexture()->volumedata.width;
+		td.model_dimensions[1] = this->GetTexture()->volumedata.height;
+		td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
+		D3D11_SUBRESOURCE_DATA transformbufferinit;
+		transformbufferinit.pSysMem = &td;
+		DX::ThrowIfFailed(
+			device->CreateBuffer(
+				&constantBufferDesc_transformbuffer,
+				&transformbufferinit,
+				&m_transformbuffer
+			)
+		);
+		
+
 		//Create positions buffer
 		const CD3D11_BUFFER_DESC constantBufferDesc_positionsbuffer(sizeof(positionsdata), D3D11_BIND_CONSTANT_BUFFER);
 		DX::ThrowIfFailed(
@@ -241,7 +260,7 @@ void Medical_Volume_Hololens::SetDefaultWindows()
 
 void Medical_Volume_Hololens::SetWindows(float Center, float Width)
 {
-	t3D->update_window(Center, Width);
+	t3D->update_window(Center, Width, old.threshold); //This is rather inelegant. Threshold value probably shouldn't be managed by texture3Dmanager object.
 }
 
 void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
@@ -774,6 +793,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 	if (render_raycast)
 	{
+		deviceContext->VSSetConstantBuffers(2, 1, &m_transformbuffer);
 		raycast_shader_hl.PushToContext(deviceContext);
 		//TODO: need to render the rectangular prism representing the volume
 		//make sure culling is correct!

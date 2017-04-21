@@ -1,33 +1,22 @@
-//*********************************************************
-//
-// Copyright (c) Microsoft. All rights reserved.
-// This code is licensed under the MIT License (MIT).
-// THIS CODE IS PROVIDED *AS IS* WITHOUT WARRANTY OF
-// ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING ANY
-// IMPLIED WARRANTIES OF FITNESS FOR A PARTICULAR
-// PURPOSE, MERCHANTABILITY, OR NON-INFRINGEMENT.
-//
-//*********************************************************
-
 // Per-vertex data from the vertex shader.
 struct GeometryShaderInput
 {
-	float4 screenPos   : SV_POSITION;
-	float3 worldPos    : POSITION0;
-	float3 worldNorm   : NORMAL0;
-	//float3 color       : COLOR0;
-	uint        instId      : TEXCOORD0;
+	float3 tex3D_position : TEXCOORD0;
+	float4 world_position : TEXCOORD1;
+	float4 screen_position : SV_POSITION;
+	float4 ray_direction : NORMAL0;
+	uint   idx         : TEXCOORD2;
 };
 
 // Per-vertex data passed to the rasterizer.
 struct GeometryShaderOutput
 {
-	float4 screenPos   : SV_POSITION;
-	float3 worldPos    : POSITION0;
-	float3 worldNorm   : NORMAL0;
-	//float3 color       : COLOR0;
-	uint        idx         : TEXCOORD0;
-	uint        rtvId       : SV_RenderTargetArrayIndex;
+	float3 tex3D_position : TEXCOORD0;
+	float4 world_position : TEXCOORD1;
+	float4 screen_position : SV_POSITION;
+	float4 ray_direction : NORMAL0;
+	uint   idx         : TEXCOORD2;
+	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
 // This geometry shader is a pass-through that leaves the geometry unmodified
@@ -39,12 +28,12 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 	[unroll(3)]
 	for (int i = 0; i < 3; ++i)
 	{
-		output.screenPos = input[i].screenPos;
-		output.worldPos = input[i].worldPos;
-		output.worldNorm = input[i].worldNorm;
-		//output.color = input[i].color;
-		output.idx = input[i].instId;
-		output.rtvId = input[i].instId;
+		output.tex3D_position = input[i].tex3D_position;
+		output.world_position = input[i].world_position;
+		output.screen_position = input[i].screen_position;
+		output.ray_direction = input[i].ray_direction;
+		output.idx = input[i].idx;
+		output.rtvId = input[i].idx;
 		outStream.Append(output);
 	}
 }
