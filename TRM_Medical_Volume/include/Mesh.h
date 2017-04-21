@@ -7,8 +7,8 @@
 template<typename VertexType> class Mesh
 {
 public:
-	Mesh(D3D_PRIMITIVE_TOPOLOGY topology);
-	//Mesh(Mesh<VertexType>& mesh);
+	//Mesh(D3D_PRIMITIVE_TOPOLOGY topology);
+	Mesh(D3D_PRIMITIVE_TOPOLOGY topology, D3D11_CULL_MODE cullmode);
 	~Mesh();
 
 	bool Update(ID3D11Device * device, std::vector<VertexType> vertices, std::vector<unsigned long> indices);
@@ -22,6 +22,7 @@ public:
 	std::mutex buffer_mutex;
 	bool rendering_on = true;
 private:
+	D3D11_CULL_MODE cm = D3D11_CULL_MODE::D3D11_CULL_BACK;
 	//bool Update(ID3D11Device* device);
 	//std::vector<VertexType> vertex_vector;
 	//std::vector<unsigned long> index_vector;
@@ -32,9 +33,10 @@ private:
 };
 
 template<typename VertexType>
-inline Mesh<VertexType>::Mesh(D3D_PRIMITIVE_TOPOLOGY topology)
+inline Mesh<VertexType>::Mesh(D3D_PRIMITIVE_TOPOLOGY topology, D3D11_CULL_MODE cullmode)
 {
 	top = topology;
+	cm = cullmode;
 }
 
 /*
