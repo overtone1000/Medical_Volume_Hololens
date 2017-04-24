@@ -19,13 +19,38 @@ bool Transform_Transition::TransitionFinished()
 
 Transform_Transition::TransformState Transform_Transition::CurrentTransform(long long thistime)
 {
-	transition_finished = thistime>=stop.time;	
-	return TransformInterpolation(thistime);
+	if (transition_finished)
+	{
+		return stop;
+	}
+	else
+	{
+		transition_finished = thistime >= stop.time;
+
+		std::string deb = "Transition in progress.\n";
+		deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
+		deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
+		deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
+		//deb += "Remaining time = " + TRM_utils::tostring(stop.time-thistime) + "\n";
+
+		TRM_utils::debug(deb);
+
+		return TransformInterpolation(thistime);
+	}
 }
 
 void Transform_Transition::StartTransform(long long thistime, long long transitiontime, Transform_Transition::TransformParameters transform)
 {
-	this->start = TransformInterpolation(thistime);
+	TRM_utils::debug("Transform transition started.");
+	if (transition_finished)
+	{
+		this->start.transform = this->stop.transform;
+		this->start.time = thistime;
+	}
+	else
+	{
+		this->start = TransformInterpolation(thistime);
+	}
 
 	this->stop.time = thistime + transitiontime;
 	this->stop.transform = transform;
