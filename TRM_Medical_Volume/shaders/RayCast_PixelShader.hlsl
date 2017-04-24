@@ -1,13 +1,3 @@
-////////////////////////////////////////////////////////////////////////////////
-// Filename: texture.ps
-////////////////////////////////////////////////////////////////////////////////
-
-/////////////
-// GLOBALS //
-/////////////
-#pragma pack_matrix( row_major )
-//#pragma warning(disable:4000)
-
 Texture3D shaderTexture;
 SamplerState SampleType;
 
@@ -114,7 +104,7 @@ struct PixelInputType
 	float3 tex3D_position : TEXCOORD0;
 	float4 world_position : TEXCOORD1;
 	float4 screen_position : SV_POSITION;
-	float4 ray_direction : NORMAL0;
+	float3 ray_direction : NORMAL0;
 	uint   idx         : TEXCOORD2;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
@@ -612,8 +602,8 @@ cubicsolution Isosurface_Intersection(uint3 cube, float isosurface_value, float3
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
-	retval.color = float4(1, 1, 1, 1);
-	retval.depth = 0.0;
+	retval.color = float4(input.tex3D_position,1.0);
+	retval.depth = input.screen_position[2];
 	return retval;
 }
 

@@ -159,7 +159,7 @@ private:
 		XMMATRIX modelToTexturespace;
 		unsigned int model_dimensions[4];
 	};
-	ID3D11Buffer* m_transformbuffer;
+	ID3D11Buffer* m_modeltransformbuffer;
 	static_assert((sizeof(TransformData) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
 
 	ID3D11BlendState* g_pBlendState;

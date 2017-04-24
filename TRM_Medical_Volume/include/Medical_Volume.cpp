@@ -1072,8 +1072,8 @@ void Medical_Volume::ReleaseResources()
 
 	t3D->ReleaseResources();
 
-	if (transform_buffer) {
-		transform_buffer->Release();
+	if (m_worldtransformbuffer) {
+		m_worldtransformbuffer->Release();
 	}
 }
 
@@ -1109,7 +1109,7 @@ bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * dev
 
 	//Position transform
 	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(transforms), D3D11_BIND_CONSTANT_BUFFER);
-	device->CreateBuffer(&constantBufferDesc_position, nullptr, &transform_buffer);
+	device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_worldtransformbuffer);
 
 	ConfigureTransforms(1.0, true); //Coordinate system needs to be inverted for DirectX
 
@@ -1398,20 +1398,20 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 	vertices[7].position = XMFLOAT3(1.0f, 1.0f, 1.0f);
 
 	//RayCaster should feed in the vertices in texturespace only. Realspace conversion can happen on GPU.
-	/*
-	for (int n = 0; n <= 7; n++)
-	{
+	
+	//for (int n = 0; n <= 7; n++)
+	//{
 		//Now convert to real space.
-		vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
-	}
-	*/
+		//vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
+	//}
+	
 
 	indices[0] = 0;
 	indices[1] = 1;
 	indices[2] = 3;
 	indices[3] = 3;
 	indices[4] = 1;
-	indices[5] = 4;
+	indices[5] = 2;
 
 	indices[6] = 4;
 	indices[7] = 5;
@@ -1436,15 +1436,15 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 
 	indices[24] = 1;
 	indices[25] = 5;
-	indices[26] = 4;
-	indices[27] = 4;
+	indices[26] = 2;
+	indices[27] = 2;
 	indices[28] = 5;
 	indices[29] = 6;
 
 	indices[30] = 0;
 	indices[31] = 3;
-	indices[32] = 2;
-	indices[33] = 2;
+	indices[32] = 4;
+	indices[33] = 4;
 	indices[34] = 3;
 	indices[35] = 7;
 
@@ -1646,6 +1646,7 @@ XMFLOAT3 Medical_Volume::GetNextPosition()
 
 void Medical_Volume::SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
 {
+	TRM_utils::debug("Set position called.");
 	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
 	current_state.transform.position = new_position;
 	transitioner.StartTransform(currenttime, transitiontime, current_state.transform);
@@ -1654,6 +1655,7 @@ void Medical_Volume::SetPosition(DirectX::XMFLOAT3 new_position, long long  curr
 
 void Medical_Volume::SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime)
 {
+	TRM_utils::debug("Set transform called.");
 	transitioner.StartTransform(currenttime, transitiontime, new_transform);
 	UpdateModelTransform(currenttime);
 }

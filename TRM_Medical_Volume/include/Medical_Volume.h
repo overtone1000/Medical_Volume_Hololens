@@ -201,7 +201,7 @@ protected:
 
 	//this only needs to be updated when changed
 	bool update_transform_buffer = true;
-	ID3D11Buffer* transform_buffer;
+	ID3D11Buffer* m_worldtransformbuffer;
 	XMFLOAT4X4 transforms[2];
 	
 	XMFLOAT3 GetNextPosition();

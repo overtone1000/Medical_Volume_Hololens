@@ -4,7 +4,7 @@ struct GeometryShaderInput
 	float3 tex3D_position : TEXCOORD0;
 	float4 world_position : TEXCOORD1;
 	float4 screen_position : SV_POSITION;
-	float4 ray_direction : NORMAL0;
+	float3 ray_direction : NORMAL0;
 	uint   idx         : TEXCOORD2;
 };
 
@@ -14,7 +14,7 @@ struct GeometryShaderOutput
 	float3 tex3D_position : TEXCOORD0;
 	float4 world_position : TEXCOORD1;
 	float4 screen_position : SV_POSITION;
-	float4 ray_direction : NORMAL0;
+	float3 ray_direction : NORMAL0;
 	uint   idx         : TEXCOORD2;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };

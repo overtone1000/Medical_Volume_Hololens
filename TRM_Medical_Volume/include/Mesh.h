@@ -85,7 +85,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device, std::vector<VertexTy
 
 		//Default
 		desc.FillMode = D3D11_FILL_SOLID;
-		desc.CullMode = D3D11_CULL_NONE; //D3D11_CULL_BACK; //
+		desc.CullMode = cm;
 		desc.FrontCounterClockwise = false;
 		desc.DepthBias = 0;
 		desc.DepthBiasClamp = 0.0f;

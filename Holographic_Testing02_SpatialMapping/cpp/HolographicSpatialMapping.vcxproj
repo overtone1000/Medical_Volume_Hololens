@@ -293,7 +293,7 @@
       <DeploymentContent>true</DeploymentContent>
     </None>
     <None Include="MedicalData\consolidated_CTApartial_v01.vol">
-      <DeploymentContent>true</DeploymentContent>
+      <DeploymentContent>false</DeploymentContent>
     </None>
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt">
       <DeploymentContent>true</DeploymentContent>

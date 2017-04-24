@@ -1,5 +1,3 @@
-#pragma pack_matrix( row_major ) //this is default, right?
-
 // A constant buffer that stores per-mesh data.
 cbuffer ModelConstantBuffer : register(b0)
 {
@@ -17,8 +15,8 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 
 cbuffer TransformsBuffer : register(b2)
 {
-	float4x4 textureToModel;
-	float4x4 modelToTexture;
+	matrix textureToModel;
+	matrix modelToTexture;
 	uint4 modeldimensions;
 };
 
@@ -44,9 +42,17 @@ struct PixelInputType
 PixelInputType main(VertexInputType input)
 {
 	PixelInputType output;
+	output.tex3D_position = float3(0, 0, 0);
+	output.world_position = float4(0, 0, 0, 0);
+	output.screen_position = float4(0, 0, 0, 0);
+	output.ray_direction = float4(0, 0, 0, 0);
+	
+	
 
 	output.idx = input.instId % 2; //correct projection is viewProjection[idx]
 	//output.rtvId = idx; //VPRT only
+
+	return output;
 
 	output.tex3D_position = input.tex3D_position;
 	float4 model_position = mul(output.tex3D_position, textureToModel);
