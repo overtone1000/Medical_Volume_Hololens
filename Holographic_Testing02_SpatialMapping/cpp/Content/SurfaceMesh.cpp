@@ -150,7 +150,7 @@ void SurfaceMesh::UpdateTransform(
     // Normals are not translated, so we remove the translation component here.
     normalTransform.r[3] = XMVectorSet(0.f, 0.f, 0.f, XMVectorGetW(normalTransform.r[3]));
     XMStoreFloat4x4(
-        &m_constantBufferData.normalToWorld,
+        &m_constantBufferData.modelToWorld_normal,
         XMMatrixTranspose(normalTransform)
         );
 

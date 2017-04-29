@@ -30,7 +30,7 @@ namespace WindowsHolographicCodeSamples
     struct ModelNormalConstantBuffer
     {
         DirectX::XMFLOAT4X4 modelToWorld;
-        DirectX::XMFLOAT4X4 normalToWorld;
+        DirectX::XMFLOAT4X4 modelToWorld_normal;
         DirectX::XMFLOAT4   colorFadeFactor;
     };
 

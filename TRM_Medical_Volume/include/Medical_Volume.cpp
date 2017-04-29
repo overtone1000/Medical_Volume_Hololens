@@ -1108,7 +1108,7 @@ bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * dev
 	}
 
 	//Position transform
-	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(transforms), D3D11_BIND_CONSTANT_BUFFER);
+	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
 	device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_worldtransformbuffer);
 
 	ConfigureTransforms(1.0, true); //Coordinate system needs to be inverted for DirectX
@@ -1367,7 +1367,7 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 	unsigned long* indices;
 
 	// Set the number of vertices in the vertex array.
-	int vertexCount = 8;
+	int vertexCount = 6*4;
 
 	// Set the number of indices in the index array.
 	int indexCount = 36; //6 per side
@@ -1386,26 +1386,31 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 		return false;
 	}
 
-	// Load the vertex array with data.
+	float mins[] = { 0.5f/(float)(this->t3D->volumedata.width),
+		0.5f/(float)(this->t3D->volumedata.height),
+		0.5f/(float)(this->t3D->volumedata.depth)};
+	float maxes[] = { 1.0 - mins[0],1.0 - mins[1],1.0 - mins[2] };
 
-	vertices[0].position = XMFLOAT3(0.0f, 1.0f, 0.0f);
-	vertices[1].position = XMFLOAT3(0.0f, 0.0f, 0.0f);
-	vertices[2].position = XMFLOAT3(1.0f, 0.0f, 0.0f);
-	vertices[3].position = XMFLOAT3(1.0f, 1.0f, 0.0f);
-	vertices[4].position = XMFLOAT3(0.0f, 1.0f, 1.0f);
-	vertices[5].position = XMFLOAT3(0.0f, 0.0f, 1.0f);
-	vertices[6].position = XMFLOAT3(1.0f, 0.0f, 1.0f);
-	vertices[7].position = XMFLOAT3(1.0f, 1.0f, 1.0f);
-
-	//RayCaster should feed in the vertices in texturespace only. Realspace conversion can happen on GPU.
+	XMFLOAT3 positions[8];
+	positions[0] = XMFLOAT3(mins[0], maxes[1], mins[2]);
+	positions[1] = XMFLOAT3(mins[0], mins[1], mins[2]);
+	positions[2] = XMFLOAT3(maxes[0], mins[1], mins[2]);
+	positions[3] = XMFLOAT3(maxes[0], maxes[1], mins[2]);
+	positions[4] = XMFLOAT3(mins[0], maxes[1], maxes[2]);
+	positions[5] = XMFLOAT3(mins[0], mins[1], maxes[2]);
+	positions[6] = XMFLOAT3(maxes[0], mins[1], maxes[2]);
+	positions[7] = XMFLOAT3(maxes[0], maxes[1], maxes[2]);
 	
-	//for (int n = 0; n <= 7; n++)
-	//{
-		//Now convert to real space.
-		//vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
-	//}
-	
+	for (int n = 0; n <= 7; n++)
+	{
+		vertices[n].slice_orientation = 2; //Front and back are orthogonal to the z axis
+	}
 
+	//Front
+	vertices[0].position = positions[0];
+	vertices[1].position = positions[1];
+	vertices[2].position = positions[2];
+	vertices[3].position = positions[3];
 	indices[0] = 0;
 	indices[1] = 1;
 	indices[2] = 3;
@@ -1413,40 +1418,75 @@ bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
 	indices[4] = 1;
 	indices[5] = 2;
 
+	//Back
+	vertices[4].position = positions[7];
+	vertices[5].position = positions[6];
+	vertices[6].position = positions[5];
+	vertices[7].position = positions[4];
 	indices[6] = 4;
 	indices[7] = 5;
-	indices[8] = 0;
-	indices[9] = 0;
-	indices[10] = 5;
-	indices[11] = 1;
+	indices[8] = 6;
+	indices[9] = 4;
+	indices[10] = 6;
+	indices[11] = 7;
 
-	indices[12] = 3;
-	indices[13] = 2;
-	indices[14] = 7;
-	indices[15] = 7;
-	indices[16] = 2;
-	indices[17] = 6;
-	
-	indices[18] = 7;
-	indices[19] = 6;
-	indices[20] = 4;
-	indices[21] = 4;
-	indices[22] = 6;
-	indices[23] = 5;
+	for (int n = 8; n <= 15; n++)
+	{
+		vertices[n].slice_orientation = 0; //Left and right are orthogonal to the x axis
+	}
 
-	indices[24] = 1;
-	indices[25] = 5;
-	indices[26] = 2;
-	indices[27] = 2;
-	indices[28] = 5;
-	indices[29] = 6;
+	//Left
+	vertices[8].position = positions[4];
+	vertices[9].position = positions[5];
+	vertices[10].position = positions[1];
+	vertices[11].position = positions[0];
+	indices[12] = 8;
+	indices[13] = 9;
+	indices[14] = 10;
+	indices[15] = 8;
+	indices[16] = 10;
+	indices[17] = 11;
 
-	indices[30] = 0;
-	indices[31] = 3;
-	indices[32] = 4;
-	indices[33] = 4;
-	indices[34] = 3;
-	indices[35] = 7;
+	//Right
+	vertices[12].position = positions[3];
+	vertices[13].position = positions[2];
+	vertices[14].position = positions[6];
+	vertices[15].position = positions[7];
+	indices[18] = 12;
+	indices[19] = 13;
+	indices[20] = 14;
+	indices[21] = 12;
+	indices[22] = 14;
+	indices[23] = 15;
+
+	for (int n = 16; n <= 23; n++)
+	{
+		vertices[n].slice_orientation = 1; //Top and bottom are orthogonal to the y axis
+	}
+
+	//Top
+	vertices[16].position = positions[1];
+	vertices[17].position = positions[5];
+	vertices[18].position = positions[6];
+	vertices[19].position = positions[2];
+	indices[24] = 16;
+	indices[25] = 17;
+	indices[26] = 18;
+	indices[27] = 16;
+	indices[28] = 18;
+	indices[29] = 19;
+
+	//Bottom
+	vertices[20].position = positions[4];
+	vertices[21].position = positions[0];
+	vertices[22].position = positions[3];
+	vertices[23].position = positions[7];
+	indices[30] = 20;
+	indices[31] = 21;
+	indices[32] = 22;
+	indices[33] = 20;
+	indices[34] = 22;
+	indices[35] = 23;
 
 	return mesh_raycast.Update(device, vertices, vertexCount, indices, indexCount);
 }
@@ -1733,11 +1773,13 @@ void Medical_Volume::UpdateModelTransform(long long  currenttime)
 	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
 	modelTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
 	modelTransform = XMMatrixMultiply(modelTransform, worldTranslation); //Now translate within space after rotation around the center
-	XMStoreFloat4x4(&transforms[0], XMMatrixTranspose(modelTransform));
+	dtransforms.worldToModel = XMMatrixTranspose(modelTransform);
+	dtransforms.modelToWorld = XMMatrixTranspose(XMMatrixInverse(nullptr,modelTransform));
 
 	XMMATRIX normalTransform;
 	normalTransform = XMMatrixMultiply(modelRotation, cameraDeRotation);
-	XMStoreFloat4x4(&transforms[1], XMMatrixTranspose(normalTransform));
+	dtransforms.worldToModel_normal = XMMatrixTranspose(normalTransform);
+	dtransforms.modelToWorld_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, normalTransform));
 
 	update_transform_buffer = true;
 }

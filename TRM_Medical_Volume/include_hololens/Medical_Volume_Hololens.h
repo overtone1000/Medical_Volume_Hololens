@@ -59,9 +59,15 @@ public:
 	Medical_Volume_Hololens();
 	~Medical_Volume_Hololens();
 	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator);
+	
+protected:
+	void CreateStaticBuffers(ID3D11Device* device);
+
+public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
 	
+
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
 

@@ -62,6 +62,7 @@ protected:
 	struct VertexType_rc
 	{
 		XMFLOAT3 position;
+		unsigned int slice_orientation;
 	};
 
 	Medical_Texture3D* t3D = nullptr;
@@ -202,7 +203,18 @@ protected:
 	//this only needs to be updated when changed
 	bool update_transform_buffer = true;
 	ID3D11Buffer* m_worldtransformbuffer;
-	XMFLOAT4X4 transforms[2];
+	
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
+	struct DynamicTransforms
+	{
+		XMMATRIX worldToModel;
+		XMMATRIX worldToModel_normal;
+		XMMATRIX modelToWorld;
+		XMMATRIX modelToWorld_normal;
+	};
+	static_assert((sizeof(DynamicTransforms) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
+
+	DynamicTransforms dtransforms;
 	
 	XMFLOAT3 GetNextPosition();
 	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);

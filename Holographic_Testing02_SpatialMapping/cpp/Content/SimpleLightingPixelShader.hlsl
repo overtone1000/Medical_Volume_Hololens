@@ -13,7 +13,7 @@
 cbuffer ModelConstantBuffer : register(b0)
 {
     float4x4      modelToWorld;
-    min16float4x4 normalToWorld;
+    min16float4x4 modelToWorld_normal;
     min16float3   colorFadeFactor;
 };
 

@@ -61,7 +61,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		//Position transform
 		//TRM_utils::debug("Size of one XMFLOAT4 is " + TRM_utils::tostring(sizeof(XMFLOAT4X4)));
 		//TRM_utils::debug("Size of transform buffer is " + TRM_utils::tostring(sizeof(transforms)));
-		const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(transforms), D3D11_BIND_CONSTANT_BUFFER);
+		const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
 		DX::ThrowIfFailed(device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_worldtransformbuffer));
 
 
@@ -108,31 +108,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 				nullptr,
 				&m_overlaybuffer
 			)
-		);
-
-		//Create model transformbuffer
-		CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
-		constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
-		constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-		constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
-		constantBufferDesc_transformbuffer.CPUAccessFlags = 0; D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
-		constantBufferDesc_transformbuffer.MiscFlags = 0;
-		TransformData td;
-		td.textureToModelspace = Texturespace_to_Modelspace_Transform;
-		td.modelToTexturespace = Modelspace_to_Texturespace_Transform;
-		td.model_dimensions[0] = this->GetTexture()->volumedata.width;
-		td.model_dimensions[1] = this->GetTexture()->volumedata.height;
-		td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
-		D3D11_SUBRESOURCE_DATA transformbufferinit;
-		transformbufferinit.pSysMem = &td;
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_transformbuffer,
-				&transformbufferinit,
-				&m_modeltransformbuffer
-			)
-		);
-		
+		);		
 
 		//Create positions buffer
 		const CD3D11_BUFFER_DESC constantBufferDesc_positionsbuffer(sizeof(positionsdata), D3D11_BIND_CONSTANT_BUFFER);
@@ -143,6 +119,8 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 				&m_positions
 			)
 		);
+
+		CreateStaticBuffers(device);
 
 		//Create the blend state for depth buffering
 		D3D11_BLEND_DESC BlendState;
@@ -202,6 +180,37 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 	});
 }
 
+void Medical_Volume_Hololens::CreateStaticBuffers(ID3D11Device * device)
+{
+	if (m_modeltransformbuffer != nullptr)
+	{
+		m_modeltransformbuffer->Release();
+		m_modeltransformbuffer = nullptr;
+	}
+	//Create model transformbuffer
+	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
+	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
+	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
+	constantBufferDesc_transformbuffer.CPUAccessFlags = 0; D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
+	constantBufferDesc_transformbuffer.MiscFlags = 0;
+	TransformData td;
+	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
+	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
+	td.model_dimensions[0] = this->GetTexture()->volumedata.width;
+	td.model_dimensions[1] = this->GetTexture()->volumedata.height;
+	td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
+	D3D11_SUBRESOURCE_DATA transformbufferinit;
+	transformbufferinit.pSysMem = &td;
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_transformbuffer,
+			&transformbufferinit,
+			&m_modeltransformbuffer
+		)
+	);
+}
+
 void Medical_Volume_Hololens::SetPosition(DirectX::XMFLOAT3 position, long long time)
 {
 	TRM_utils::debug("Setting position.");
@@ -210,6 +219,7 @@ void Medical_Volume_Hololens::SetPosition(DirectX::XMFLOAT3 position, long long 
 
 void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime)
 {
+	TRM_utils::debug("Setting DisplayMode");
 	if (orientation == Anatomic_Orientation::Default || orientation == Anatomic_Orientation::Side || orientation == Anatomic_Orientation::Bottom)
 	{
 		SetDisplayMode(DisplayMode::OrientationSlice);
@@ -326,7 +336,7 @@ void Medical_Volume_Hololens::StartRayCastingTest()
 	t3D->volumedata.height = 2;
 	t3D->volumedata.depth = 2;
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
-	t3D->volumedata.voxeldimensions = XMFLOAT3(200, 200, 200);
+	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
 	pausecase.start();
@@ -455,28 +465,32 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 	{
 		if (!raycastingtest_initialized)
 		{
-			//t3D->CreateTexture();
+			t3D->CreateTexture();
 
 			//Coordinate system needs to be inverted for DirectX
-			//float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-			//democursorsize = 20 * ratio;
-			//TRM_utils::debug("Configuring transforms.");
-			//ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
+			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
+			democursorsize = 20 * ratio;
+			TRM_utils::debug("Configuring transforms.");
+			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
-			//TRM_utils::debug("Building orientation pairs.");
-			//BuildOrientationPairs();
+			CreateStaticBuffers(device); //This has to be done after transforms are configured
 
-			//TRM_utils::debug("Updating buffers.");
+			TRM_utils::debug("Building orientation pairs.");
+			BuildOrientationPairs();
+
+			TRM_utils::debug("Updating buffers.");
 			//UpdateSliceBuffers(device, Slice_Orientation::XY);
-			//UpdateCubeBuffers(device);
-			//UpdateAxesBuffers(device, 100 * ratio);
+			UpdateCubeBuffers(device);
+			UpdateAxesBuffers(device, 100 * ratio);
 
 			//UpdateSliceRimBuffers(device);
+
+			UpdateRayCastingBuffers(device);
 
 			raycastingtest_initialized = true;
 		}
 
-		if (pausecase.elapsed() > 10000)
+		if (pausecase.elapsed() > 1000)
 		{
 			TRM_utils::debug("Updating raycast test texture.");
 			meshrenderingtest_corners[0] += 0.1;
@@ -532,7 +546,7 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 			Update3DcursorBuffers(device, 8, cursorpositions, cursorcolors, 0.05);
 
 			TRM_utils::debug(deb);
-			//t3D->CreateTexture();
+			t3D->CreateTexture();
 			render_raycast = true;
 			old.threshold = 0.5;
 		}
@@ -725,7 +739,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 	if (update_transform_buffer)
 	{
 		//TRM_utils::debug("Updating transform buffer.");
-		deviceContext->UpdateSubresource(m_worldtransformbuffer, 0, nullptr, &transforms, 0, 0);
+		deviceContext->UpdateSubresource(m_worldtransformbuffer, 0, nullptr, &dtransforms, 0, 0);
 		update_transform_buffer = false;
 	}
 	return true;
@@ -802,6 +816,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	if (render_raycast)
 	{
 		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
+		deviceContext->PSSetConstantBuffers(4, 1, &m_modeltransformbuffer);
 		raycast_shader_hl.PushToContext(deviceContext);
 		//TODO: need to render the rectangular prism representing the volume
 		//make sure culling is correct!
@@ -974,6 +989,7 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	static const D3D11_INPUT_ELEMENT_DESC raycastinputelements[] =
 	{
 		Medical_Texture3D::vertex_input_description(),
+		Medical_Texture3D::uinteger_input_description()
 	};
 	raycast_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
 

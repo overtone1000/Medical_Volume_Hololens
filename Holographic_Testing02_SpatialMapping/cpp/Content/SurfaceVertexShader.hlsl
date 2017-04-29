@@ -13,7 +13,7 @@
 cbuffer ModelConstantBuffer : register(b0)
 {
     float4x4      modelToWorld;
-    min16float4x4 normalToWorld;
+    min16float4x4 modelToWorld_normal;
     min16float4   colorFadeFactor;
 };
 
@@ -76,7 +76,7 @@ VertexShaderOutput main(VertexShaderInput input)
 
     // Compute the normal.
     min16float4 normalVector = min16float4(input.norm, min16float(0.f));
-    output.worldNorm = normalize((min16float3)mul(normalVector, normalToWorld));
+    output.worldNorm = normalize((min16float3)mul(normalVector, modelToWorld_normal));
 
     return output;
 }

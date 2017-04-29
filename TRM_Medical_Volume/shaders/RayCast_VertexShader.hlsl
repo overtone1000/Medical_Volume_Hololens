@@ -2,7 +2,9 @@
 cbuffer ModelConstantBuffer : register(b0)
 {
 	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
-	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
+	float4x4 modelToWorld_normal; //Translates from model space to world space, accounting for rotation only
+	float4x4 worldToModel;
+	float4x4 worldToModel_normal;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -29,6 +31,7 @@ struct VertexInputType
 
 struct PixelInputType
 {
+	uint slice_orientation : TEXCOORD3;
 	float3 tex3D_position : TEXCOORD0;
 	float4 world_position : TEXCOORD1;
 	float4 screen_position : SV_POSITION;

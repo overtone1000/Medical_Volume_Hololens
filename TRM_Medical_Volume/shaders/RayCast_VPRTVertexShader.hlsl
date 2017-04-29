@@ -2,7 +2,9 @@
 cbuffer ModelConstantBuffer : register(b0)
 {
 	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
-	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
+	float4x4 modelToWorld_normal; //Translates from model space to world space, accounting for rotation only
+	float4x4 worldToModel;
+	float4x4 worldToModel_normal;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -15,8 +17,8 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 
 cbuffer TransformsBuffer : register(b2)
 {
-	matrix textureToModel;
-	matrix modelToTexture;
+	float4x4 textureToModel;
+	float4x4 modelToTexture;
 	uint4 modeldimensions;
 };
 
@@ -24,16 +26,18 @@ cbuffer TransformsBuffer : register(b2)
 struct VertexInputType
 {
     float3 tex3D_position : POSITION;
+	uint slice_orientation : TEXCOORD1;
 	uint   instId  : SV_InstanceID;
 };
 
 struct PixelInputType
 {
-	float3 tex3D_position : TEXCOORD0;
-	float4 world_position : TEXCOORD1;
+	uint slice_orientation : TEXCOORD0;
+	float3 tex3D_position : TEXCOORD1;
+	float4 world_position : TEXCOORD2;
 	float4 screen_position : SV_POSITION;
 	float3 ray_direction : NORMAL0;
-	uint   idx         : TEXCOORD2;
+	uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
@@ -41,23 +45,33 @@ struct PixelInputType
 // Main
 PixelInputType main(VertexInputType input)
 {
-    PixelInputType output;
+	PixelInputType output;
 
 	output.idx = input.instId % 2; //correct projection is viewProjection[idx]
 	output.rtvId = output.idx; //VPRT only
-	
+
+	//Pass slice_orientation through
+	output.slice_orientation = input.slice_orientation;
+
 	//Pass texture position through
 	output.tex3D_position = input.tex3D_position;
-	
+
 	//Calculate model space position
-	float4 model_position = float4(output.tex3D_position,1.0);
-	model_position= mul(model_position, textureToModel);
-	
+	float4 model_position = float4(output.tex3D_position, 1.0);
+	model_position = mul(model_position, textureToModel);
+
 	//Calculate world space position
 	output.world_position = mul(model_position, modelToWorld);
 
 	//Calculate screen position
-	output.screen_position= mul(output.world_position, viewProjection[output.idx]);
-	     
+	output.screen_position = mul(output.world_position, viewProjection[output.idx]);
+
+	float4 camera_position_worldspace = cameraPositions[output.idx];
+	camera_position_worldspace[3] = 1.0;
+	float4 camera_position_modelspace = mul(camera_position_worldspace, worldToModel);
+	float4 camera_position_texturespace = mul(camera_position_modelspace, modelToTexture);
+
+	output.ray_direction = normalize(output.tex3D_position - (float3)camera_position_texturespace);
+
     return output;
 }

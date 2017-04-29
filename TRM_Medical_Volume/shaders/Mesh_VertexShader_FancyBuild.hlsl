@@ -2,7 +2,9 @@
 cbuffer ModelConstantBuffer : register(b0)
 {
 	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
-	float4x4 normalToWorld; //Translates from model space to world space, accounting for rotation only
+	float4x4 modelToWorld_normal; //Translates from model space to world space, accounting for rotation only
+	float4x4 worldToModel;
+	float4x4 worldToModel_normal;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -106,7 +108,7 @@ VertexShaderOutput main(VertexShaderInput input)
 
 	// Compute the normal.
 	min16float4 normalVector = min16float4(input.norm, min16float(0.f));
-	output.worldNorm = normalize((min16float3)mul(normalVector, normalToWorld));
+	output.worldNorm = normalize((min16float3)mul(normalVector, modelToWorld_normal));
 
 	return output;
 }
