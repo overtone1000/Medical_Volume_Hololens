@@ -339,6 +339,8 @@ void Medical_Volume_Hololens::StartRayCastingTest()
 	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
+	
+
 	pausecase.start();
 	raycastingtest = true;
 }
@@ -475,6 +477,8 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 
 			CreateStaticBuffers(device); //This has to be done after transforms are configured
 
+			t3D->update_window(0, 0, 0.5);
+
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();
 
@@ -490,7 +494,7 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 			raycastingtest_initialized = true;
 		}
 
-		if (pausecase.elapsed() > 1000)
+		if (pausecase.elapsed() > 10)
 		{
 			TRM_utils::debug("Updating raycast test texture.");
 			meshrenderingtest_corners[0] += 0.1;
@@ -547,8 +551,8 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 
 			TRM_utils::debug(deb);
 			t3D->CreateTexture();
+			t3D->update_window(0, 0, 0.5);
 			render_raycast = true;
-			old.threshold = 0.5;
 		}
 	}
 }

@@ -1,6 +1,19 @@
 Texture3D shaderTexture;
 SamplerState SampleType;
 
+//General
+static const float maxfloat = 3.402823466e+38F;
+static const float minfloat = 1.1920929e-7;
+
+//Small function constants
+static const float onethird = 1.0f/3.0f;
+static const float3 halfs_vector = float3(0.5f, 0.5f, 0.5f);
+
+//Iteration parameters
+static const float error_threshold = 0.01f;
+static const float delta_threshold = 0.01f;
+static const uint iteration_max = 10;
+
 cbuffer ModelConstantBuffer : register(b0)
 {
 	float4x4 modelToWorld; //Translates from model space to world space, accounting for rotation and translation
@@ -30,18 +43,6 @@ cbuffer ColorBuffer : register(b3)
 	float4 meshcolor;
 };
 
-/*
-cbuffer LightBuffer : register(b3)
-{
-	float4 ambientColor;
-    float4 diffuseColor[3];
-    float3 lightDirection[3];
-    //float padding1;
-    //float padding2;
-    //float padding3;
-};
-*/
-
 cbuffer TransformsBuffer : register(b4)
 {
 	float4x4 textureToModel;
@@ -70,40 +71,32 @@ float3 texturespace_to_realspace(float3 texturecoordinates, float normal){
 
 float3 texturespace_to_voxelspace(float3 tex)
 {
-	float3 retval;
-	for (int i = 0; i < 3; i++)
-	{
-		retval[i] = tex[i] * float(modeldimensions[i]) - 0.5;
-	}
-	return retval;
+	return tex*float3(modeldimensions.xyz) - halfs_vector;
 }
 
-float3 voxelspace_to_texturespace(uint3 voxel){
-	float3 texcoord;
-	texcoord[0] = (float(voxel[0])+0.5)/(float)modeldimensions[0];
-	texcoord[1] = (float(voxel[1])+0.5)/ (float)modeldimensions[1];
-	texcoord[2] = (float(voxel[2])+0.5)/ (float)modeldimensions[2];
-	return texcoord;
-}
-
-//What's with float coord?
-float getvalue_voxelspace(uint3 voxel){
-	float3 texcoord = voxelspace_to_texturespace(voxel);
-	return shaderTexture.Sample(SampleType, texcoord);
-}
-
-struct cubicsolution
+float3 voxelspace_to_texturespace(uint3 voxel)
 {
-	bool valid[3];
-	float3 position;
-	float3 normal[3];
-	float4 testcol;
-};
+	return (float3(voxel)+halfs_vector) / float3(modeldimensions.xyz);
+}
 
 struct ps_out
 {
 	float4 color : SV_TARGET;
 	float depth : SV_Depth;
+};
+
+struct opt_point
+{
+	bool above_isosurface_value;
+	float3 texture_position;
+	float texture_value;
+};
+
+struct intersection_result
+{
+	bool valid;
+	float3 world_position;
+	float3 world_normal;
 };
 
 //////////////
@@ -137,7 +130,7 @@ struct GetColorInputType
 float4 getcolor(GetColorInputType input)
 {
 	float3 lightDiffuseColorValue = float3(1.f, 1.f, 1.f);
-	float3 objectBaseColorValue = meshcolor;
+	float3 objectBaseColorValue = float4(1, 1, 1, 1);// meshcolor;
 
 	// N is the surface normal, which points directly away from the surface.
 	float3 N = normalize(input.world_normal);
@@ -188,22 +181,22 @@ float3x3 inverse(float3x3 input, float det)
 	//float det;
 	//det=determinant(input);
 	float3x3 result;
-		
+
 	//row1
-	result._11=((input._22*input._33)-(input._32*input._23))/det;
-	result._12=-((input._12*input._33)-(input._32*input._13))/det;
-	result._13=((input._12*input._23)-(input._22*input._13))/det;
-	
+	result._11 = ((input._22*input._33) - (input._32*input._23)) / det;
+	result._12 = -((input._12*input._33) - (input._32*input._13)) / det;
+	result._13 = ((input._12*input._23) - (input._22*input._13)) / det;
+
 	//row2
-	result._21=-((input._21*input._33)-(input._31*input._23))/det;
-	result._22=((input._11*input._33)-(input._31*input._13))/det;
-	result._23=-((input._11*input._23)-(input._21*input._13))/det;
-	
+	result._21 = -((input._21*input._33) - (input._31*input._23)) / det;
+	result._22 = ((input._11*input._33) - (input._31*input._13)) / det;
+	result._23 = -((input._11*input._23) - (input._21*input._13)) / det;
+
 	//row3
-	result._31=((input._21*input._32)-(input._31*input._22))/det;
-	result._32=-((input._11*input._32)-(input._31*input._12))/det;
-	result._33=((input._11*input._22)-(input._21*input._12))/det;
-	
+	result._31 = ((input._21*input._32) - (input._31*input._22)) / det;
+	result._32 = -((input._11*input._32) - (input._31*input._12)) / det;
+	result._33 = ((input._11*input._22) - (input._21*input._12)) / det;
+
 	return result;
 }
 
@@ -262,351 +255,6 @@ ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_ind
 		return result;
 }
 
-float sum_5term(float terms[5]){
-	float result=0;	
-	int next;
-	for(int j=0;j<=4;j++){
-		next=0;
-		for(int i=0;i<=(4-j);i++){
-			if(abs(terms[i])<abs(terms[next])){next=i;}
-		}
-		result+=terms[next];
-		terms[next]=terms[4-j];
-	}
-	return result;
-}
-
-float sum_6term(float terms[6]){
-	float result=0;	
-	int next;
-	for(int j=0;j<=5;j++){
-		next=0;
-		for(int i=0;i<=(5-j);i++){
-			if(abs(terms[i])<abs(terms[next])){next=i;}
-		}
-		result+=terms[next];
-		terms[next]=terms[5-j];
-	}
-	return result;
-}
-
-float sum_9term(float terms[9]){
-	float result=0;	
-	int next;
-	for(int j=0;j<=8;j++){
-		next=0;
-		for(int i=0;i<=(8-j);i++){
-			if(abs(terms[i])<abs(terms[next])){next=i;}
-		}
-		result+=terms[next];
-		terms[next]=terms[8-j];
-	}
-	return result;
-}
-
-float sum_12term(float terms[12]){
-	float result=0;	
-	int next;
-	for(int j=0;j<=11;j++){
-		next=0;
-		for(int i=0;i<=(11-j);i++){
-			if(abs(terms[i])<abs(terms[next])){next=i;}
-		}
-		result+=terms[next];
-		terms[next]=terms[11-j];
-	}
-	return result;
-}
-
-float cubicresult(float4 M, float t){
-	float t2 = t*t;
-	float t3 = t2*t;
-	return M[0]+M[1]*t+M[2]*t2+M[3]*t3;
-}
-
-float first_d_cubic(float4 M, float t){
-	float t2 = t*t;
-	return M[1]+2*M[2]*t+3*M[3]*t2;
-}
-
-static float MaxVal=pow(10,11);
-
-cubicsolution linear_solution(float4 M){
-	cubicsolution result=(cubicsolution)0;
-	if(!M[1]==0){
-		result.valid[0]=true;
-		result.position[0]=-M[0]/M[1];
-		result.testcol=float4(0.5,0.5,0.5,1);
-	}
-	return result;
-}
-
-cubicsolution quadratic_solution(float4 M){
-	cubicsolution result=(cubicsolution)0;
-	
-	bool returnlinear=false;
-	
-	if(abs(M[1]/M[2])>pow(abs(MaxVal),0.5)){returnlinear=true;}
-	if(abs(1/M[2])>pow(abs(MaxVal),0.5)){returnlinear=true;}
-	
-	if(returnlinear){
-		result=linear_solution(M);
-	}
-	else{
-		float delta=pow(M[1],float(2))-(4*M[2]*M[0]);
-			
-		if(delta==0){
-			result.valid[0]=true;
-			result.position[0]=-M[1]/2/M[2];
-			result.testcol=float4(0.75,0.75,0.75,1);
-		}
-		if(delta>0){
-			result.valid[1]=true;
-			result.valid[2]=true;
-			delta=pow(delta,0.5);
-			result.position[1]=(-M[1]-delta)/2/M[2];
-			result.position[2]=(-M[1]+delta)/2/M[2];
-			result.testcol=float4(0.75,0.75,0.75,1);
-		}
-	}
-	
-	//need to get rid of non-zero solutions...
-	
-	return result;
-}
-
-cubicsolution cubic_solution(float4 startM){
-	cubicsolution result=(cubicsolution)0;
-	
-	float4 M={startM[0]/startM[3],startM[1]/startM[3],startM[2]/startM[3],1};
-					
-	float u=M[1]-pow(abs(M[2]),2)/3;
-	float v=M[0]-M[2]*M[1]/3+2*sign(M[2])*pow(abs(M[2]),3)/27;
-		
-	float onethird=float(1)/float(3);
-	
-	if(abs(M[2])<(1/MaxVal) && abs(M[1])<(1/MaxVal)){
-		result.valid[0]=true;
-		result.position[0]=sign(-M[0]/M[3])*pow(abs(-M[0]/M[3]),onethird);
-	}
-	else{
-		bool returnquadratic=false;
-		
-		if(abs(M[2])>27*pow(abs(MaxVal),onethird) || abs(M[1])>MaxVal){returnquadratic=true;} //definitely needed
-		if(abs(M[1])>MaxVal){returnquadratic=true;}
-		if(abs(u)>3*pow(abs(MaxVal),onethird)){returnquadratic=true;} //not more sensitive than v, but keep. Maybe otbher cases...
-		if(abs(v)>pow(abs(MaxVal),0.5)){returnquadratic=true;} //very specific but not 100% sensitive for the shallow angle problem. no sparkle
-			
-		
-		
-		if(returnquadratic){
-			result= quadratic_solution(startM);
-		}
-		else{
-			float j;
-			float terms[5] = {
-				float(4)/float(27)*sign(M[1])*pow(abs(M[1]),3),
-				+(float(1)/float(9)-float(4)/float(27))*pow(abs(M[1]),2)*pow(abs(M[2]),2),
-				+pow(abs(M[0]),2),
-				-float(2)/float(3)*M[2]*M[1]*M[0],
-				+float(4)/float(27)*sign(M[2])*pow(abs(M[2]),3)*M[0],
-			};
-			j=sum_5term(terms);
-			
-			if(abs(j)>MaxVal/1000){
-				result.testcol=float4(1,1,0,1);
-			}
-					
-			if(j>0){
-				result.valid[0]=true;
-				result.testcol=float4(0.25,0.25,1,1);
-				float w=pow(abs(j),0.5);
-				if(v<0){
-					result.position[0]=pow(abs((w-v)/2),onethird)-(u/3)*pow(abs(2/(w-v)),onethird)-M[2]/3;
-					//result.testcol=float4(0,0,1,1);
-				}
-				else{
-					result.position[0]=u/3*pow(abs(2/(w+v)),onethird)-pow(abs((w+v)/2),onethird)-M[2]/3;
-					//result.testcol=float4(0,1,0,1);
-				}
-				//if(abs(M[2])>27*pow(MaxVal,onethird)){result.position[0]=-M[2];result.testcol=float4(1,0,0,1);}
-				//if(abs(v)>pow(MaxVal,0.5)){result.position[0]=pow(abs(v),onethird);result.testcol=float4(1,0,0,1);}
-				//if(abs(u)>((3/4)*pow(MaxVal,onethird))){result.position[0]=(pow(4,onethird)*u/3);result.testcol=float4(1,0,0,1);}
-				//Above three tests are from the source. In tested case, top two never occurred (likely solved quadratic or linear from other test) and third didn't work.
-			}
-			else{
-				result.testcol=float4(0.5,0.5,1,1);
-				float s=pow(abs(u/3),0.5); //positive by definition
-				float t=-v/2/s/s/s;
-				float k=acos(t)/3;
-				
-				//result.testcol=float4(1,0,0,1);
-				
-				result.valid[0]=true;
-				result.valid[1]=true;
-				result.valid[2]=true;
-				result.position[0]=2*s*cos(k)-M[2]/3;
-				result.position[1]=s*(-cos(k)+pow(3,0.5)*sin(k))-M[2]/3;
-				result.position[2]=s*(-cos(k)-pow(3,0.5)*sin(k))-M[2]/3;
-			}
-		}
-	}
-	return result;
-}
-
-float optimize(float4 M, float start_t){
-	float t_this;
-	float t_last=0;
-	float result_this;
-	float result_last;
-	float d;
-	
-	float stepsize=1;
-	
-	uint iterationcount=0;
-		
-	//Initialize last values.
-	t_last=start_t;
-	//if it's really close to the border, just put it on the border and let optimization work it out
-	if(abs(t_last)<0.01){t_last=0;}
-	if(abs(t_last-1)<0.01){t_last=1;}
-	result_last=cubicresult(M,t_last);
-		
-	while(abs(result_last)>0){
-		d=first_d_cubic(M,t_last);
-		//if(d<0.1){d=0.1;}
-		t_this=t_last-stepsize*result_last/d;
-		result_this=cubicresult(M,t_this);
-			
-		//Switch the pointer if the step was an improvement good (switch). If not, cut stepsize in half and try again.
-		if(abs(result_this)<abs(result_last)){
-			t_last=t_this;
-			result_last=result_this;
-		}
-		else{
-			stepsize*=0.1;
-		}
-		
-		iterationcount+=1;
-		if(iterationcount>=5){break;} //If the last iteration was good, it will have switched to "last"; if not, "this" is no good and you'll want to return the last good one - "last"
-	}
-		
-	return t_last;
-}
-
-
-cubicsolution Isosurface_Intersection(uint3 cube, float isosurface_value, float3 S_tex, float3 K_tex, float t_n, float t_f) //entry and exit are the points in real space where the cube is intersected by the ray
-{
-	cubicsolution result=(cubicsolution)0;	
-	
-	uint i;
-			
-	float3 S; float3 K; float3 origincorner;
-	origincorner=voxelspace_to_texturespace(cube);
-	K=K_tex*(t_f-t_n);
-	S=(S_tex+K_tex*t_n)-origincorner;
-	
-	float3 cubespacevec={modeldimensions[0],modeldimensions[1],modeldimensions[2]};
-	S=S*cubespacevec;
-	K=K*cubespacevec;
-			
-	//if((S.x)>=0 && (S.y)>=0 && (S.z)>=0 && (S.x)<=1 && (S.y)<=1 && (S.z)<=1){result.valid[0]=true;}
-	//if(((S+K).x)>=0 && ((S+K).y)>=0 && ((S+K).z)>=0 && ((S+K).x-1)<0 && ((S+K).y-1)<0 && ((S+K).z-1)<0){result.valid[2]=true;}
-	//return result;
-	
-	//if((S.x)>=-0 && (S.y)>=-0 && (S.z)>=-0 && (S.x)<=1 && (S.y)<=1 && (S.z)<=1){result.valid[0]=true;}
-	//if(((S+K).x)>=-0 && ((S+K).y)>=-0 && ((S+K).z)>=-0 && ((S+K).x)<=1 && ((S+K).y)<=1 && ((S+K).z)<=1){result.valid[2]=true;}
-	//return result;
-	//Above works. transforms at least fall in expected ranges.
-			
-	float A; float Bp; float Cp; float Dp; float Ep; float Fp; float Gp; float Hp;
-	float B; float C; float D; float E; float F; float G; float H;
-	static float4 M=(float4)0;
-		
-	A = shaderTexture.Load((uint4)(cube+uint3(0,0,0),0)); //A=Ap, so declaring Ap is unnecessary.
-	Bp = shaderTexture.Load((uint4)(cube+uint3(1,0,0), 0));
-	Cp = shaderTexture.Load((uint4)(cube+uint3(0,1,0), 0));
-	Dp = shaderTexture.Load((uint4)(cube+uint3(1,1,0), 0));
-	Ep = shaderTexture.Load((uint4)(cube+uint3(0,0,1), 0));
-	Fp = shaderTexture.Load((uint4)(cube+uint3(1,0,1), 0));
-	Gp = shaderTexture.Load((uint4)(cube+uint3(0,1,1), 0));
-	Hp = shaderTexture.Load((uint4)(cube+uint3(1,1,1), 0));
-		
-	B = -A+Ep;
-	C = -A+Cp;
-	D = A-Cp-Ep+Gp;
-	E = -A+Bp;
-	F = A-Bp-Ep+Fp;
-	G = A-Bp-Cp+Dp;
-	H = -A+Bp+Cp-Dp+Ep-Fp-Gp+Hp;
-	
-	bool indsums=false;
-	if(indsums){
-	float m0terms[9] = {A,E*S.x,C*S.y,B*S.z,G*S.x*S.y,F*S.x*S.z,D*S.y*S.z,H*S.x*S.y*S.z,-isosurface_value};
-	M[0] = sum_9term(m0terms); // 9 terms
-	float m1terms[12] = {E*K.x,C*K.y,B*K.z,G*(K.x*S.y),G*(K.y*S.x),F*(K.x*S.z),F*(K.z*S.x),D*(K.y*S.z),D*(K.z*S.y),H*(K.x*S.y*S.z),H*(K.y*S.x*S.z),H*(K.z*S.x*S.y)};
-	M[1] = sum_12term(m1terms); // 12 terms
-	float m2terms[6] = {G*(K.x*K.y),F*(K.x*K.z),D*(K.y*K.z),H*(S.x*K.y*K.z),H*(S.y*K.x*K.z),H*(S.z*K.x*K.y)};
-	M[2] = sum_6term(m2terms); // 6 terms
-	M[3] = H*K.x*K.y*K.z;
-	}
-	else{
-	M[0] = H*S.x*S.y*S.z+G*S.x*S.y+F*S.x*S.z+D*S.y*S.z+E*S.x+C*S.y+B*S.z+A-isosurface_value;
-	M[1] = H*((K.x*S.y*S.z)+(K.y*S.x*S.z)+(K.z*S.x*S.y))+G*((K.x*S.y)+(K.y*S.x))+F*((K.x*S.z)+(K.z*S.x))+D*((K.y*S.z)+(K.z*S.y))+E*K.x+C*K.y+B*K.z;
-	M[2] = H*((S.x*K.y*K.z)+(S.y*K.x*K.z)+(S.z*K.x*K.y))+G*(K.x*K.y)+F*(K.x*K.z)+D*(K.y*K.z);
-	M[3] = H*K.x*K.y*K.z;
-	}
-	
-	result=cubic_solution(M);
-	
-	//Finally, remove any invalid solutions.
-
-		[unroll]for(i = 0;i <= 2; i++ )
-		{  
-			
-			if(result.valid[i]){
-			if(!(result.position[i]>=-MaxVal && result.position[i]<=MaxVal)){result.valid[i]=false;} //remove obviously incorrect solutions before optimizing valid solutions.
-			
-			result.position[i]=optimize(M,result.position[i]);
-						
-			if(!(result.position[i]>=0 && result.position[i]<=1)){result.valid[i]=false;}
-				else{
-				//go ahead and remove a solution if it's not less than 0.01.
-				if(!(abs(cubicresult(M,result.position[i]))<0.01)){result.valid[i]=false;}//result.testcol=float4(1,0,0,1);}
-				
-				
-				//float testval2;
-				//float testval3;
-				//testval2=cubicresult(M,result.position[i]);
-				//testval3=getvalue_voxelspace(uint3(0,0,0), S+K*result.position[i])-isosurface_value;
-				//if(!(abs(testval2-testval3)<0.05)){result.testcol=float4(1,0,0,1);} //This stays constant with respect to perspective. Looks like the cubic representation is very accurate with respect to the space.
-				}
-			}
-			
-			//If the result remains valid, it's most convenient to get the normal here as well.
-			if(result.valid[i]){
-				float3 sol;
-				sol=S+K*result.position[i];
-				float3 diffs;
-				float dx_dz;
-				float dy_dz;
-				diffs.x=sol.y*((A-Bp-Cp+Dp)+sol.z*(-A+Bp+Cp-Dp+Ep-Fp-Gp+Hp))-(A-Bp)-sol.z*(-A+Bp+Ep-Fp);
-				diffs.y=sol.x*((A-Bp-Cp+Dp)+sol.z*(-A+Bp+Cp-Dp+Ep-Fp-Gp+Hp))-(A-Cp)-sol.z*(-A+Cp+Ep-Gp);
-				diffs.z=(-A+Ep)+sol.x*(A-Bp-Ep+Fp)+sol.y*(A-Cp-Ep+Gp)+sol.x*sol.y*(-A+Bp+Cp-Dp+Ep-Fp-Gp+Hp);
-				
-				result.normal[i]=diffs;			
-				//dx_dz=diffs.x/diffs.z;
-				//dy_dz=diffs.x/diffs.z;
-				//result.normal[i]=cross(float3(dx_dz,0,1),float3(0,dy_dz,1));
-				
-				if(dot(result.normal[i],K_tex)>0){result.normal[i]*=-1;}
-				result.normal[i]=normalize(texturespace_to_realspace(result.normal[i],0));
-			}
-		}
-
-	return result;
-}
-
 uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_intersection, bool rasterizing_positive[3])
 {
 	//This returns the voxel space coordinates of the top left corner of a cube in the 3D texture
@@ -627,6 +275,126 @@ uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_interse
 			retval[n] = (uint)(floor(vox_intersection[n]));
 		}
 	}
+	return retval;
+}
+
+opt_point GetOptPoint(float3 texture_position)
+{
+	opt_point retval;
+	retval.texture_position = texture_position;
+	retval.texture_value = shaderTexture.Sample(SampleType, texture_position);
+	retval.above_isosurface_value = retval.texture_value > isosurface_value;
+	return retval;
+}
+
+intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near, opt_point far)
+{
+	intersection_result retval;
+
+	//If the next interpolation doesn't fall between the near and far points, return
+	if (near.above_isosurface_value == far.above_isosurface_value)
+	{
+		retval.valid = false;
+		return retval;
+	}
+
+	retval.valid = true;
+
+	opt_point mid;
+	float along;
+	float3 next_position;
+	float last_error=maxfloat;
+	float this_error;
+
+	for (int iter = 0; iter < iteration_max; iter++)
+	{
+		along = (isosurface_value - near.texture_value) / (far.texture_value - near.texture_value);
+		next_position = lerp(near.texture_position, far.texture_position, along);
+		mid = GetOptPoint(next_position);
+
+		//Close the bounded area
+		if (far.above_isosurface_value == mid.above_isosurface_value)
+		{
+			far = mid;
+		}
+		else
+		{
+			near = mid;
+		}
+
+		//Exit iteration if thresholds reached
+		this_error = abs(mid.texture_value - isosurface_value);
+		if (this_error<error_threshold)
+		{
+			break;
+		}
+		else if (abs(last_error - this_error) < delta_threshold)
+		{
+			break;
+		}
+		last_error = this_error;
+	}
+
+	//Tried a technique using sampling, but this fails
+	/*
+	float texturevalue;
+	float perterubsign;
+	float3 perturbed;
+	for (int i = 0; i < 3; i++)
+	{
+		perturbed = mid.texture_position;
+		if (perturbed[i] < 0.5f)
+		{
+			perterubsign = -1.0;
+			perturbed[i] -= texture_perturb;
+		}
+		else
+		{
+			perterubsign = 1.0;
+			perturbed[i] += texture_perturb;
+		}
+		texturevalue=shaderTexture.Sample(SampleType, perturbed);
+		texturenormal[i] = (texturevalue-mid.texture_value) / texture_perturb*perterubsign;
+	}
+	*/
+
+	float3 texturenormal;
+
+	//Initial testing shows the explicit solution for the normal is about as fast as the three samples required for numerical calculation of the normal. Just leave it explicit
+	//float test1 = shaderTexture.Sample(SampleType, float3(0.5,0.6,0.7));
+	//float test2 = shaderTexture.Sample(SampleType, float3(0.5, 0.7, 0.7));
+	//float test3 = shaderTexture.Sample(SampleType, float3(0.5, 0.6, 0.6));
+	//texturenormal = float3(test1, test2, test3);
+	
+	float A = shaderTexture.Load(int4(cube + uint3(0, 0, 0), 0)); //A=Ap, so declaring Ap is unnecessary.
+	float Bp = shaderTexture.Load(int4(cube + uint3(1, 0, 0), 0));
+	float Cp = shaderTexture.Load(int4(cube + uint3(0, 1, 0), 0));
+	float Dp = shaderTexture.Load(int4(cube + uint3(1, 1, 0), 0));
+	float Ep = shaderTexture.Load(int4(cube + uint3(0, 0, 1), 0));
+	float Fp = shaderTexture.Load(int4(cube + uint3(1, 0, 1), 0));
+	float Gp = shaderTexture.Load(int4(cube + uint3(0, 1, 1), 0));
+	float Hp = shaderTexture.Load(int4(cube + uint3(1, 1, 1), 0));
+	
+	float pre0 = (A - Bp - Cp + Dp);
+	float pre1= (-A + Bp + Cp - Dp + Ep - Fp - Gp + Hp);
+	float pre2= (-A + Bp + Ep - Fp);
+	float pre3= (-A + Cp + Ep - Gp);
+	texturenormal.x = mid.texture_position.y*(pre0 + mid.texture_position.z*pre1) - (A - Bp) - mid.texture_position.z*pre2;
+	texturenormal.y = mid.texture_position.x*(pre0 + mid.texture_position.z*pre1) - (A - Cp) - mid.texture_position.z*pre3;
+	texturenormal.z = (-A + Ep) + mid.texture_position.x*(-pre2) + mid.texture_position.y*(-pre3) + mid.texture_position.x*mid.texture_position.y*pre1;
+	
+
+	//Calculate the world normal
+	retval.world_normal = normalize(texturenormal);
+	retval.world_normal = mul(retval.world_normal, textureToModel);
+	retval.world_normal = mul(retval.world_normal, modelToWorld_normal);
+	retval.world_normal = normalize(retval.world_normal);
+
+	//Calculate the world position
+	retval.world_position = (float4)(mid.texture_position, 1.0);
+	retval.world_position = mul(retval.world_position, textureToModel);
+	retval.world_position = mul(retval.world_position, modelToWorld);
+
 	return retval;
 }
 
@@ -705,13 +473,16 @@ ps_out main(PixelInputType input)
 
 	uint3 current_cube = cube_from_intersection(input.slice_orientation,input.tex3D_position, rasterizing_positive);
 
+	opt_point current_intersection=GetOptPoint(input.tex3D_position); //This is the initial value for current_intersection
+
 	//Looking good! should just be all black for the 2x2x2 test texture3d
 	//retval.color = float4((float3)current_cube,1.0);
 	//return retval;
 
 	ray_plane_solution next_intersections[3];
 	float max_dim = sqrt(3); //this is the size of the texture from corner to corner in texturespace
-	float min_len = 3.402823466e+38F; //max float
+	
+	float min_len = maxfloat; //max float
 	uint intersected_dimension = 3;
 	for (int i = 0; i < 3; i++)
 	{
@@ -736,8 +507,13 @@ ps_out main(PixelInputType input)
 	}
 
 	//This is correct!
-	float3 tex_pos = input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0];
-	//retval.color = float4(tex_pos, 1.0);
+	opt_point next_intersection = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
+	//retval.color = float4(next_intersection.texture_position, 1.0);
+	//retval.color = float4(current_intersection.texture_position, 1.0);
+	//return retval;
+
+	//Looks like texture is appropriately populated.
+	//retval.color = float4(current_intersection.texture_value, current_intersection.texture_value, current_intersection.texture_value, 1.0f);
 	//return retval;
 
 	//This works!
@@ -758,185 +534,77 @@ ps_out main(PixelInputType input)
 		break;
 	}
 	*/
+	//Try this for now. This will handle most situations fairly well
 	
-	return retval;
-}
+	//Full frame on the emulator, this is about 2 fps
+	//Removing "optimization" bumps this to 3-4 fps
+	//intersection_result isosurfaceint = Isosurface_Intersection_Analytical(current_cube, current_intersection.texture_position, next_intersection.texture_position);
 
-//Main function name changed for testing
-ps_out main2(PixelInputType input)
-{	
-	ps_out returnval=(ps_out)0;
-	returnval.depth=0;
-	
-	float3 S;
-	float3 K;
-	
-	float3 S_tex=(float3)0;
-	float3 K_tex=(float3)0;
-	
-	K=input.ray_direction;
-	S=input.tex3D_position;
-	
-	K_tex=realspace_to_texturespace(K,0);
-	S_tex=realspace_to_texturespace(S,1);
-	
-	//realspace_to_texturespace and texturespace_to_realspace aren't translating appropriately
-	
-	//bool3 comp=(realspace_to_texturespace(S,1)==S);
-	//if(comp[0] || comp[1] || comp[2]){return float4(1,0,0,1);}
-	
-	//float3 test={0,0,0};
-	//float3 expected={0,0,0};
-	//float4 result=float4(abs(realspace_to_texturespace(test,1)-expected),1);
-	//return result;
-	
-    //remember that the final result is a float4, a color; the ray has to be traced first though
-    	
-	//will have to fill pixel input values to send to the function
-	GetColorInputType colorfunctioninput;
-		
-	//Pertaining to struct TexturePlaneConstants and the StructuredBuffer<TexturePlaneConstants> surfaces_transverse
-	// Get the top three from the ray tracing algebra document.
-	// "Slice" should be of the form (a,b) where a is the orientation (1=xy, 2=xz, 3=yz) and b is the slice index (base 0)
-	// The calculated u and w that results from the solution for the intersection between the slice and the ray
-	// plus the dot product of the ray and the slice's normal vector (get from cross product of <Kqu-Sq> and <Kqw-Sq>)
-	// can be used to determine on which side of the plane the next voxel of interest will be.
-	//If Sq is centered at voxel (0,0,0) and Kqu and Kqw are scaled to the dimensions of the voxels, the resulting u and w
-	//Should be the remaining two voxel indices (the third being derived from the plane of interest as above)
-	
-	//Pertaining to thereafter...
-	//Once the voxel of interest is known, the above can be discarded. 
-	
-	//Determine order of intersections of the slices.
-	float4 intersectionsolution[2]; //t,u,w from Ray Tracing algebra; arbitrarily ranged at 1000 because arrays can't be changed dynamically
-	
-	//uint sliceindex;
-	//sliceindex = 0;
-	
-	ray_plane_solution solution;
-	float4 oldintersectionsolution;
-	int buffer_index;
-	int oldbufferindex;
-		
-	//colorfunctioninput.color=float4(1,1,1,0);
-	//colorfunctioninput.world_position = ?;
-	//colorfunctioninput.world_normal = ?;
-	
-	
-	
-	//solution=ray_plane_intersection(1,0,K,S);
-	//if(solution.exists)
-	//{
-	//	if (solution.solution[1]>=0 && solution.solution[1]<=1 && solution.solution[2] >=0 && solution.solution[2] <= 1)
-	//	{
-	//		colorfunctioninput.color=input.color;
-	//	}			
-	//}
-	
-	ray_plane_solution solutions[6]={(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0,(ray_plane_solution)0};
-	solutions[0]=ray_plane_intersection(2,0,K_tex,S_tex);
-	solutions[1]=ray_plane_intersection(2,modeldimensions[2]-1,K_tex,S_tex);
-	solutions[2]=ray_plane_intersection(0,0,K_tex,S_tex);
-	solutions[3]=ray_plane_intersection(0,modeldimensions[0]-1,K_tex,S_tex);
-	solutions[4]=ray_plane_intersection(1,0,K_tex,S_tex);
-	solutions[5]=ray_plane_intersection(1,modeldimensions[1]-1,K_tex,S_tex);
-	
-	int nearsolution=-1;
-	int farsolution=-1;
-	
-	for( uint i = 0;i <= 5; i++ )
-	{  
-		if(solutions[i].exists)
-		{
-			if (solutions[i].position[1]>=0 && solutions[i].position[1]<=1 && solutions[i].position[2] >=0 && solutions[i].position[2] <= 1)
-			{
-				if(nearsolution==-1){nearsolution=i; farsolution=i;}
-				else
-				{
-					if(solutions[i].position[0]<solutions[nearsolution].position[0])
-					{nearsolution=i;}
-					else
-					{farsolution=i;}
-				}
-			}
-		}	
-	}
-		
-	if(nearsolution==-1){returnval.color=float4(0,0,0,0);returnval.depth=1;return returnval;} //Discard anything that never intersected with a cube.
-	
-	//if(solutions[nearsolution].position[0]<solutions[farsolution].position[0]){return float4(1,0,0,1);}
-	//return float4(0,1,0,1);
-	//Works to here, checked with above
-	
-	//float4 testcolors[6];
-	//testcolors[0] = float4(0.5,0,0,0.5);
-	//testcolors[2] = float4(0,0.5,0,0.5);
-	//testcolors[4] = float4(0,0,0.5,0.5);
-	//testcolors[1] = float4(0.5,0,0,0.5);
-	//testcolors[3] = float4(0,0.5,0,0.5);
-	//testcolors[5] = float4(0,0,0.5,0.5);
-	//float4 retcol=testcolors[nearsolution]+testcolors[farsolution];
-	//return retcol;
-	//retcol=float4(1,1,1,0);
-	//retcol[3]=length(solutions[farsolution].position[0]-solutions[nearsolution].position[0])/pow(3*pow(0.5,2),0.5);
-	//return retcol;
-	//Works to here, checked with above
-	
-	cubicsolution isosurfaceint=(cubicsolution)0;
-	uint3 cube;
-		
-	cube[0]=0;
-	cube[1]=0;
-	cube[2]=0;
-		
-	float4 testretcol=float4(0,0,0,0);
-	//testretcol=float4(realspace_to_texturespace(solutions[farsolution].solution_real,1),0.5); //This works fine with both nearsolution and farsolution.
+	//Full frame on the emulator, this is about 4-5 fps; much faster
+	intersection_result isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_intersection, next_intersection);
 
-
-	//Whoops, this looks wrong. I don't think solutions[i].position is in tex3D space
-	float nearval=shaderTexture.Sample(SampleType, solutions[nearsolution].position);
-	float farval=shaderTexture.Sample(SampleType, solutions[farsolution].position);
+	/*
+	bool valid[3];
+	float3 position;
+	float3 normal[3];
+	float4 testcol;
+	*/
 	
-	//if(nearval>=isosurface_value){testretcol+=float4(0,1,0,0.5);}
-	//if(farval>=isosurface_value){testretcol+=float4(0,0,1,0.5);}
-	//return testretcol;
-	//this works great!
-	
-	isosurfaceint = Isosurface_Intersection(cube, isosurface_value, S_tex, K_tex, solutions[nearsolution].position,  solutions[farsolution].position);
-		
-	//colorfunctioninput.color=float4(0,0,0,1);
-	
-	float distance;
-	distance=999999999;
-	returnval.depth=0;
-	uint bestsoln=-1;
-	for(i = 0;i <= 2; i++ )
+	/*
+	if (isosurface_value < 0.0f)
 	{
-		if(isosurfaceint.valid[i] && isosurfaceint.position[i]<distance){
-			distance=isosurfaceint.position[i];
-			bestsoln=i;
-		}
-		
+		retval.color = float4(0, 1, 0, 1);
+		return retval;
+	}
+	else if (isosurface_value > 1.0f)
+	{
+		retval.color = float4(1, 0, 0, 1);
+		return retval;
+	}
+	else if (isosurface_value == 0.5f)
+	{
+		retval.color = float4(0, 0, 1, 1);
+		return retval;
+	}
+	else if (isosurface_value == 0.0f)
+	{
+		retval.color = float4(0, 0, 0, 1);
+		return retval;
+	}
+	else if (isosurface_value >= 0.0f && isosurface_value<=1.0)
+	{
+		retval.color = float4(1, 1, 1, 1);
+		return retval;
+	}
+	*/
+
+	if (!isosurfaceint.valid)
+	{
+		clip(-1);
+	}
+	
+	//float intensity = isosurfaceint.position[nearest_solution];
+	//retval.color = float4(intensity, intensity, intensity, 1.0);
+	//retval.depth = isosurfaceint.position[nearest_solution];
+	//return retval;
+
+	GetColorInputType colorfunctioninput;
+	colorfunctioninput.world_normal = isosurfaceint.world_normal;
+	colorfunctioninput.world_position = float4(isosurfaceint.world_position,1.0);
+	colorfunctioninput.ray_direction = mul(input.ray_direction,textureToModel);
+	colorfunctioninput.ray_direction = mul(input.ray_direction, modelToWorld_normal);
+
+	//Invert the normal if it's not pointing toward the camera, ie the dot product is positive
+	if (dot(colorfunctioninput.world_normal, colorfunctioninput.ray_direction) > 0)
+	{
+		colorfunctioninput.world_normal *= -1.0f;
 	}
 
-	//None of this final portion looks correct for the full raycaster. probably needs a lot of touching up.
-	if(bestsoln==-1){returnval.color=float4(0,0,0,0);returnval.depth=1;return returnval;}
-	else{
+	//retval.color = normalize(mul(mul(colorfunctioninput.world_normal,worldToModel_normal),modelToTexture));
+	//retval.color[3] = 1.0;
+	retval.color = getcolor(colorfunctioninput);
 
-		//
+	//retval.depth = maxfloat; // (colorfunctioninput.world_position[2] - cameraPositions[input.idx][2]); //this is incorrect...
 
-	//colorfunctioninput.color=input.color;
-	colorfunctioninput.world_normal=isosurfaceint.normal[bestsoln];
-	colorfunctioninput.world_position=(float4)(solutions[nearsolution].position,1.0);
-	colorfunctioninput.ray_direction = input.ray_direction;
-
-	returnval.color=getcolor(colorfunctioninput);
-	returnval.depth=(1-distance)*solutions[nearsolution].position[0]+distance*solutions[farsolution].position[0]; //this gives the length along K_tex. This is in texture space, but K_tex should be scaled to be equal to camera-space unit vector in the z direction
-	
-	//return isosurfaceint.testcol;
-	//return float4(colorfunctioninput.normal,1);
-	//return float4(K,1);
-	
-    return returnval;
-    }
+	return retval;
 }
