@@ -110,6 +110,7 @@ ID3D11SamplerState* Medical_Volume::CreateSamplerState(ID3D11Device* dev)
 void Medical_Volume::Define_Modelspace_to_Texturespace_Transform()
 {
 	Modelspace_to_Texturespace_Transform = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform);
+	Modelspace_to_Texturespace_Transform_Normal = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform_Normal);
 }
 
 void Medical_Volume::Define_Texturespace_to_Modelspace_Transform(float scale_coordinate_system, bool invert_coordinate_system)
@@ -133,6 +134,8 @@ void Medical_Volume::Define_Texturespace_to_Modelspace_Transform(float scale_coo
 	Texturespace_to_Modelspace_Transform = CreateTransform(
 		texturespace_origin(), realspace_orig, texturespace_dimensions(), realspace_dim,
 		from_to_to_normals);
+
+	Texturespace_to_Modelspace_Transform_Normal = XMMatrixTranspose(XMMatrixInverse(nullptr,Texturespace_to_Modelspace_Transform));
 }
 
 void Medical_Volume::Define_Voxelspace_to_Texturespace_Transform()

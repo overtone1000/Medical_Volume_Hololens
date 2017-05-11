@@ -18,7 +18,9 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 cbuffer TransformsBuffer : register(b2)
 {
 	float4x4 textureToModel;
+	float4x4 textureToModel_normal;
 	float4x4 modelToTexture;
+	float4x4 modelToTexture_normal;
 	uint4 modeldimensions;
 };
 

@@ -353,7 +353,14 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		//Double tap is a good place for debug stuff
 				
 		handler->SetSliceDisplay(false);
-		handler->StartRayCastingTest();
+		//handler->StartRayCastingTest1();
+		
+		handler->StartRayCastingTest2();
+		
+
+		handler->SetRaycastDisplay(true);
+
+		imode = Threshold;
 		
 		//handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
 		//handler->StartMarchingCubesTest();

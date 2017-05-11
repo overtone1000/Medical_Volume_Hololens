@@ -89,10 +89,12 @@ protected:
 	
 	void Define_Modelspace_to_Texturespace_Transform();
 	XMMATRIX Modelspace_to_Texturespace_Transform=XMMatrixIdentity();
+	XMMATRIX Modelspace_to_Texturespace_Transform_Normal = XMMatrixIdentity();
 
 	bool coordinate_system_inverted_from_DICOM;
 	void Define_Texturespace_to_Modelspace_Transform(float scale_coordinate_system, bool invert_coordinate_system);
 	XMMATRIX Texturespace_to_Modelspace_Transform = XMMatrixIdentity();
+	XMMATRIX Texturespace_to_Modelspace_Transform_Normal = XMMatrixIdentity();
 
 	void Define_Voxelspace_to_Texturespace_Transform();
 	XMMATRIX Voxelspace_to_Texturespace_Transform = XMMatrixIdentity();

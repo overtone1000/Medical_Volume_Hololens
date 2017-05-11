@@ -106,6 +106,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MeshObjects.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Streamer.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
@@ -147,6 +148,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MeshObjects.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Streamer.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />

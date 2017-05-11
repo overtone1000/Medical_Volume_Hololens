@@ -196,7 +196,9 @@ void Medical_Volume_Hololens::CreateStaticBuffers(ID3D11Device * device)
 	constantBufferDesc_transformbuffer.MiscFlags = 0;
 	TransformData td;
 	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
+	td.textureToModelspace_normal = XMMatrixTranspose(Texturespace_to_Modelspace_Transform_Normal);
 	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
+	td.modelToTexturespace_normal = XMMatrixTranspose(Modelspace_to_Texturespace_Transform_Normal);
 	td.model_dimensions[0] = this->GetTexture()->volumedata.width;
 	td.model_dimensions[1] = this->GetTexture()->volumedata.height;
 	td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
@@ -287,6 +289,7 @@ void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
 void Medical_Volume_Hololens::OverlayThresholdDelta(float delta)
 {
 	old.threshold += delta;
+	SetWindows(0, 0);
 	TRM_utils::debug("Current threshold is " + TRM_utils::tostring(old.threshold));
 }
 
@@ -315,7 +318,7 @@ void Medical_Volume_Hololens::StartMarchingCubesTest()
 	marchingcubestest = true;
 }
 
-void Medical_Volume_Hololens::StartRayCastingTest()
+void Medical_Volume_Hololens::StartRayCastingTest1()
 {
 
 	TRM_utils::debug("Starting raycasting test.");
@@ -323,7 +326,7 @@ void Medical_Volume_Hololens::StartRayCastingTest()
 	pausecase.stop();
 	pausecase.reset();
 
-	raycastingtest_initialized = false;
+	raycastingtest_initialized1 = false;
 	for (int n = 0; n < 8; n++)
 	{
 		meshrenderingtest_corners[n] = 0;
@@ -342,7 +345,53 @@ void Medical_Volume_Hololens::StartRayCastingTest()
 	
 
 	pausecase.start();
-	raycastingtest = true;
+	raycastingtest1 = true;
+}
+
+void Medical_Volume_Hololens::StartRayCastingTest2()
+{
+	TRM_utils::debug("Starting raycasting test2.");
+	checkedcases.clear();
+	pausecase.stop();
+	pausecase.reset();
+
+	raycastingtest_initialized2 = false;
+
+	float meshrenderingtest2_corners[28];
+	for (int n = 0; n < 27; n++)
+	{
+		meshrenderingtest2_corners[n] = 0;
+	}
+
+	//Center ball
+	meshrenderingtest2_corners[13] = 3.0;
+
+	//Side curve
+	//This makes it look like the problem is that the normals don't necessarily point away from the higher value
+	//meshrenderingtest2_corners[9] = 3.0;
+
+	//Two solid walls
+	/*
+	for (int n = 9; n <= 17; n++)
+	{
+		meshrenderingtest2_corners[n] = 3.0;
+	}
+	*/
+		
+	t3D->volumedata.data = meshrenderingtest2_corners;
+	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
+	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
+	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
+	t3D->volumedata.width = 3;
+	t3D->volumedata.height = 3;
+	t3D->volumedata.depth = 3;
+	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
+	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
+	t3D->volumedata.DefinePitches();
+
+	t3D->CreateTexture();
+
+	raycastingtest2 = true;
 }
 
 void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
@@ -353,7 +402,6 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 		if (!marchingcubestest_initialized)
 		{
 			t3D->CreateTexture();
-
 			//Coordinate system needs to be inverted for DirectX
 			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
 			democursorsize = 20 * ratio;
@@ -460,12 +508,12 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 	}
 }
 
-void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
+void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 {
 	if (!m_loadingComplete) { return; }
-	if (raycastingtest)
+	if (raycastingtest1)
 	{
-		if (!raycastingtest_initialized)
+		if (!raycastingtest_initialized1)
 		{
 			t3D->CreateTexture();
 
@@ -491,7 +539,7 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 
 			UpdateRayCastingBuffers(device);
 
-			raycastingtest_initialized = true;
+			raycastingtest_initialized1 = true;
 		}
 
 		if (pausecase.elapsed() > 10)
@@ -557,6 +605,44 @@ void Medical_Volume_Hololens::RayCastingTest(ID3D11Device * device)
 	}
 }
 
+void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
+{
+
+	if (!m_loadingComplete) { return; }
+	if (raycastingtest2)
+	{
+		if (!raycastingtest_initialized2)
+		{
+			//t3D->CreateTexture();
+
+			//Coordinate system needs to be inverted for DirectX
+			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
+			democursorsize = 20 * ratio;
+			TRM_utils::debug("Configuring transforms.");
+			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
+
+			CreateStaticBuffers(device); //This has to be done after transforms are configured
+			
+			TRM_utils::debug("Building orientation pairs.");
+			BuildOrientationPairs();
+
+			TRM_utils::debug("Updating buffers.");
+			//UpdateSliceBuffers(device, Slice_Orientation::XY);
+			UpdateCubeBuffers(device);
+			UpdateAxesBuffers(device, 100 * ratio);
+
+			//UpdateSliceRimBuffers(device);
+
+			UpdateRayCastingBuffers(device);
+
+			t3D->update_window(0, 0, 0.5);
+
+			raycastingtest_initialized2 = true;
+			render_raycast = true;
+		}		
+	}
+}
+
 void Medical_Volume_Hololens::RunMC()
 {
 	updateMC = true;
@@ -572,6 +658,11 @@ void Medical_Volume_Hololens::RunMC(float isosurface_value)
 void Medical_Volume_Hololens::StopMC()
 {
 	render_mc = false;
+}
+
+void Medical_Volume_Hololens::SetRaycastDisplay(bool display_raycasting)
+{
+	render_raycast = display_raycasting;
 }
 
 void Medical_Volume_Hololens::SetSliceDisplay(bool showslice)
@@ -903,7 +994,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	}
 
 	MarchingCubesTest(device);
-	RayCastingTest(device);
+	RayCastingTest1(device);
+	RayCastingTest2(device);
 }
 
 void Medical_Volume_Hololens::ReleaseResources()

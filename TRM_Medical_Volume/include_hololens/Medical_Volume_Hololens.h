@@ -84,11 +84,13 @@ public:
 	void SetOverlay(bool show_overlay);
 	void OverlayThresholdDelta(float delta);
 	void StartMarchingCubesTest();
-	void StartRayCastingTest();
+	void StartRayCastingTest1();
+	void StartRayCastingTest2();
 	
 protected:
 	void MarchingCubesTest(ID3D11Device* device);
-	void RayCastingTest(ID3D11Device* device);
+	void RayCastingTest1(ID3D11Device* device);
+	void RayCastingTest2(ID3D11Device* device);
 
 	MarchingCubes marchcubes;
 	bool render_mc = false;
@@ -101,8 +103,10 @@ protected:
 	std::vector<MarchingCubeCases::FullCase> checkedcases;
 	bool marchingcubestest = false;
 	bool marchingcubestest_initialized = false;
-	bool raycastingtest = false;
-	bool raycastingtest_initialized = false;
+	bool raycastingtest1 = false;
+	bool raycastingtest_initialized1 = false;
+	bool raycastingtest2 = false;
+	bool raycastingtest_initialized2 = false;
 	float meshrenderingtest_corners[8];
 
 	bool context_initialized = false;
@@ -110,6 +114,8 @@ public:
 	void RunMC();
 	void RunMC(float isosurface_value);
 	void StopMC();
+
+	void SetRaycastDisplay(bool display_raycasting);
 private:
 	bool updateMC = false;
 
@@ -162,7 +168,9 @@ private:
 	struct TransformData
 	{
 		XMMATRIX textureToModelspace;
+		XMMATRIX textureToModelspace_normal;
 		XMMATRIX modelToTexturespace;
+		XMMATRIX modelToTexturespace_normal;
 		unsigned int model_dimensions[4];
 	};
 	ID3D11Buffer* m_modeltransformbuffer;

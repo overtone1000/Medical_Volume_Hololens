@@ -12,7 +12,8 @@ static const float3 halfs_vector = float3(0.5f, 0.5f, 0.5f);
 //Iteration parameters
 static const float error_threshold = 0.01f;
 static const float delta_threshold = 0.01f;
-static const uint iteration_max = 10;
+static const uint iterationlimit_isosurface = 10;
+static const uint iterationlimit_volume = 10000;
 
 cbuffer ModelConstantBuffer : register(b0)
 {
@@ -46,10 +47,13 @@ cbuffer ColorBuffer : register(b3)
 cbuffer TransformsBuffer : register(b4)
 {
 	float4x4 textureToModel;
+	float4x4 textureToModel_normal;
 	float4x4 modelToTexture;
+	float4x4 modelToTexture_normal;
 	uint4 modeldimensions;
 };
 
+/*
 //The buffer and functions that use it probably need to be replaced
 cbuffer MatrixBuffer : register(b5)
 {
@@ -68,6 +72,7 @@ float3 texturespace_to_realspace(float3 texturecoordinates, float normal){
 	float4 result=mul(float4(texturecoordinates,normal), texturespace_to_realspace_transformmatrix);
 	return float3(result.x,result.y,result.z);
 }
+*/
 
 float3 texturespace_to_voxelspace(float3 tex)
 {
@@ -95,6 +100,7 @@ struct opt_point
 struct intersection_result
 {
 	bool valid;
+	float3 texture_position;
 	float3 world_position;
 	float3 world_normal;
 };
@@ -127,10 +133,10 @@ struct GetColorInputType
 };
 
 // This provides the final color for a given point (the standard PixelShader code).
-float4 getcolor(GetColorInputType input)
+float4 getcolor(GetColorInputType input, float4 basecolor)
 {
 	float3 lightDiffuseColorValue = float3(1.f, 1.f, 1.f);
-	float3 objectBaseColorValue = float4(1, 1, 1, 1);// meshcolor;
+	float3 objectBaseColorValue = basecolor; //float4(1, 1, 1, 1);//
 
 	// N is the surface normal, which points directly away from the surface.
 	float3 N = normalize(input.world_normal);
@@ -173,7 +179,7 @@ float4 getcolor(GetColorInputType input)
 	//const float3 oneMinusColorFadeFactor = float3(1.f, 1.f, 1.f) - (float3)colorFadeFactor;
 	//const float3 fadedColor = (surfaceLitColor * oneMinusColorFadeFactor) + (float3(0.75f, 0.1f, 0.1f) * (float3)colorFadeFactor);
 
-	return float4(surfaceLitColor, meshcolor[3]);
+	return float4(surfaceLitColor, basecolor[3]);
 }
 
 float3x3 inverse(float3x3 input, float det)
@@ -200,9 +206,11 @@ float3x3 inverse(float3x3 input, float det)
 	return result;
 }
 
-//This is still necessary for finding voxel intersections.
 ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
 {	
+	//ray_plane_solution is not in a cartesian space; rayplane_solution.position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
+	//in other words, the position is S_tex + position[0]*K_tex
+
 		float3 Kqu;
 		float3 Kqw;
 		float3 Sq;
@@ -260,19 +268,19 @@ uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_interse
 	//This returns the voxel space coordinates of the top left corner of a cube in the 3D texture
 	float3 vox_intersection = texturespace_to_voxelspace(tex3D_intersection);
 	uint3 retval;
-	for (uint n = 0; n < 3; n++)
+	for (uint n = 0; n < uint(3); n++)
 	{
 		if (n == intersection_orientation)
 		{
-			retval[n] = (uint)(round(vox_intersection[n]));
+			retval[n] = uint(round(vox_intersection[n]));
 			if (!(rasterizing_positive[n]))
 			{
-				retval[n] -= 1;
+				retval[n] -= uint(1);
 			}
 		}
 		else
 		{
-			retval[n] = (uint)(floor(vox_intersection[n]));
+			retval[n] = uint(floor(vox_intersection[n]));
 		}
 	}
 	return retval;
@@ -306,10 +314,11 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float last_error=maxfloat;
 	float this_error;
 
-	for (int iter = 0; iter < iteration_max; iter++)
+	for (int iter = 0; iter < iterationlimit_isosurface; iter++)
 	{
 		along = (isosurface_value - near.texture_value) / (far.texture_value - near.texture_value);
 		next_position = lerp(near.texture_position, far.texture_position, along);
+		//next_position = ((1.0f - along)*near.texture_position) + (along*far.texture_position); //I think lerp works okay...
 		mid = GetOptPoint(next_position);
 
 		//Close the bounded area
@@ -358,8 +367,12 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	}
 	*/
 
-	float3 texturenormal;
+	float3 cubespace_position = texturespace_to_voxelspace(mid.texture_position)-float3(cube);
+	//This must not be right....
+	//But feeding in the texture coordinates below doesn't seem right either. It was probably a missed mistake from previously using a 2x2x2 texture3D
 
+	float3 cubenormal;
+	
 	//Initial testing shows the explicit solution for the normal is about as fast as the three samples required for numerical calculation of the normal. Just leave it explicit
 	//float test1 = shaderTexture.Sample(SampleType, float3(0.5,0.6,0.7));
 	//float test2 = shaderTexture.Sample(SampleType, float3(0.5, 0.7, 0.7));
@@ -379,126 +392,111 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float pre1= (-A + Bp + Cp - Dp + Ep - Fp - Gp + Hp);
 	float pre2= (-A + Bp + Ep - Fp);
 	float pre3= (-A + Cp + Ep - Gp);
-	texturenormal.x = mid.texture_position.y*(pre0 + mid.texture_position.z*pre1) - (A - Bp) - mid.texture_position.z*pre2;
-	texturenormal.y = mid.texture_position.x*(pre0 + mid.texture_position.z*pre1) - (A - Cp) - mid.texture_position.z*pre3;
-	texturenormal.z = (-A + Ep) + mid.texture_position.x*(-pre2) + mid.texture_position.y*(-pre3) + mid.texture_position.x*mid.texture_position.y*pre1;
-	
+	cubenormal.x = cubespace_position.y*(pre0 + cubespace_position.z*pre1) - (A - Bp) - cubespace_position.z*pre2;
+	cubenormal.y = cubespace_position.x*(pre0 + cubespace_position.z*pre1) - (A - Cp) - cubespace_position.z*pre3;
+	cubenormal.z = (-A + Ep) + cubespace_position.x*(-pre2) + cubespace_position.y*(-pre3) + cubespace_position.x*cubespace_position.y*pre1;
+
+	//texturenormal = voxelspace_to_texturespace(texturenormal); //This probably isn't right because of the translation
+	float3 texturenormal = cubenormal/float3(modeldimensions.xyz);
 
 	//Calculate the world normal
-	retval.world_normal = normalize(texturenormal);
-	retval.world_normal = mul(retval.world_normal, textureToModel);
-	retval.world_normal = mul(retval.world_normal, modelToWorld_normal);
-	retval.world_normal = normalize(retval.world_normal);
+	float4 fix = float4(texturenormal, 1.0);//This fixes the previous problem
+	fix = mul(fix, textureToModel_normal);
+	fix = mul(fix, modelToWorld_normal);
+	retval.world_normal *= float3(-1.0f,-1.0f,-1.0f);
+	retval.world_normal = normalize(fix);
+
+	//Store the texture position, mostly for debugging
+	retval.texture_position = mid.texture_position;
 
 	//Calculate the world position
 	retval.world_position = (float4)(mid.texture_position, 1.0);
 	retval.world_position = mul(retval.world_position, textureToModel);
 	retval.world_position = mul(retval.world_position, modelToWorld);
 
+	//For testing
+	//This looks good.
+	//retval.world_normal = mid.texture_position;
+	//This looks great!
+	//retval.world_normal = cubespace_position;
+
+	//retval.world_normal = cubenormal; //This looks okay
+	//retval.world_normal = texturenormal; //This looks really good
+
 	return retval;
+}
+
+bool validcube(uint3 cube)
+{
+	for (int n = 0; n < 3; n++)
+	{
+		if (cube[n] < 0)
+		{
+			return false;
+		}
+		if (cube[n] > (modeldimensions[n] - uint(2))) //there are modeldimensions[n]-2 cubes along the n-th dimension
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
 	retval.depth = input.screen_position[2];
-	
-	//This is definitely correct
-	//retval.color = float4(input.tex3D_position,1.0); //looking good
-	//return retval;
-
-	//Fixed in the vertex shader, working now.
-	//retval.color = float4(input.ray_direction, 1.0);
-	//return retval;
-
-	//This works
-	/*
-	if (input.slice_orientation == (uint)0) { retval.color = float4(1.0, 0.0, 0.0, 1.0); }
-	else if (input.slice_orientation == (uint)1) { retval.color = float4(0.0, 1.0, 0.0, 1.0); }
-	else if (input.slice_orientation == (uint)2) { retval.color = float4(0.0, 0.0, 1.0,1.0); }
-	else { retval.color = float4(1.0, 1.0, 1.0, 1.0); }
-	return retval;
-	*/
-
-	//This works
-	/*
-	switch (input.slice_orientation)
-	{
-		case (uint)0:retval.color = float4(1.0,0.0,0.0,1.0); break;
-		case (uint)1:retval.color = float4(0.0, 1.0, 0.0, 1.0); break;
-		case (uint)2:retval.color = float4(0.0, 0.0, 1.0, 1.0); break;
-		default:retval.color = float4(1.0, 1.0, 1.0, 1.0); break;
-	}
-	return retval;
-	*/
 
 	//Build a float array of coefficients to make rasterization more efficient
-	uint3 rasterization_directions=uint3(0,0,0);
+	uint3 rasterization_directions_int;
+	uint3 rasterization_directions_cube;
 	bool rasterizing_positive[3];
 	for (int i = 0; i < 3; i++)
 	{
-		float3 thispositive=float3(0,0,0);
+		float3 thispositive = float3(0, 0, 0);
 		thispositive[i] = 1.0f;
 		//If the dot product is negative (i.e. rasterizing in negative direction), make bool flase.
 		//dot(thispositive, input.ray_direction)
 		if (input.ray_direction[i] < 0.0f)
 		{
-			rasterization_directions[i] = (uint)0; //Rasterizing negative. Don't add a voxel index.
+			rasterization_directions_int[i] = (uint)0; //Rasterizing negative. Don't add a voxel index.
+			rasterization_directions_cube[i] = (uint) (-1);
 			rasterizing_positive[i] = false;
 		}
 		else
 		{
-			rasterization_directions[i] = (uint)1; //Rasterizing positive. Add a voxel index.
+			rasterization_directions_int[i] = (uint)1; //Rasterizing positive. Add a voxel index.
+			rasterization_directions_cube[i] = (uint)1;
 			rasterizing_positive[i] = true;
 		}
 	}
 
-	//This is correct
-	//retval.color = float4((float3)rasterization_directions, 1.0);
-	//return retval;
+	uint3 current_cube = cube_from_intersection(input.slice_orientation, input.tex3D_position, rasterizing_positive); //Initialize current_cube from the PixelShader input
 
-	//This is also correct
-	/*
-	for (int n = 0; n < 3; n++)
-	{
-		if (rasterizing_positive[n]) { retval.color[n] = 1.0; }
-	}
-	retval.color[3] = 1.0;
-	return retval;
-	*/
+	opt_point current_optpoint = GetOptPoint(input.tex3D_position); //Initialize current_optpoint as well
 
-	//For the 2x2x2 test texture3d, this works
-	//retval.color = float4(texturespace_to_voxelspace(input.tex3D_position), 1.0);
-	//return retval;
-
-	uint3 current_cube = cube_from_intersection(input.slice_orientation,input.tex3D_position, rasterizing_positive);
-
-	opt_point current_intersection=GetOptPoint(input.tex3D_position); //This is the initial value for current_intersection
-
-	//Looking good! should just be all black for the 2x2x2 test texture3d
-	//retval.color = float4((float3)current_cube,1.0);
+	//Looks right for 3x3x3 texture3D, so cube_from_intersection is working
+	//float3 color = float3(current_cube) / (float3(2, 2, 2));
+	//retval.color = float4(color,1.0);
 	//return retval;
 
 	ray_plane_solution next_intersections[3];
-	float max_dim = sqrt(3); //this is the size of the texture from corner to corner in texturespace
-	
-	float min_len = maxfloat; //max float
-	uint intersected_dimension = 3;
+	float min_len;
+	uint intersected_dimension;
+	uint last_intersected_dimension;
+	opt_point next_optpoint;
+	intersection_result isosurfaceint;
+	isosurfaceint.valid = false;
+
+	min_len = maxfloat; //max float
+	intersected_dimension = 3;
 	for (int i = 0; i < 3; i++)
 	{
-		//K-tex is the ray direction in texturespace
-		//s_tex is the starting position in texturespace
+		next_intersections[i] = ray_plane_intersection(i, current_cube[i] + rasterization_directions_int[i], input.ray_direction, input.tex3D_position);
 
-		//It looks like ray_plane_intersection result may not really be a texture3D position
-		//(see below what is done with ray_plane_intersection results)
-
-		next_intersections[i] = ray_plane_intersection(i, current_cube[i] + rasterization_directions[i], input.ray_direction, input.tex3D_position);
-						
 		if (next_intersections[i].exists)
 		{
-			//float3 delta = next_intersections_tex3D - input.tex3D_position;
-			//float d = dot(delta,input.ray_direction);
-			if (next_intersections[i].position[0]>0 && next_intersections[i].position[0]<min_len)
+			if (next_intersections[i].position[0] > 0 && next_intersections[i].position[0] < min_len)
 			{
 				min_len = next_intersections[i].position[0];
 				intersected_dimension = i;
@@ -506,105 +504,126 @@ ps_out main(PixelInputType input)
 		}
 	}
 
-	//This is correct!
-	opt_point next_intersection = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
-	//retval.color = float4(next_intersection.texture_position, 1.0);
-	//retval.color = float4(current_intersection.texture_position, 1.0);
+	uint iterations = 0;
+	uint change;
+
+	[loop]while (validcube(current_cube) && iterations < iterationlimit_volume)
+	{
+		next_optpoint = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
+
+		//retval.color = float4(current_optpoint.texture_position, 1.0);
+		//return retval;
+
+		//This seems to work. Intermediate intersection looks good.
+		//retval.color = float4(next_optpoint.texture_position, 1.0);
+		//return retval;
+
+		//This definitely works. Last intersection looks good.
+		//retval.color = float4(next_optpoint.texture_position, 1.0);
+
+		//This works. First cube is right.
+		//retval.color = float4(current_cube, 1.0);
+		//return retval;
+
+		//This works. Last cube is right.
+		//retval.color = float4(current_cube, 1.0);
+
+		//Full frame on the emulator, this is about 2 fps
+		//Removing "optimization" bumps this to 3-4 fps
+		//isosurfaceint = Isosurface_Intersection_Analytical(current_cube, current_optpoint.texture_position, next_optpoint.texture_position);
+
+		isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
+
+		if (isosurfaceint.valid) {
+			//This looks great. WTF?!
+			//retval.color = float4(current_cube, 1.0);
+			break;
+		}
+
+		//If there still is no break point, define next iteration values
+
+		//This looks right for 3x3x3 texture3D
+		//float3 color = float3(current_cube) / (float3(2, 2, 2));
+		//retval.color = float4(color, 1.0);
+
+		//Next iteration values
+		//current_cube = cube_from_intersection(intersected_dimension, next_optpoint.texture_position, rasterizing_positive);//Suspect this isn't working very well.
+
+		//Move to the next cube
+		//Have to do it this dumb was becase the iteration loop is forced to unroll by the compiler otherwise
+		for (int i = 0; i < 3; i++)
+		{
+			if (i == intersected_dimension)
+			{
+				current_cube[i] += rasterization_directions_cube[i];
+				break;
+			}
+		}
+
+		//Solve for the next intersection along the dimension that was just handled
+		next_intersections[intersected_dimension] = ray_plane_intersection(intersected_dimension, current_cube[intersected_dimension] + rasterization_directions_int[intersected_dimension], input.ray_direction, input.tex3D_position);
+
+		//Select the next intersected_dimension
+		//Could probably sort a little more efficiently
+		min_len = maxfloat; //max float
+		[loop]for (int i = 0; i < 3; i++)
+		{
+			if (next_intersections[i].exists)
+			{
+				if (next_intersections[i].position[0] > 0 && next_intersections[i].position[0] < min_len)
+				{
+					min_len = next_intersections[i].position[0];
+					intersected_dimension = i;
+				}
+			}
+		}
+
+		current_optpoint = next_optpoint; //Shift the next_optpoint into the current_optpoint spot	
+
+		iterations++;
+	}
+
+	//For testing
 	//return retval;
 
-	//Looks like texture is appropriately populated.
-	//retval.color = float4(current_intersection.texture_value, current_intersection.texture_value, current_intersection.texture_value, 1.0f);
-	//return retval;
-
-	//This works!
-	/*
-	float l = length(tex_pos-input.tex3D_position); //for testing only
-	float depth_traversed_fraction = l / max_dim;
-	retval.color = float4(0, 0, 0, 1.0);
-	switch (intersected_dimension)
+	if (isosurfaceint.valid)
 	{
-	case (uint)0:
-		retval.color[0] = depth_traversed_fraction;
-		break;
-	case (uint)1:
-		retval.color[1] = depth_traversed_fraction;
-		break;
-	case (uint)2:
-		retval.color[2] = depth_traversed_fraction;
-		break;
+		GetColorInputType colorfunctioninput;
+		colorfunctioninput.world_normal = isosurfaceint.world_normal;
+		colorfunctioninput.world_position = float4(isosurfaceint.world_position, 1.0);
+		float4 fix = float4(input.ray_direction, 1.0);
+		fix = mul(fix, textureToModel_normal);
+		colorfunctioninput.ray_direction = mul(fix, modelToWorld_normal);
+
+		//This looks good
+		//retval.color = float4(colorfunctioninput.world_normal, 1.0);
+		
+		//This looks okay. A little dimmer than expected.
+		retval.color = float4(colorfunctioninput.ray_direction,1.0);
+
+		//This looks right.
+		//retval.color = float4(isosurfaceint.texture_position,1.0);
+		//retval.color = float4(isosurfaceint.world_normal, 1.0);
+
+		//
+		//
+		//
+		//Is there a problem with doing normal transforms this way? Perhaps they need their own transformation matrices for texturetomodel and modeltotexture
+		//This may be the problem. See:		
+		//https://www.scratchapixel.com/lessons/mathematics-physics-for-computer-graphics/geometry/transforming-normals
+		//
+		//
+
+		//For testing
+		//retval.color = getcolor(colorfunctioninput, retval.color);
+
+		//retval.color = getcolor(colorfunctioninput,meshcolor);
+
+		//retval.depth = (mul(colorfunctioninput.world_position, viewProjection[input.idx]))[2]; //This still doesn't work well
 	}
-	*/
-	//Try this for now. This will handle most situations fairly well
-	
-	//Full frame on the emulator, this is about 2 fps
-	//Removing "optimization" bumps this to 3-4 fps
-	//intersection_result isosurfaceint = Isosurface_Intersection_Analytical(current_cube, current_intersection.texture_position, next_intersection.texture_position);
-
-	//Full frame on the emulator, this is about 4-5 fps; much faster
-	intersection_result isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_intersection, next_intersection);
-
-	/*
-	bool valid[3];
-	float3 position;
-	float3 normal[3];
-	float4 testcol;
-	*/
-	
-	/*
-	if (isosurface_value < 0.0f)
+	else
 	{
-		retval.color = float4(0, 1, 0, 1);
-		return retval;
+		clip(-1); //If the shader reaches this point, no intersections were found. Clip it.
 	}
-	else if (isosurface_value > 1.0f)
-	{
-		retval.color = float4(1, 0, 0, 1);
-		return retval;
-	}
-	else if (isosurface_value == 0.5f)
-	{
-		retval.color = float4(0, 0, 1, 1);
-		return retval;
-	}
-	else if (isosurface_value == 0.0f)
-	{
-		retval.color = float4(0, 0, 0, 1);
-		return retval;
-	}
-	else if (isosurface_value >= 0.0f && isosurface_value<=1.0)
-	{
-		retval.color = float4(1, 1, 1, 1);
-		return retval;
-	}
-	*/
-
-	if (!isosurfaceint.valid)
-	{
-		clip(-1);
-	}
-	
-	//float intensity = isosurfaceint.position[nearest_solution];
-	//retval.color = float4(intensity, intensity, intensity, 1.0);
-	//retval.depth = isosurfaceint.position[nearest_solution];
-	//return retval;
-
-	GetColorInputType colorfunctioninput;
-	colorfunctioninput.world_normal = isosurfaceint.world_normal;
-	colorfunctioninput.world_position = float4(isosurfaceint.world_position,1.0);
-	colorfunctioninput.ray_direction = mul(input.ray_direction,textureToModel);
-	colorfunctioninput.ray_direction = mul(input.ray_direction, modelToWorld_normal);
-
-	//Invert the normal if it's not pointing toward the camera, ie the dot product is positive
-	if (dot(colorfunctioninput.world_normal, colorfunctioninput.ray_direction) > 0)
-	{
-		colorfunctioninput.world_normal *= -1.0f;
-	}
-
-	//retval.color = normalize(mul(mul(colorfunctioninput.world_normal,worldToModel_normal),modelToTexture));
-	//retval.color[3] = 1.0;
-	retval.color = getcolor(colorfunctioninput);
-
-	//retval.depth = maxfloat; // (colorfunctioninput.world_position[2] - cameraPositions[input.idx][2]); //this is incorrect...
-
 	return retval;
 }
