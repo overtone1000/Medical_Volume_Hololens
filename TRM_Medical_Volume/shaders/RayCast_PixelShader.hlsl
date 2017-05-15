@@ -114,6 +114,7 @@ struct PixelInputType
 	float3 tex3D_position : TEXCOORD1;
 	float4 world_position : TEXCOORD2;
 	float4 screen_position : SV_POSITION;
+	float4 clip_position : TEXCOORD4;
 	float3 ray_direction : NORMAL0;
 	uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
@@ -217,9 +218,14 @@ ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_ind
 
 		//0s are the first indices so are the near borders of the intersectable planes
 		//These are the last indices so are the far borders of the intersectable planes
+
 		uint max_x = modeldimensions[0] - (uint)1;
 		uint max_y = modeldimensions[1] - (uint)1;
 		uint max_z = modeldimensions[2] - (uint)1;
+
+		max_x = 1;
+		max_y = 1;
+		max_z = 1;
 		
 		ray_plane_solution result;
 				
@@ -295,12 +301,12 @@ opt_point GetOptPoint(float3 texture_position)
 	return retval;
 }
 
-intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near, opt_point far)
+intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near_init, opt_point far_init)
 {
 	intersection_result retval;
 
 	//If the next interpolation doesn't fall between the near and far points, return
-	if (near.above_isosurface_value == far.above_isosurface_value)
+	if (near_init.above_isosurface_value == far_init.above_isosurface_value)
 	{
 		retval.valid = false;
 		return retval;
@@ -308,15 +314,18 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 
 	retval.valid = true;
 
+	opt_point near = near_init;
+	opt_point far = far_init;
 	opt_point mid;
 	float along;
 	float3 next_position;
 	float last_error=maxfloat;
 	float this_error;
-
+	
 	for (int iter = 0; iter < iterationlimit_isosurface; iter++)
 	{
 		along = (isosurface_value - near.texture_value) / (far.texture_value - near.texture_value);
+
 		next_position = lerp(near.texture_position, far.texture_position, along);
 		//next_position = ((1.0f - along)*near.texture_position) + (along*far.texture_position); //I think lerp works okay...
 		mid = GetOptPoint(next_position);
@@ -403,16 +412,29 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float4 fix = float4(texturenormal, 1.0);//This fixes the previous problem
 	fix = mul(fix, textureToModel_normal);
 	fix = mul(fix, modelToWorld_normal);
-	retval.world_normal *= float3(-1.0f,-1.0f,-1.0f);
+	//retval.world_normal *= float3(-1.0f,-1.0f,-1.0f);
 	retval.world_normal = normalize(fix);
 
+	
+	//DEBUGGING
+
+	//All of these have the problem
+	//mid.texture_position = lerp(near_init.texture_position, far_init.texture_position, 0.5);
+	//mid.texture_position = far_init.texture_position;
+
+	//This WORKS just like using input.world_position, because this is what the value is, which validates the transforms.
+	//mid.texture_position = near_init.texture_position;
+	//There MUST be some problem with the far_init that's fed in. 
+	//However, the resulting texture_position is confirmed correct visually!
+	
 	//Store the texture position, mostly for debugging
 	retval.texture_position = mid.texture_position;
 
 	//Calculate the world position
-	retval.world_position = (float4)(mid.texture_position, 1.0);
-	retval.world_position = mul(retval.world_position, textureToModel);
-	retval.world_position = mul(retval.world_position, modelToWorld);
+	fix = float4(mid.texture_position, 1.0);
+	fix = mul(fix, textureToModel);
+	fix = mul(fix, modelToWorld);
+	retval.world_position = float3(fix.xyz);
 
 	//For testing
 	//This looks good.
@@ -445,7 +467,7 @@ bool validcube(uint3 cube)
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
-	retval.depth = input.screen_position[2];
+	retval.depth = input.screen_position.z;
 
 	//Build a float array of coefficients to make rasterization more efficient
 	uint3 rasterization_directions_int;
@@ -537,6 +559,10 @@ ps_out main(PixelInputType input)
 		if (isosurfaceint.valid) {
 			//This looks great. WTF?!
 			//retval.color = float4(current_cube, 1.0);
+			
+			//retval.color = float4(isosurfaceint.texture_position, 1.0);
+			//return retval;
+			
 			break;
 		}
 
@@ -588,38 +614,67 @@ ps_out main(PixelInputType input)
 
 	if (isosurfaceint.valid)
 	{
+		//float4 world_position = float4(isosurfaceint.world_position, 1.0);
+
+		float4 world_position = float4(isosurfaceint.texture_position, 1.0);
+		world_position = mul(world_position, textureToModel);
+		world_position = mul(world_position, modelToWorld);
+
+		float4 screen_position = mul(world_position, viewProjection[input.idx]);
+
 		GetColorInputType colorfunctioninput;
 		colorfunctioninput.world_normal = isosurfaceint.world_normal;
-		colorfunctioninput.world_position = float4(isosurfaceint.world_position, 1.0);
-		float4 fix = float4(input.ray_direction, 1.0);
-		fix = mul(fix, textureToModel_normal);
-		colorfunctioninput.ray_direction = mul(fix, modelToWorld_normal);
+		colorfunctioninput.world_position = world_position;
+		//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.idx]).xyz);
+		colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.idx]).xyz);
+
+		//This is slower, the above is faster, but it looks right
+		//float4 fix = float4(input.ray_direction, 1.0);
+		//fix = mul(fix, textureToModel_normal);
+		//colorfunctioninput.ray_direction = mul(fix, modelToWorld_normal);
+
+		
 
 		//This looks good
 		//retval.color = float4(colorfunctioninput.world_normal, 1.0);
 		
-		//This looks okay. A little dimmer than expected.
-		retval.color = float4(colorfunctioninput.ray_direction,1.0);
+		//This looks good
+		//retval.color = float4(colorfunctioninput.ray_direction,1.0);
 
 		//This looks right.
 		//retval.color = float4(isosurfaceint.texture_position,1.0);
 		//retval.color = float4(isosurfaceint.world_normal, 1.0);
 
-		//
-		//
-		//
-		//Is there a problem with doing normal transforms this way? Perhaps they need their own transformation matrices for texturetomodel and modeltotexture
-		//This may be the problem. See:		
-		//https://www.scratchapixel.com/lessons/mathematics-physics-for-computer-graphics/geometry/transforming-normals
-		//
-		//
+		//This seems okay. XZ confirmed quantitatively. Y is good qualitatively.
+		//retval.color = world_position;
+
+		//This is right
+		//retval.color = screen_position;
 
 		//For testing
 		//retval.color = getcolor(colorfunctioninput, retval.color);
 
-		//retval.color = getcolor(colorfunctioninput,meshcolor);
+		retval.color = getcolor(colorfunctioninput,meshcolor);
+	
+		//Debug statement
+		//This correctly calculates depth. This is evidence that colorfunctioninput.world_position is still incorrect.
+		//screen_position = mul(input.world_position, viewProjection[input.idx]);
 
-		//retval.depth = (mul(colorfunctioninput.world_position, viewProjection[input.idx]))[2]; //This still doesn't work well
+		//This works.
+		//float4 test = float4(input.tex3D_position, 1.0);
+		//This DOES NOT appear to work...
+		//float4 test = float4(input.tex3D_position, 1.0);
+		//screen_position = mul(mul(mul(test, textureToModel),modelToWorld),viewProjection[input.idx]);
+
+		//This works, and so do other transforms. Suggests no transform is incorrect good.
+		//float4 test2 = mul(mul(mul(mul(float4(isosurfaceint.texture_position,1.0f), textureToModel),modelToWorld),worldToModel), modelToTexture);
+		//retval.color = test2;
+
+		//This depth isn't right. World_Position must be wrong; at least depth is
+		//retval.depth = screen_position.z / input.clip_position.w; //This still doesn't work well
+
+		retval.depth = screen_position.z / screen_position.w;
+
 	}
 	else
 	{

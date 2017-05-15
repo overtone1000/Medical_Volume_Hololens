@@ -38,6 +38,7 @@ struct PixelInputType
 	float3 tex3D_position : TEXCOORD1;
 	float4 world_position : TEXCOORD2;
 	float4 screen_position : SV_POSITION;
+	float4 clip_position : TEXCOORD4;
 	float3 ray_direction : NORMAL0;
 	uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
@@ -67,6 +68,7 @@ PixelInputType main(VertexInputType input)
 
 	//Calculate screen position
 	output.screen_position = mul(output.world_position, viewProjection[output.idx]);
+	output.clip_position = output.screen_position;
 
 	float4 camera_position_worldspace = cameraPositions[output.idx];
 	camera_position_worldspace[3] = 1.0;

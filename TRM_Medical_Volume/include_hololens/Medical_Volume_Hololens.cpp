@@ -366,6 +366,16 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	//Center ball
 	meshrenderingtest2_corners[13] = 3.0;
 
+	//Corners
+	meshrenderingtest2_corners[0] = 1.0;
+	meshrenderingtest2_corners[2] = 1.0;
+	meshrenderingtest2_corners[6] = 1.0;
+	meshrenderingtest2_corners[8] = 1.0;
+	meshrenderingtest2_corners[18] = 1.0;
+	meshrenderingtest2_corners[20] = 1.0;
+	meshrenderingtest2_corners[24] = 1.0;
+	meshrenderingtest2_corners[26] = 1.0;
+
 	//Side curve
 	//This makes it look like the problem is that the normals don't necessarily point away from the higher value
 	//meshrenderingtest2_corners[9] = 3.0;
@@ -911,10 +921,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	if (render_raycast)
 	{
 		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
+		deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 		deviceContext->PSSetConstantBuffers(4, 1, &m_modeltransformbuffer);
 		raycast_shader_hl.PushToContext(deviceContext);
-		//TODO: need to render the rectangular prism representing the volume
-		//make sure culling is correct!
 		mesh_raycast.Render(deviceContext, 2);
 	}
 }

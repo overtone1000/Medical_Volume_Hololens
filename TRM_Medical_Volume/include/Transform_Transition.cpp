@@ -27,13 +27,13 @@ Transform_Transition::TransformState Transform_Transition::CurrentTransform(long
 	{
 		transition_finished = thistime >= stop.time;
 
-		std::string deb = "Transition in progress.\n";
-		deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
-		deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
-		deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
+		//std::string deb = "Transition in progress.\n";
+		//deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
+		//deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
+		//deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
 		//deb += "Remaining time = " + TRM_utils::tostring(stop.time-thistime) + "\n";
 
-		TRM_utils::debug(deb);
+		//TRM_utils::debug(deb);
 
 		return TransformInterpolation(thistime);
 	}
