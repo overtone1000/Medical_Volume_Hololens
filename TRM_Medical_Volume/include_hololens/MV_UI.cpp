@@ -352,12 +352,12 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	{ 
 		//Double tap is a good place for debug stuff
 		
-		//handler->SetSliceDisplay(false);
-		//imode = Threshold;
+		handler->SetSliceDisplay(false);
+		imode = Threshold;
 
 		//handler->StartRayCastingTest1();
 		
-		handler->StartRayCastingTest2();
+		//handler->StartRayCastingTest2();
 		
 
 		handler->SetRaycastDisplay(true);

@@ -412,7 +412,11 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float4 fix = float4(texturenormal, 1.0);//This fixes the previous problem
 	fix = mul(fix, textureToModel_normal);
 	fix = mul(fix, modelToWorld_normal);
-	//retval.world_normal *= float3(-1.0f,-1.0f,-1.0f);
+	//Normal comes inverted. If the normal is pointing along the same direction is the view direction, invert it again.
+	if (dot(texturenormal, far_init.texture_position - near_init.texture_position) > 0.0)
+	{
+		fix *=float4(-1.0f,-1.0f,-1.0f,1.0f);
+	}
 	retval.world_normal = normalize(fix);
 
 	
