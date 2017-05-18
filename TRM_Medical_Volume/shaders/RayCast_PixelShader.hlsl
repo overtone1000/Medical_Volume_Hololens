@@ -301,28 +301,50 @@ opt_point GetOptPoint(float3 texture_position)
 	return retval;
 }
 
+static const uint initialsectioncount_isosurface = 4;
+
 intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near_init, opt_point far_init)
 {
 	intersection_result retval;
 
-	//If the next interpolation doesn't fall between the near and far points, return
-	if (near_init.above_isosurface_value == far_init.above_isosurface_value)
-	{
-		retval.valid = false;
-		return retval;
-	}
-
-	retval.valid = true;
-
 	opt_point near = near_init;
 	opt_point far = far_init;
 	opt_point mid;
+
 	float along;
 	float3 next_position;
+
+	for (uint iter = 1; iter < initialsectioncount_isosurface; iter++) //Only iterate until iter=initialsectioncount_isosurface-1 to avoid recalculating far_init
+	{
+		along = float(iter) / float(initialsectioncount_isosurface);
+		next_position = lerp(near_init.texture_position, far_init.texture_position, along);
+		mid = GetOptPoint(next_position);
+		if (mid.above_isosurface_value == near.above_isosurface_value)
+		{
+			//Haven't crossed threshold. Advance near a step and repeat.
+			near = mid;
+		}
+		else
+		{
+			//Threshold crossed. Keep the current near, set the next far, and advance to optimization.
+			far = mid;
+			break;
+		}
+	}
+
+	//If the above finishes without ever crossing a threshold, this will return with .valid=false.
+	if (near.above_isosurface_value == far.above_isosurface_value)
+	{
+		retval.valid = false;
+		return retval;
+	}	
+
+	retval.valid = true;
+	
 	float last_error=maxfloat;
 	float this_error;
 	
-	for (int iter = 0; iter < iterationlimit_isosurface; iter++)
+	for (uint iter = 0; iter < iterationlimit_isosurface; iter++)
 	{
 		along = (isosurface_value - near.texture_value) / (far.texture_value - near.texture_value);
 
@@ -353,29 +375,19 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 		last_error = this_error;
 	}
 
-	//Tried a technique using sampling, but this fails
-	/*
-	float texturevalue;
-	float perterubsign;
-	float3 perturbed;
+	float3 texturenormal;
+
+	//Sampling solution
 	for (int i = 0; i < 3; i++)
 	{
-		perturbed = mid.texture_position;
-		if (perturbed[i] < 0.5f)
-		{
-			perterubsign = -1.0;
-			perturbed[i] -= texture_perturb;
-		}
-		else
-		{
-			perterubsign = 1.0;
-			perturbed[i] += texture_perturb;
-		}
-		texturevalue=shaderTexture.Sample(SampleType, perturbed);
-		texturenormal[i] = (texturevalue-mid.texture_value) / texture_perturb*perterubsign;
+		float3 d = float3(0, 0, 0);
+		d[i] = 0.25/modeldimensions[i];
+		texturenormal[i] = shaderTexture.Sample(SampleType, mid.texture_position + d) - shaderTexture.Sample(SampleType, mid.texture_position - d);
 	}
-	*/
+	texturenormal = normalize(texturenormal);
 
+	//Analytical solution
+	/*
 	float3 cubespace_position = texturespace_to_voxelspace(mid.texture_position)-float3(cube);
 	//This must not be right....
 	//But feeding in the texture coordinates below doesn't seem right either. It was probably a missed mistake from previously using a 2x2x2 texture3D
@@ -406,7 +418,8 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	cubenormal.z = (-A + Ep) + cubespace_position.x*(-pre2) + cubespace_position.y*(-pre3) + cubespace_position.x*cubespace_position.y*pre1;
 
 	//texturenormal = voxelspace_to_texturespace(texturenormal); //This probably isn't right because of the translation
-	float3 texturenormal = cubenormal/float3(modeldimensions.xyz);
+	texturenormal = cubenormal/float3(modeldimensions.xyz);
+	*/
 
 	//Calculate the world normal
 	float4 fix = float4(texturenormal, 1.0);//This fixes the previous problem
@@ -477,7 +490,7 @@ ps_out main(PixelInputType input)
 	uint3 rasterization_directions_int;
 	uint3 rasterization_directions_cube;
 	bool rasterizing_positive[3];
-	for (int i = 0; i < 3; i++)
+	for (uint i = 0; i < (uint)3; i++)
 	{
 		float3 thispositive = float3(0, 0, 0);
 		thispositive[i] = 1.0f;
@@ -516,7 +529,7 @@ ps_out main(PixelInputType input)
 
 	min_len = maxfloat; //max float
 	intersected_dimension = 3;
-	for (int i = 0; i < 3; i++)
+	for (uint i = 0; i < (uint)3; i++)
 	{
 		next_intersections[i] = ray_plane_intersection(i, current_cube[i] + rasterization_directions_int[i], input.ray_direction, input.tex3D_position);
 
@@ -566,7 +579,7 @@ ps_out main(PixelInputType input)
 			
 			//retval.color = float4(isosurfaceint.texture_position, 1.0);
 			//return retval;
-			
+
 			break;
 		}
 
@@ -581,7 +594,7 @@ ps_out main(PixelInputType input)
 
 		//Move to the next cube
 		//Have to do it this dumb was becase the iteration loop is forced to unroll by the compiler otherwise
-		for (int i = 0; i < 3; i++)
+		for (uint i = 0; i < (uint)3; i++)
 		{
 			if (i == intersected_dimension)
 			{
@@ -596,7 +609,7 @@ ps_out main(PixelInputType input)
 		//Select the next intersected_dimension
 		//Could probably sort a little more efficiently
 		min_len = maxfloat; //max float
-		[loop]for (int i = 0; i < 3; i++)
+		[loop]for (uint i = 0; i < (uint)3; i++)
 		{
 			if (next_intersections[i].exists)
 			{
