@@ -17,7 +17,10 @@ public:
 	Medical_Texture_Base(ID3D11Device * dev);
 	~Medical_Texture_Base();
 	bool default_windows();
-	bool update_window(float WindowCenter, float WindowWidth, float isosurface_value);
+	bool update_buffer();
+	bool update_windows(float WindowCenter, float WindowWidth);
+	bool update_isosurface_value(float isosurface_value);
+	bool update_maxmin_level_count(unsigned int maxmin_level_count);
 	ID3D11ShaderResourceView** get_textureview_pp();
 	ID3D11ShaderResourceView* get_textureview_p();
 	ID3D11Buffer* get_windowbuffer();
@@ -29,8 +32,19 @@ public:
 protected:
 	ID3D11Device * dev;
 	ID3D11ShaderResourceView * texture_resourceview;
-	ID3D11Buffer * windowbuffer[1];
+	ID3D11Buffer * windowbuffer;
 	float default_window_center = 0;
 	float default_window_width = 0;
-};
 
+#pragma pack 4
+	struct Texture_BufferData
+	{
+		float WindowCenter;
+		float WindowWidth;
+		float isosurface_value;
+		unsigned int maxmin_level_count;
+	};
+	static_assert((sizeof(Texture_BufferData) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
+
+	Texture_BufferData bufferdata;
+};

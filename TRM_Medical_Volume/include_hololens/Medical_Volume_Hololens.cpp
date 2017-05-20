@@ -278,7 +278,7 @@ void Medical_Volume_Hololens::SetDefaultWindows()
 
 void Medical_Volume_Hololens::SetWindows(float Center, float Width)
 {
-	t3D->update_window(Center, Width, old.threshold); //This is rather inelegant. Threshold value probably shouldn't be managed by texture3Dmanager object.
+	t3D->update_windows(Center, Width);
 }
 
 void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
@@ -289,7 +289,7 @@ void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
 void Medical_Volume_Hololens::OverlayThresholdDelta(float delta)
 {
 	old.threshold += delta;
-	SetWindows(0, 0);
+	t3D->update_isosurface_value(old.threshold);
 	TRM_utils::debug("Current threshold is " + TRM_utils::tostring(old.threshold));
 }
 
@@ -535,7 +535,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 
 			CreateStaticBuffers(device); //This has to be done after transforms are configured
 
-			t3D->update_window(0, 0, 0.5);
+			t3D->update_isosurface_value(0.5);
 
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();
@@ -609,7 +609,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 
 			TRM_utils::debug(deb);
 			t3D->CreateTexture(true);
-			t3D->update_window(0, 0, 0.5);
+			t3D->update_isosurface_value(0.5);
 			render_raycast = true;
 		}
 	}
@@ -645,7 +645,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 
 			UpdateRayCastingBuffers(device);
 
-			t3D->update_window(0, 0, 0.5);
+			t3D->update_isosurface_value(0.5);
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;

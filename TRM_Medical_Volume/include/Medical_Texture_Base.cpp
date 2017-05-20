@@ -8,7 +8,7 @@ Medical_Texture_Base::Medical_Texture_Base(ID3D11Device * dev)
 	TRM_utils::debug("Initializing Medical_Texture.");
 	this->dev = dev;
 	texture_resourceview = nullptr;
-	windowbuffer[0] = nullptr;
+	windowbuffer = nullptr;
 }
 
 
@@ -19,10 +19,12 @@ Medical_Texture_Base::~Medical_Texture_Base()
 
 bool Medical_Texture_Base::default_windows()
 {
-	return update_window(default_window_center, default_window_width,0);
+	bufferdata.WindowCenter = default_window_center;
+	bufferdata.WindowWidth = default_window_width;
+	return update_buffer();
 }
 
-bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth, float isosurface_value)
+bool Medical_Texture_Base::update_buffer()
 {
 	D3D11_BUFFER_DESC pDesc;
 	pDesc.Usage = D3D11_USAGE_DYNAMIC;
@@ -32,21 +34,15 @@ bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth, 
 	pDesc.MiscFlags = 0;
 	pDesc.StructureByteStride = 0;
 
-	float windowarray[4];
-	windowarray[0] = WindowCenter;
-	windowarray[1] = WindowWidth;
-	windowarray[2] = isosurface_value;
-	windowarray[3] = 0.0F;
-
 	D3D11_SUBRESOURCE_DATA pInitialData;
 	pInitialData.SysMemPitch = 0;
 	pInitialData.SysMemSlicePitch = 0;
-	pInitialData.pSysMem = &windowarray;
+	pInitialData.pSysMem = &bufferdata;
 
-	ID3D11Buffer* oldbuff = windowbuffer[0];
+	ID3D11Buffer* oldbuff = windowbuffer;
 
 	TRM_utils::debug("Creating window buffer.");
-	HRESULT res = dev->CreateBuffer(&pDesc, &pInitialData, &windowbuffer[0]);
+	HRESULT res = dev->CreateBuffer(&pDesc, &pInitialData, &windowbuffer);
 	if (res != 0)
 	{
 		TRM_utils::debug("Error: Problem with buffer creation");
@@ -69,9 +65,25 @@ bool Medical_Texture_Base::update_window(float WindowCenter, float WindowWidth, 
 
 	return true;
 }
+bool Medical_Texture_Base::update_windows(float WindowCenter, float WindowWidth)
+{
+	bufferdata.WindowCenter = WindowCenter;
+	bufferdata.WindowWidth = WindowWidth;
+	return update_buffer();
+}
 ID3D11ShaderResourceView * Medical_Texture_Base::get_textureview_p()
 {
 	return texture_resourceview;
+}
+bool Medical_Texture_Base::update_isosurface_value(float isosurface_value)
+{
+	bufferdata.isosurface_value=isosurface_value;
+	return update_buffer();
+}
+bool Medical_Texture_Base::update_maxmin_level_count(unsigned int maxmin_level_count)
+{
+	bufferdata.maxmin_level_count = maxmin_level_count;
+	return update_buffer();
 }
 ID3D11ShaderResourceView ** Medical_Texture_Base::get_textureview_pp()
 {
@@ -80,14 +92,14 @@ ID3D11ShaderResourceView ** Medical_Texture_Base::get_textureview_pp()
 ID3D11Buffer * Medical_Texture_Base::get_windowbuffer()
 {
 	//ID3D11Buffer * retval = windowbuffer;
-	return windowbuffer[0];
+	return windowbuffer;
 }
 
 ID3D11Buffer ** Medical_Texture_Base::get_windowbuffer_pp()
 {
 	//ID3D11Buffer* buf[1];
 	//buf[0] = get_windowbuffer();
-	return windowbuffer;
+	return &windowbuffer;
 }
 
 void Medical_Texture_Base::ReleaseResources()
@@ -105,11 +117,11 @@ void Medical_Texture_Base::ReleaseResources()
 		}
 	}
 
-	if (windowbuffer[0] != nullptr) {
+	if (windowbuffer != nullptr) {
 		try
 		{
-			windowbuffer[0]->Release();
-			windowbuffer[0] = nullptr;
+			windowbuffer->Release();
+			windowbuffer = nullptr;
 		}
 		catch (int e)
 		{

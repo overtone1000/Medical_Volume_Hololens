@@ -150,7 +150,7 @@ bool Medical_Texture3D::CreateTexture(bool raycasting_enabled)
 	this->default_window_center = 35;
 	this->default_window_width = 350;
 	
-	//update_window((float)center, (float)width);
+	//update_buffer((float)center, (float)width);
 	default_windows();
 
 	TRM_utils::debug("Texture3D Creation successful");

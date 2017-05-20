@@ -26,6 +26,7 @@ public:
 
 	struct RayCastingOptimizationBuffers
 	{
+		unsigned int maxmin_level_count;
 		ID3D11Buffer* addresses;
 		ID3D11Buffer* volume_minmax;
 		ID3D11Buffer* skips;
