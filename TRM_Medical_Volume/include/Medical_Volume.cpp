@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "Medical_Volume.h"
 
-
-
 Medical_Volume::Medical_Volume() :
 	mesh_slice(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
 	mesh_slicerim(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_BACK),
@@ -1520,7 +1518,7 @@ bool Medical_Volume::LoadTexture(ID3D11Device* device, ID3D11DeviceContext* devi
 			TRM_utils::debug("Custom file loading failed.");
 			return false;
 		}
-		if (!t3D->CreateTexture()) {
+		if (!t3D->CreateTexture(true)) {
 			TRM_utils::debug("Texture creation failed.");
 			return false;
 		}

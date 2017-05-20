@@ -61,14 +61,14 @@ bool Medical_Texture2D::CreateTexture()
 
 						 /*
 						 UINT bytespervoxel = data.pixelsize; //not very elegant, may need to make image_data a class?
-						 UINT rowpitch = data.width*bytespervoxel;
+						 UINT row_byte_pitch = data.width*bytespervoxel;
 						 UINT imagepitch = data.width*data.height*bytespervoxel;
 						 */
 
 						 //For immutable resources, pInitialData must be populated.
 	D3D11_SUBRESOURCE_DATA pInitialData[1];
-	pInitialData[0].SysMemPitch = imagedata.rowpitch();
-	pInitialData[0].SysMemSlicePitch = imagedata.slicepitch();
+	pInitialData[0].SysMemPitch = imagedata.row_byte_pitch();
+	pInitialData[0].SysMemSlicePitch = imagedata.slice_byte_pitch();
 
 	//Set the pointer for the D3D11_SUBRESOURCE_DATA to the pixel data
 	pInitialData[0].pSysMem = imagedata.data;

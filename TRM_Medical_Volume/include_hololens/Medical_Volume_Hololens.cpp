@@ -192,7 +192,7 @@ void Medical_Volume_Hololens::CreateStaticBuffers(ID3D11Device * device)
 	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
 	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
-	constantBufferDesc_transformbuffer.CPUAccessFlags = 0; D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
+	constantBufferDesc_transformbuffer.CPUAccessFlags = 0;// D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
 	constantBufferDesc_transformbuffer.MiscFlags = 0;
 	TransformData td;
 	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
@@ -367,14 +367,14 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	meshrenderingtest2_corners[13] = 3.0;
 
 	//Corners
-	meshrenderingtest2_corners[0] = 1.0;
+	meshrenderingtest2_corners[0] = 5.0;
 	meshrenderingtest2_corners[2] = 1.0;
 	meshrenderingtest2_corners[6] = 1.0;
 	meshrenderingtest2_corners[8] = 1.0;
 	meshrenderingtest2_corners[18] = 1.0;
 	meshrenderingtest2_corners[20] = 1.0;
 	meshrenderingtest2_corners[24] = 1.0;
-	meshrenderingtest2_corners[26] = 1.0;
+	meshrenderingtest2_corners[26] = 6.0;
 
 	//Side curve
 	//This makes it look like the problem is that the normals don't necessarily point away from the higher value
@@ -399,7 +399,7 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
-	t3D->CreateTexture();
+	t3D->CreateTexture(true);
 
 	raycastingtest2 = true;
 }
@@ -411,7 +411,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 	{
 		if (!marchingcubestest_initialized)
 		{
-			t3D->CreateTexture();
+			t3D->CreateTexture(false);
 			//Coordinate system needs to be inverted for DirectX
 			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
 			democursorsize = 20 * ratio;
@@ -492,7 +492,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 
 			TRM_utils::debug(deb);
 			t3D->volumedata.data = meshrenderingtest_corners;
-			t3D->CreateTexture();
+			t3D->CreateTexture(false);
 			render_mc = true;
 			old.threshold = 0.5;
 			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, old.threshold);
@@ -525,7 +525,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 	{
 		if (!raycastingtest_initialized1)
 		{
-			t3D->CreateTexture();
+			t3D->CreateTexture(true);
 
 			//Coordinate system needs to be inverted for DirectX
 			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
@@ -608,7 +608,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			Update3DcursorBuffers(device, 8, cursorpositions, cursorcolors, 0.05);
 
 			TRM_utils::debug(deb);
-			t3D->CreateTexture();
+			t3D->CreateTexture(true);
 			t3D->update_window(0, 0, 0.5);
 			render_raycast = true;
 		}
@@ -847,6 +847,12 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		deviceContext->UpdateSubresource(m_worldtransformbuffer, 0, nullptr, &dtransforms, 0, 0);
 		update_transform_buffer = false;
 	}
+
+	if (render_raycast)
+	{
+		t3D->UpdateRaycastingBuffers();
+	}
+
 	return true;
 }
 
@@ -920,11 +926,16 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 	if (render_raycast)
 	{
+		
 		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
 		deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
 		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 		deviceContext->PSSetConstantBuffers(4, 1, &m_modeltransformbuffer);
+
 		raycast_shader_hl.PushToContext(deviceContext);
+		deviceContext->PSSetShaderResources(1, 1, t3D->get_raycasting_buffers()->addresses_view_pp);
+		deviceContext->PSSetShaderResources(2, 1, t3D->get_raycasting_buffers()->volume_minmax_view_pp);
+		deviceContext->PSSetShaderResources(3, 1, t3D->get_raycasting_buffers()->skips_view_pp);
 		mesh_raycast.Render(deviceContext, 2);
 	}
 }

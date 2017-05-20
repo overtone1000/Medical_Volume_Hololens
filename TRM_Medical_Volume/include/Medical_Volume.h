@@ -214,7 +214,7 @@ protected:
 		XMMATRIX modelToWorld;
 		XMMATRIX modelToWorld_normal;
 	};
-	static_assert((sizeof(DynamicTransforms) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
+	static_assert((sizeof(DynamicTransforms) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
 
 	DynamicTransforms dtransforms;
 	

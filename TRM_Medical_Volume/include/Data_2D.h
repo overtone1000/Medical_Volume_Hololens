@@ -27,8 +27,8 @@ public:
 	T_pixel* data;
 	unsigned int pixelcount() { return width*height; }
 	unsigned int pixelsize() { return sizeof(T_pixel); }
-	unsigned int rowpitch() { return width*pixelsize(); }
-	unsigned int slicepitch() { return width*height*pixelsize(); }
+	unsigned int row_byte_pitch() { return width*pixelsize(); }
+	unsigned int slice_byte_pitch() { return width*height*pixelsize(); }
 
 	bool save_asfile(std::string file_path);
 	bool load_fromfile(std::string file_path);
@@ -99,7 +99,7 @@ bool Data_2D<T_pixel>::save_asfile(std::string file_path)
 	
 	file.write((char*)&voxeldimensions, sizeof(voxeldimensions));
 
-	file.write((char*)(data), slicepitch());
+	file.write((char*)(data), slice_byte_pitch());
 
 	//Close when finished
 	file.close();
@@ -131,9 +131,9 @@ bool Data_2D<T_pixel>::load_fromfile(std::string file_path)
 	
 	file.read((char*)&voxeldimensions, sizeof(voxeldimensions));
 
-	data = (T_pixel*)new char[slicepitch()];
+	data = (T_pixel*)new char[slice_byte_pitch()];
 
-	file.read((char*)(data), slicepitch());
+	file.read((char*)(data), slice_byte_pitch());
 
 	//Close when finished
 	file.close();

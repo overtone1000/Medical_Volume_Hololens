@@ -145,7 +145,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 				//TRM_utils::debug("X = " + TRM_utils::tostring(x));
 				thiscube.Clear();
 
-				//base_index = z*slicepitch + y*rowpitch + x;
+				//base_index = z*slice_byte_pitch + y*row_byte_pitch + x;
 
 				mc_calculator.cube_values = mv->GetTexture()->volumedata.GetCube(i3D);
 
@@ -697,7 +697,7 @@ void MarchingCubes::ProcessCubes_Background()
 			//TRM_utils::debug("X = " + TRM_utils::tostring(x));
 			thiscube.Clear();
 
-			//base_index = z*slicepitch + y*rowpitch + x;
+			//base_index = z*slice_byte_pitch + y*row_byte_pitch + x;
 
 			mc_calculator.cube_values = mv->GetTexture()->volumedata.GetCube(thiscubeindex);
 
@@ -875,7 +875,7 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 			//TRM_utils::debug("X = " + TRM_utils::tostring(x));
 			thiscube.Clear();
 
-			//base_index = z*slicepitch + y*rowpitch + x;
+			//base_index = z*slice_byte_pitch + y*row_byte_pitch + x;
 
 			mc_calculator.cube_values = mv->GetTexture()->volumedata.GetCube(thiscubeindex);
 

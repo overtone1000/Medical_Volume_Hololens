@@ -1,5 +1,35 @@
-Texture3D shaderTexture;
-SamplerState SampleType;
+Texture3D shaderTexture : register(t0);
+SamplerState SampleType : register(s0);
+
+//Provides the address information to access the two StructuredBuffers below for a given level
+struct address
+{
+	uint volume_minmax_start; //The starting index of this level in the volume_minmax StructuredBuffer
+	uint skips_start; //The starting index of this level in the skips StructuredBuffer
+	uint x_count; //Number of cubes along x
+	uint y_count; //Number of cubes along y
+	uint z_count; //Number of cubes along z
+	uint slice_pitch; //Number of cubes per slice (for quicker indexing)
+	uint2 padding;
+};
+//This buffer contains the means to address the desired portions of the volume_minmax and skips buffers
+StructuredBuffer<address> addresses : register(t1);
+
+struct minmax
+{
+	float min;
+	float max;
+	float2 padding;
+};
+//This buffer contains the minimum and maximum texture values for a given cube in a given level
+StructuredBuffer<minmax> volume_minmax : register(t2);
+//This buffer contains the information needed to convert from the cube space of a given level to the cube space of the level below
+//Each level starts at address.skips_start and contains:
+//(0 to x_count) uint values that will range from 0 to the x_count of the level below
+//(0 to y_count) uint values that will range from 0 to the y_count of the level below
+//(0 to z_count) uint values that will range from 0 to the z_count of the level below
+//The 0 index of each of the above arrays will be zero, but this inefficient memory use will probably be worth avoiding the if statement required to handle returing 0
+StructuredBuffer<uint> skips : register(t3);
 
 //General
 static const float maxfloat = 3.402823466e+38F;
@@ -53,27 +83,6 @@ cbuffer TransformsBuffer : register(b4)
 	uint4 modeldimensions;
 };
 
-/*
-//The buffer and functions that use it probably need to be replaced
-cbuffer MatrixBuffer : register(b5)
-{
-    matrix texturespace_to_realspace_transformmatrix;
-    matrix realspace_to_texturespace_transformmatrix;
-};
-
-float3 realspace_to_texturespace(float3 realcoordinates, float normal){
-	//If the vector is a normal, pass 0 to normal. If not, pass 1.
-	float4 result=mul(float4(realcoordinates,normal), realspace_to_texturespace_transformmatrix);
-	return float3(result.x,result.y,result.z);
-}
-
-float3 texturespace_to_realspace(float3 texturecoordinates, float normal){
-//If the vector is a normal, pass 0 to normal. If not, pass 1.
-	float4 result=mul(float4(texturecoordinates,normal), texturespace_to_realspace_transformmatrix);
-	return float3(result.x,result.y,result.z);
-}
-*/
-
 float3 texturespace_to_voxelspace(float3 tex)
 {
 	return tex*float3(modeldimensions.xyz) - halfs_vector;
@@ -105,9 +114,6 @@ struct intersection_result
 	float3 world_normal;
 };
 
-//////////////
-// TYPEDEFS //
-//////////////
 struct PixelInputType
 {
 	uint slice_orientation : TEXCOORD0;
@@ -512,7 +518,8 @@ ps_out main(PixelInputType input)
 
 	uint3 current_cube = cube_from_intersection(input.slice_orientation, input.tex3D_position, rasterizing_positive); //Initialize current_cube from the PixelShader input
 
-	opt_point current_optpoint = GetOptPoint(input.tex3D_position); //Initialize current_optpoint as well
+	//opt_point current_optpoint = GetOptPoint(input.tex3D_position); //Initialize current_optpoint as well
+	float3 near_intersection = input.tex3D_position;
 
 	//Looks right for 3x3x3 texture3D, so cube_from_intersection is working
 	//float3 color = float3(current_cube) / (float3(2, 2, 2));
@@ -523,7 +530,8 @@ ps_out main(PixelInputType input)
 	float min_len;
 	uint intersected_dimension;
 	uint last_intersected_dimension;
-	opt_point next_optpoint;
+	//opt_point next_optpoint;
+	float3 far_intersection;
 	intersection_result isosurfaceint;
 	isosurfaceint.valid = false;
 
@@ -548,52 +556,26 @@ ps_out main(PixelInputType input)
 
 	[loop]while (validcube(current_cube) && iterations < iterationlimit_volume)
 	{
-		next_optpoint = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
+		far_intersection = input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0];
+		//next_optpoint = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
 
-		//retval.color = float4(current_optpoint.texture_position, 1.0);
-		//return retval;
+		//for testing to start, use the optimization buffers to try to leave this function early; only the one-to-one level volume_minmax is loaded right now for this test
+		address thisaddress = addresses[0];
+		minmax thisminmax = volume_minmax[current_cube.z*thisaddress.slice_pitch + current_cube.y*thisaddress.y_count + current_cube.x];
 
-		//This seems to work. Intermediate intersection looks good.
-		//retval.color = float4(next_optpoint.texture_position, 1.0);
-		//return retval;
+		if (thisminmax.min<isosurface_value && thisminmax.max>isosurface_value)
+		{
+			opt_point current_optpoint = GetOptPoint(near_intersection);
+			opt_point next_optpoint = GetOptPoint(far_intersection);
+			isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
 
-		//This definitely works. Last intersection looks good.
-		//retval.color = float4(next_optpoint.texture_position, 1.0);
-
-		//This works. First cube is right.
-		//retval.color = float4(current_cube, 1.0);
-		//return retval;
-
-		//This works. Last cube is right.
-		//retval.color = float4(current_cube, 1.0);
-
-		//Full frame on the emulator, this is about 2 fps
-		//Removing "optimization" bumps this to 3-4 fps
-		//isosurfaceint = Isosurface_Intersection_Analytical(current_cube, current_optpoint.texture_position, next_optpoint.texture_position);
-
-		isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
-
-		if (isosurfaceint.valid) {
-			//This looks great. WTF?!
-			//retval.color = float4(current_cube, 1.0);
-			
-			//retval.color = float4(isosurfaceint.texture_position, 1.0);
-			//return retval;
-
-			break;
+			if (isosurfaceint.valid) {
+				break;
+			}
 		}
 
-		//If there still is no break point, define next iteration values
-
-		//This looks right for 3x3x3 texture3D
-		//float3 color = float3(current_cube) / (float3(2, 2, 2));
-		//retval.color = float4(color, 1.0);
-
-		//Next iteration values
-		//current_cube = cube_from_intersection(intersected_dimension, next_optpoint.texture_position, rasterizing_positive);//Suspect this isn't working very well.
-
 		//Move to the next cube
-		//Have to do it this dumb was becase the iteration loop is forced to unroll by the compiler otherwise
+		//Have to do it this dumb way becase the iteration loop is forced to unroll by the compiler otherwise
 		for (uint i = 0; i < (uint)3; i++)
 		{
 			if (i == intersected_dimension)
@@ -621,7 +603,8 @@ ps_out main(PixelInputType input)
 			}
 		}
 
-		current_optpoint = next_optpoint; //Shift the next_optpoint into the current_optpoint spot	
+		//current_optpoint = next_optpoint; //Shift the next_optpoint into the current_optpoint spot	
+		near_intersection = far_intersection;
 
 		iterations++;
 	}

@@ -32,8 +32,8 @@ namespace TextureFileOperations
 		readfromvector_it(&retval.width, (void*)&(fileData[index]), sizeof(retval.width), &index);
 		readfromvector_it(&retval.height, (void*)&(fileData[index]), sizeof(retval.height), &index);
 
-		retval.data = (T_pixel*)new char[retval.slicepitch()];
-		readfromvector_it(&retval.data, (void*)&(fileData[index]), sizeof(retval.slicepitch()), &index);
+		retval.data = (T_pixel*)new char[retval.slice_byte_pitch()];
+		readfromvector_it(&retval.data, (void*)&(fileData[index]), sizeof(retval.slice_byte_pitch()), &index);
 	
 		return retval;
 	}
