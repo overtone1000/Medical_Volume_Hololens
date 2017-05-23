@@ -44,6 +44,8 @@ public:
 	RayCastingOptimizationBuffers* get_raycasting_buffers();
 	void UpdateRaycastingBuffers();
 protected:
+	void addminmaxlevel_from_volumedata();
+	void addminmaxlevel_from_minmaxlevel();
 	bool CreateTexture();
 	bool CreateRaycastingBuffers();
 	ID3D11Texture3D * tex_3D;

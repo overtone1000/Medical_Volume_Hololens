@@ -280,31 +280,15 @@ void Medical_Texture3D::UpdateRaycastingBuffers()
 }
 
 
-bool Medical_Texture3D::CreateTexture()
+void Medical_Texture3D::addminmaxlevel_from_volumedata()
 {
-	return CreateTexture(false);
-}
-
-bool Medical_Texture3D::CreateRaycastingBuffers()
-{
-	TRM_utils::debug("Creating Raycasting Buffers");
-
-	raycasting_buffers.Release();
-
+	TRM_utils::debug("Filling base minmaxlevel");
 	address current_address;
 	minmax current_minmax;
 	std::vector<unsigned int> current_skips;
-	
-	//Initialize from the volume_data
+
 	current_address.volume_minmax_start = minmax_data.size();
 	current_address.skips_start = current_skips.size();
-	
-	//This will work for the other MIPMAP levels, but not for the first one
-	//Define the counts in each direction. Adding the modulo with a divide by 2 is just like rounding up.
-	//Subtract one since we are interested in cubes here
-	//current_address.x_count = (this->volumedata.width-1) / 2 + (this->volumedata.width-1) % 2;
-	//current_address.y_count = (this->volumedata.height-1) / 2 + (this->volumedata.height-1) % 2;
-	//current_address.z_count = (this->volumedata.depth-1) / 2 + (this->volumedata.depth-1) % 2;
 	
 	current_address.x_count = (this->volumedata.width - 1);
 	current_address.y_count = (this->volumedata.height - 1);
@@ -314,25 +298,6 @@ bool Medical_Texture3D::CreateRaycastingBuffers()
 	//Add this address to addresses_data
 	addresses_data.push_back(current_address);
 
-	//This will work for the other MIPMAP levels, but not for the first one
-	/*
-	for (unsigned int n = 0; n < current_address.x_count; n++)
-	{
-		current_skips.push_back(n * 2);
-	}
-	current_skips.push_back(this->volumedata.width - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
-	for (unsigned int n = 0; n < current_address.y_count; n++)
-	{
-		current_skips.push_back(n * 2);
-	}
-	current_skips.push_back(this->volumedata.height - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
-	for (unsigned int n = 0; n < current_address.z_count; n++)
-	{
-		current_skips.push_back(n * 2);
-	}
-	current_skips.push_back(this->volumedata.depth - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
-	*/
-
 	for (unsigned int n = 0; n < current_address.x_count; n++)
 	{
 		current_skips.push_back(n);
@@ -340,12 +305,12 @@ bool Medical_Texture3D::CreateRaycastingBuffers()
 	current_skips.push_back(this->volumedata.width - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	for (unsigned int n = 0; n < current_address.y_count; n++)
 	{
-	current_skips.push_back(n);
+		current_skips.push_back(n);
 	}
 	current_skips.push_back(this->volumedata.height - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	for (unsigned int n = 0; n < current_address.z_count; n++)
 	{
-	current_skips.push_back(n);
+		current_skips.push_back(n);
 	}
 	current_skips.push_back(this->volumedata.depth - 1); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 
@@ -356,35 +321,62 @@ bool Medical_Texture3D::CreateRaycastingBuffers()
 		skips_data.push_back(*i);
 	}
 
-	//Okay, need to fill the minmax_data appropriately here
-	TRM_utils::debug("Filling minmax data.");
+	minmax_data.reserve(minmax_data.size()+current_address.x_count*current_address.y_count*current_address.z_count);
 
-	minmax_data.reserve(current_address.x_count*current_address.y_count*current_address.z_count);
+	unsigned int base_daughter_voxel[3];
+	unsigned int current_daughter_n;
+	float current_daughter_value;
+	int max_dx;
+	int max_dy;
+	int max_dz;
 
 	for (unsigned int z = 0; z < current_address.z_count; z++)
 	{
+		TRM_utils::debug("     Slice " + TRM_utils::tostring(z+1) + " of " + TRM_utils::tostring(current_address.z_count));
+		base_daughter_voxel[2] = current_skips[(current_address.x_count + 1) + (current_address.y_count + 1) + z];
+		if (base_daughter_voxel[2] == volumedata.depth - 1)
+		{
+			max_dz = 0;
+		}
+		else
+		{
+			max_dz = 1;
+		}
 		for (unsigned int y = 0; y < current_address.y_count; y++)
 		{
+			base_daughter_voxel[1] = current_skips[(current_address.x_count + 1) + y];
+			if (base_daughter_voxel[1] == volumedata.height - 1)
+			{
+				max_dy = 0;
+			}
+			else
+			{
+				max_dy = 1;
+			}
 			for (unsigned int x = 0; x < current_address.x_count; x++)
 			{
-				int base_daughter_n=0;
-				base_daughter_n += current_skips[x];
-				base_daughter_n += current_skips[(current_address.x_count + 1) + y]*volumedata.width;
-				base_daughter_n += current_skips[(current_address.x_count + 1) + (current_address.y_count+1) + z] * volumedata.width*volumedata.height;
-				current_minmax.max = volumedata.data[base_daughter_n];
-				current_minmax.min = current_minmax.max;
-				for (unsigned int dz = 0; dz <= 1; dz++)
+				base_daughter_voxel[0]= current_skips[x];
+				if (base_daughter_voxel[0] == volumedata.width-1)
 				{
-					for (unsigned int dy = 0; dy <= 1; dy++)
+					max_dx = 0;
+				}
+				else
+				{
+					max_dx = 1;
+				}
+				current_minmax.max = -FLT_MAX;
+				current_minmax.min = FLT_MAX;
+				for (unsigned int dz = 0; dz <= max_dz; dz++)
+				{
+					for (unsigned int dy = 0; dy <= max_dy; dy++)
 					{
-						for (unsigned int dx = 0; dx <= 1; dx++)
+						for (unsigned int dx = 0; dx <= max_dx; dx++)
 						{
-							int current_daughter_n = base_daughter_n;
-							current_daughter_n += dx;
-							current_daughter_n += dy*volumedata.width;
-							current_daughter_n += dz*volumedata.width*volumedata.height;
-
-							float current_daughter_value = volumedata.data[current_daughter_n];
+							current_daughter_n = base_daughter_voxel[0] + dx;
+							current_daughter_n += (base_daughter_voxel[1] + dy)*volumedata.width;
+							current_daughter_n += (base_daughter_voxel[2] + dz)*volumedata.width*volumedata.height;
+							
+							current_daughter_value = volumedata.data[current_daughter_n];
 							if (current_daughter_value > current_minmax.max) { current_minmax.max = current_daughter_value; }
 							if (current_daughter_value < current_minmax.min) { current_minmax.min = current_daughter_value; }
 						}
@@ -395,6 +387,160 @@ bool Medical_Texture3D::CreateRaycastingBuffers()
 			}
 		}
 	}
+}
+
+void Medical_Texture3D::addminmaxlevel_from_minmaxlevel()
+{
+	TRM_utils::debug("Filling minmaxlevel " + TRM_utils::tostring(addresses_data.size()));
+	address current_address;
+	minmax current_minmax;
+	std::vector<unsigned int> current_skips;
+
+	address last_address = addresses_data.back();
+
+	current_address.volume_minmax_start = minmax_data.size();
+	current_address.skips_start = skips_data.size();
+	
+	//Define the counts in each direction. Adding the modulo with a divide by 2 is just like rounding up.
+	//Subtract one since we are interested in cubes here
+	current_address.x_count =last_address.x_count / 2 +last_address.x_count % 2;
+	current_address.y_count =last_address.y_count / 2 +last_address.y_count % 2;
+	current_address.z_count =last_address.z_count / 2 +last_address.z_count % 2;
+
+	current_address.slice_pitch = current_address.x_count*current_address.y_count;
+	
+	//Add this address to addresses_data
+	addresses_data.push_back(current_address);
+
+	//This will work for the other MIPMAP levels, but not for the first one
+	
+	for (unsigned int n = 0; n < current_address.x_count; n++)
+	{
+		current_skips.push_back(n * 2);
+	}
+	current_skips.push_back(last_address.x_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	for (unsigned int n = 0; n < current_address.y_count; n++)
+	{
+		current_skips.push_back(n * 2);
+	}
+	current_skips.push_back(last_address.y_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	for (unsigned int n = 0; n < current_address.z_count; n++)
+	{
+		current_skips.push_back(n * 2);
+	}
+	current_skips.push_back(last_address.z_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	
+	//Add these skips to skips_data
+	skips_data.reserve(skips_data.size() + current_skips.size());
+	for (auto i = current_skips.begin(); i != current_skips.end(); i++)
+	{
+		skips_data.push_back(*i);
+	}
+
+	//Okay, need to fill the minmax_data appropriately here
+	TRM_utils::debug("Filling minmax data.");
+
+	minmax_data.reserve(minmax_data.size() + current_address.x_count*current_address.y_count*current_address.z_count);
+	
+	unsigned int base_daughter_voxel[3];
+	unsigned int current_daughter_n;
+	float current_daughter_value;
+	int max_dx;
+	int max_dy;
+	int max_dz;
+
+	for (unsigned int z = 0; z < current_address.z_count; z++)
+	{
+		TRM_utils::debug("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.z_count));
+		base_daughter_voxel[2] = current_skips[(current_address.x_count + 1) + (current_address.y_count + 1) + z];
+		if (base_daughter_voxel[2] == last_address.z_count - 1)
+		{
+			max_dz = 0;
+		}
+		else
+		{
+			max_dz = 1;
+		}
+		for (unsigned int y = 0; y < current_address.y_count; y++)
+		{
+			base_daughter_voxel[1] = current_skips[(current_address.x_count + 1) + y];
+			if (base_daughter_voxel[1] == last_address.y_count - 1)
+			{
+				max_dy = 0;
+			}
+			else
+			{
+				max_dy = 1;
+			}
+			for (unsigned int x = 0; x < current_address.x_count; x++)
+			{
+				base_daughter_voxel[0] = current_skips[x];
+				if (base_daughter_voxel[0] == last_address.x_count - 1)
+				{
+					max_dx = 0;
+				}
+				else
+				{
+					max_dx = 1;
+				}
+				current_minmax.max = -FLT_MAX;
+				current_minmax.min = FLT_MAX;
+				for (unsigned int dz = 0; dz <= max_dz; dz++)
+				{
+					for (unsigned int dy = 0; dy <= max_dy; dy++)
+					{
+						for (unsigned int dx = 0; dx <= max_dx; dx++)
+						{
+							current_daughter_n = base_daughter_voxel[0] + dx;
+							current_daughter_n += (base_daughter_voxel[1] + dy)*last_address.x_count;
+							current_daughter_n += (base_daughter_voxel[2] + dz)*last_address.slice_pitch;
+
+							int index = last_address.volume_minmax_start + current_daughter_n;
+							if (index >= minmax_data.size())
+							{
+								TRM_utils::debug("Incorrect index.");
+							}
+
+							minmax current_daughter_minmax = minmax_data[index];
+							if (current_daughter_minmax.max > current_minmax.max) { current_minmax.max = current_daughter_minmax.max; }
+							if (current_daughter_minmax.min < current_minmax.min) { current_minmax.min = current_daughter_minmax.min; }
+						}
+					}
+				}
+				//Add the current minmax to the vector
+				minmax_data.push_back(current_minmax);
+			}
+		}
+	}
+}
+
+bool Medical_Texture3D::CreateTexture()
+{
+	return CreateTexture(false);
+}
+
+bool Medical_Texture3D::CreateRaycastingBuffers()
+{
+	TRM_utils::debug("Creating Raycasting Buffers");
+
+	//Clear the buffers
+	raycasting_buffers.Release();
+	
+	//Clear the data
+	addresses_data.clear();
+	minmax_data.clear();
+	skips_data.clear();
+
+	//Initialize from the volume_data
+	addminmaxlevel_from_volumedata();
+
+	//Drill all the way down to the 1x1x1 maxmin level
+	//The cost of the last levels in memory is low, and the performance benefit to memory usage ratio is probably the same
+	while (addresses_data.back().x_count > 1 || addresses_data.back().y_count > 1 || addresses_data.back().z_count > 1)
+	{
+		addminmaxlevel_from_minmaxlevel();
+	}
+	update_maxmin_level_count(addresses_data.size());
 
 	TRM_utils::debug("Creating buffer descriptions.");
 	D3D11_BUFFER_DESC addresses_description;

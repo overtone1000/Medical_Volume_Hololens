@@ -22,7 +22,7 @@ cbuffer ImageConstants : register(b2)
 	float WindowCenter;
 	float WindowWidth;
 	float isosurface_value;
-	float EmptyBuffer2;
+	uint maxmin_level_count;
 }
 
 cbuffer Overlay : register(b3)

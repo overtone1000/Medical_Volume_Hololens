@@ -66,7 +66,7 @@ cbuffer ImageConstants : register(b2)
 	float WindowCenter;
 	float WindowWidth;
 	float isosurface_value;
-	float EmptyBuffer2;
+	uint maxmin_level_count;
 };
 
 cbuffer ColorBuffer : register(b3)
@@ -560,8 +560,10 @@ ps_out main(PixelInputType input)
 		//next_optpoint = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
 
 		//for testing to start, use the optimization buffers to try to leave this function early; only the one-to-one level volume_minmax is loaded right now for this test
+		//This is how the top layer should be accessed later...
+		//address thisaddress = addresses[maxmin_level_count-1];
 		address thisaddress = addresses[0];
-		minmax thisminmax = volume_minmax[current_cube.z*thisaddress.slice_pitch + current_cube.y*thisaddress.y_count + current_cube.x];
+		minmax thisminmax = volume_minmax[thisaddress.volume_minmax_start + current_cube.z*thisaddress.slice_pitch + current_cube.y*thisaddress.y_count + current_cube.x];
 
 		if (thisminmax.min<isosurface_value && thisminmax.max>isosurface_value)
 		{
