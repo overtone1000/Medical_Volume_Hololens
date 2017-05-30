@@ -10,6 +10,7 @@
 # Medical imaging data
 *.vol
 *.kdt
+*.mmt
 
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs

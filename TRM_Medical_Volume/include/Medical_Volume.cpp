@@ -1518,7 +1518,7 @@ bool Medical_Volume::LoadTexture(ID3D11Device* device, ID3D11DeviceContext* devi
 			TRM_utils::debug("Custom file loading failed.");
 			return false;
 		}
-		if (!t3D->CreateTexture(true)) {
+		if (!t3D->CreateTexture()) {
 			TRM_utils::debug("Texture creation failed.");
 			return false;
 		}

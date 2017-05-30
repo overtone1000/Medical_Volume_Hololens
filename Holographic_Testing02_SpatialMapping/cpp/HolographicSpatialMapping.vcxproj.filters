@@ -141,6 +141,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Streamer.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -248,6 +251,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Streamer.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Content\SurfaceVertexShader.hlsl">
@@ -338,7 +344,7 @@
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol" />
     <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
-    <None Include="MedicalData\consolidated_CTApartial_v01.vol" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v03.mmt" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\smalltile-sdk.png">

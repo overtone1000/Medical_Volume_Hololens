@@ -164,17 +164,30 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		
 		std::string kdt_filename = "MedicalData\\" + study_of_interest + ".kdt";
 		kdt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, kdt_filename);
-
 		if (!TextureFileOperations::checkread(kdt_filename))
 		{
 			TRM_utils::debug("kdtree file can't be read.");
 		}
+		else
+		{
+			TRM_utils::debug("Initializing kdtree.");
+			marchcubes.Initialize_kdtree(this, kdt_filename);
+		}
 
-		TRM_utils::debug("Initializing kdtree.");
+		std::string mmt_filename = "MedicalData\\" + study_of_interest + ".mmt";
+		mmt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, mmt_filename);
+		if (!TextureFileOperations::checkread(mmt_filename))
+		{
+			TRM_utils::debug("Minmax tree file can't be read.");
+		}
+		else
+		{
+			TRM_utils::debug("Loading minmax tree.");
+			t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
+			t3D->rc.CreateRaycastingBuffers(device);
+		}
 
-		marchcubes.Initialize_kdtree(this, kdt_filename);
-
-		TRM_utils::debug("Loading complete.");
+		TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 
 		m_loadingComplete = true;
 	});
@@ -400,8 +413,9 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
-	t3D->CreateTexture(true);
-
+	t3D->CreateTexture();
+	t3D->rc.BuildRaycastingData(&(t3D->volumedata));
+	
 	raycastingtest2 = true;
 }
 
@@ -412,7 +426,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 	{
 		if (!marchingcubestest_initialized)
 		{
-			t3D->CreateTexture(false);
+			t3D->CreateTexture();
 			//Coordinate system needs to be inverted for DirectX
 			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
 			democursorsize = 20 * ratio;
@@ -493,7 +507,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 
 			TRM_utils::debug(deb);
 			t3D->volumedata.data = meshrenderingtest_corners;
-			t3D->CreateTexture(false);
+			t3D->CreateTexture();
 			render_mc = true;
 			old.threshold = 0.5;
 			MarchingCubeCases::FullCase result = marchcubes.Build_bruteforce(device, this, old.threshold);
@@ -526,7 +540,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 	{
 		if (!raycastingtest_initialized1)
 		{
-			t3D->CreateTexture(true);
+			t3D->CreateTexture();
 
 			//Coordinate system needs to be inverted for DirectX
 			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
@@ -609,7 +623,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			Update3DcursorBuffers(device, 8, cursorpositions, cursorcolors, 0.05);
 
 			TRM_utils::debug(deb);
-			t3D->CreateTexture(true);
+			t3D->CreateTexture();
 			t3D->update_isosurface_value(0.5);
 			render_raycast = true;
 		}
@@ -650,6 +664,8 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;
+
+			t3D->rc.CreateRaycastingBuffers(device);
 		}		
 	}
 }
@@ -849,11 +865,6 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		update_transform_buffer = false;
 	}
 
-	if (render_raycast)
-	{
-		t3D->UpdateRaycastingBuffers();
-	}
-
 	return true;
 }
 
@@ -927,16 +938,15 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 	if (render_raycast)
 	{
-		
 		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
 		deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
 		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 		deviceContext->PSSetConstantBuffers(4, 1, &m_modeltransformbuffer);
 
 		raycast_shader_hl.PushToContext(deviceContext);
-		deviceContext->PSSetShaderResources(1, 1, t3D->get_raycasting_buffers()->addresses_view_pp);
-		deviceContext->PSSetShaderResources(2, 1, t3D->get_raycasting_buffers()->volume_minmax_view_pp);
-		deviceContext->PSSetShaderResources(3, 1, t3D->get_raycasting_buffers()->skips_view_pp);
+		deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
+		deviceContext->PSSetShaderResources(2, 1, t3D->rc.get_volume_minmax_view_pp());
+		deviceContext->PSSetShaderResources(3, 1, t3D->rc.get_skips_view_pp());
 		mesh_raycast.Render(deviceContext, 2);
 	}
 }
@@ -1013,6 +1023,11 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		*/
 
 		updateMC = false;
+	}
+
+	if (render_raycast)
+	{
+		t3D->rc.UpdateRaycastingBuffers(device);
 	}
 
 	MarchingCubesTest(device);
