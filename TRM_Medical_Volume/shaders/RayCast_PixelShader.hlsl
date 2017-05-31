@@ -213,7 +213,7 @@ float3x3 inverse(float3x3 input, float det)
 	return result;
 }
 
-ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
+ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
 {	
 	//ray_plane_solution is not in a cartesian space; rayplane_solution.position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
 	//in other words, the position is S_tex + position[0]*K_tex
@@ -273,6 +273,27 @@ ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_ind
 		}
 		
 		return result;
+}
+
+
+struct plane_intersections
+{
+	bool exists;
+	ray_plane_solution near;
+	ray_plane_solution far;
+};
+
+ray_plane_solution ray_plane_intersection_interpolation(uint slice_orientation, float along, plane_intersections pi)
+{
+	ray_plane_solution retval;
+	if (!pi.exists)
+	{
+		retval.exists = false;
+		return retval;
+	}
+	retval.exists = true;
+	retval.position = lerp(pi.near.position, pi.far.position, along);
+	return retval;
 }
 
 uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_intersection, bool rasterizing_positive[3])
@@ -487,14 +508,17 @@ bool validcube(uint3 cube)
 	return true;
 }
 
+
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
 	retval.depth = input.screen_position.z;
 
-	//Build a float array of coefficients to make rasterization more efficient
+	//Rasterization parameters
 	uint3 rasterization_directions_int;
 	uint3 rasterization_directions_cube;
+	plane_intersections rasterization_pi[3];
+
 	bool rasterizing_positive[3];
 	for (uint i = 0; i < (uint)3; i++)
 	{
@@ -514,6 +538,14 @@ ps_out main(PixelInputType input)
 			rasterization_directions_cube[i] = (uint)1;
 			rasterizing_positive[i] = true;
 		}
+	}
+
+	//Fill plane intersections, which will be interpolated to find subsequent intersections
+	for (uint i = 0; i < (uint)3; i++)
+	{
+		rasterization_pi[i].near = ray_plane_intersection_analytical(i, 0, input.ray_direction, input.tex3D_position);
+		rasterization_pi[i].far = ray_plane_intersection_analytical(i, modeldimensions[i]-1, input.ray_direction, input.tex3D_position);
+		rasterization_pi[i].exists = (rasterization_pi[i].near.exists && rasterization_pi[i].far.exists);
 	}
 
 	uint3 current_cube = cube_from_intersection(input.slice_orientation, input.tex3D_position, rasterizing_positive); //Initialize current_cube from the PixelShader input
@@ -539,7 +571,8 @@ ps_out main(PixelInputType input)
 	intersected_dimension = 3;
 	for (uint i = 0; i < (uint)3; i++)
 	{
-		next_intersections[i] = ray_plane_intersection(i, current_cube[i] + rasterization_directions_int[i], input.ray_direction, input.tex3D_position);
+		float along = (float)(current_cube[i] + rasterization_directions_int[i]) / (float)(modeldimensions[i] - 1);
+		next_intersections[i] = ray_plane_intersection_interpolation(i, along, rasterization_pi[i]);
 
 		if (next_intersections[i].exists)
 		{
@@ -588,7 +621,8 @@ ps_out main(PixelInputType input)
 		}
 
 		//Solve for the next intersection along the dimension that was just handled
-		next_intersections[intersected_dimension] = ray_plane_intersection(intersected_dimension, current_cube[intersected_dimension] + rasterization_directions_int[intersected_dimension], input.ray_direction, input.tex3D_position);
+		float along = (float)(current_cube[intersected_dimension] + rasterization_directions_int[intersected_dimension]) / (float)(modeldimensions[intersected_dimension] - 1);
+		next_intersections[intersected_dimension] = ray_plane_intersection_interpolation(intersected_dimension, along ,rasterization_pi[intersected_dimension]);
 
 		//Select the next intersected_dimension
 		//Could probably sort a little more efficiently
