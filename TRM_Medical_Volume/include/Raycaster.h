@@ -59,11 +59,22 @@ private:
 	};
 	static_assert((sizeof(minmax) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");	
 
+#pragma pack 4
+	struct skip
+	{
+		unsigned int relative;
+		unsigned int absolute;
+		unsigned int padding[2];
+	};
+	static_assert((sizeof(skip) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
+
 	std::vector<address> addresses_data;
 	std::vector<minmax> minmax_data;
-	std::vector<unsigned int> skips_data;
+	std::vector<skip> skips_data;
 
 	D3D11_SUBRESOURCE_DATA address_sr_data;
 	D3D11_SUBRESOURCE_DATA minmax_sr_data;
 	D3D11_SUBRESOURCE_DATA skips_sr_data;
+
+	skip get_skip(unsigned int level, unsigned int dimension, unsigned int index);
 };

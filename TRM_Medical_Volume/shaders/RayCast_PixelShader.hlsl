@@ -29,7 +29,13 @@ StructuredBuffer<minmax> volume_minmax : register(t2);
 //(0 to y_count) uint values that will range from 0 to the y_count of the level below
 //(0 to z_count) uint values that will range from 0 to the z_count of the level below
 //The 0 index of each of the above arrays will be zero, but this inefficient memory use will probably be worth avoiding the if statement required to handle returing 0
-StructuredBuffer<uint> skips : register(t3);
+struct skip
+{
+	uint relative;
+	uint absolute;
+	uint2 padding;
+};
+StructuredBuffer<skip> skips : register(t3);
 
 //General
 static const float maxfloat = 3.402823466e+38F;

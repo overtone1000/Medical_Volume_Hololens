@@ -264,8 +264,7 @@ void Build_minmaxtree(std::string directory, Data_3D<float>* vd)
 
 	rc.SaveRaycastingData_tofile(outfile);
 
-	//Raycaster rc_test;
-	//rc_test.LoadRaycastingData_fromfile(outfile);
-
 	//TRM_utils::console("Testing...");
+	//Raycaster rc_test;
+	//rc_test.LoadRaycastingData_fromfile(outfile);	
 }
