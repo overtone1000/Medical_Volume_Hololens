@@ -357,7 +357,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 
 		//handler->StartRayCastingTest1();
 		
-		//handler->StartRayCastingTest2();
+		handler->StartRayCastingTest2();
 		
 
 		handler->SetRaycastDisplay(true);

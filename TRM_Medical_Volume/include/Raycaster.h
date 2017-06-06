@@ -42,9 +42,7 @@ private:
 	{
 		unsigned int volume_minmax_start;
 		unsigned int skips_start;
-		unsigned int x_count;
-		unsigned int y_count;
-		unsigned int z_count;
+		unsigned int counts[3];
 		unsigned int slice_pitch;
 		unsigned int padding[2];
 	};

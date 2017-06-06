@@ -51,7 +51,9 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		UpdateAxesBuffers(device, 100 * ratio);
 		Update3DcursorBuffers(device, Modelspace_VolumeCenter(), 20 * ratio);
 		UpdateSliceRimBuffers(device);
-		UpdateRayCastingBuffers(device);
+		
+		//UpdateRayCastingBuffers(device);
+
 		TRM_utils::debug("Building orientation pairs.");
 		BuildOrientationPairs();
 
@@ -368,6 +370,7 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	pausecase.stop();
 	pausecase.reset();
 
+	render_raycast = false;
 	raycastingtest_initialized2 = false;
 
 	float meshrenderingtest2_corners[28];
@@ -562,7 +565,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 
 			//UpdateSliceRimBuffers(device);
 
-			UpdateRayCastingBuffers(device);
+			//UpdateRayCastingBuffers(device);
 
 			raycastingtest_initialized1 = true;
 		}
@@ -638,6 +641,8 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 	{
 		if (!raycastingtest_initialized2)
 		{
+			render_raycast = false;
+
 			//t3D->CreateTexture();
 
 			//Coordinate system needs to be inverted for DirectX
@@ -658,14 +663,13 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 
 			//UpdateSliceRimBuffers(device);
 
-			UpdateRayCastingBuffers(device);
-
 			t3D->update_isosurface_value(0.5);
+
+			t3D->rc.CreateRaycastingBuffers(device);
+			//UpdateRayCastingBuffers(device);
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;
-
-			t3D->rc.CreateRaycastingBuffers(device);
 		}		
 	}
 }

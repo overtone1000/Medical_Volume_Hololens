@@ -77,15 +77,15 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	current_address.volume_minmax_start = minmax_data.size();
 	current_address.skips_start = current_skips.size();
 
-	current_address.x_count = (data->width - 1);
-	current_address.y_count = (data->height - 1);
-	current_address.z_count = (data->depth - 1);
+	current_address.counts[0] = (data->width - 1);
+	current_address.counts[1] = (data->height - 1);
+	current_address.counts[2] = (data->depth - 1);
 
-	current_address.slice_pitch = current_address.x_count*current_address.y_count;
+	current_address.slice_pitch = current_address.counts[0]*current_address.counts[1];
 	//Add this address to addresses_data
 	addresses_data.push_back(current_address);
 
-	for (unsigned int n = 0; n < current_address.x_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[0]; n++)
 	{
 		current_skip.relative=(n);
 		current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
@@ -94,7 +94,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	current_skip.relative = (data->width - 1);//The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
 	current_skips.push_back(current_skip);
-	for (unsigned int n = 0; n < current_address.y_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[1]; n++)
 	{
 		current_skip.relative = (n);
 		current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
@@ -103,7 +103,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	current_skip.relative = (data->height - 1);//The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
 	current_skips.push_back(current_skip);
-	for (unsigned int n = 0; n < current_address.z_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[2]; n++)
 	{
 		current_skip.relative = (n);
 		current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
@@ -119,7 +119,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 		skips_data.push_back(*i);
 	}
 
-	minmax_data.reserve(minmax_data.size() + current_address.x_count*current_address.y_count*current_address.z_count);
+	minmax_data.reserve(minmax_data.size() + current_address.counts[0]*current_address.counts[1]*current_address.counts[2]);
 
 	unsigned int base_daughter_voxel[3];
 	unsigned int current_daughter_n;
@@ -128,10 +128,10 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	int max_dy;
 	int max_dz;
 
-	for (unsigned int z = 0; z < current_address.z_count; z++)
+	for (unsigned int z = 0; z < current_address.counts[2]; z++)
 	{
-		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.z_count));
-		base_daughter_voxel[2] = current_skips[(current_address.x_count + 1) + (current_address.y_count + 1) + z].relative;
+		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.counts[2]));
+		base_daughter_voxel[2] = current_skips[(current_address.counts[0] + 1) + (current_address.counts[1] + 1) + z].relative;
 		if (base_daughter_voxel[2] >= data->depth - (cube_voxel_width - 1))
 		{
 			max_dz = 0;
@@ -140,9 +140,9 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 		{
 			max_dz = cube_voxel_width-1;
 		}
-		for (unsigned int y = 0; y < current_address.y_count; y++)
+		for (unsigned int y = 0; y < current_address.counts[1]; y++)
 		{
-			base_daughter_voxel[1] = current_skips[(current_address.x_count + 1) + y].relative;
+			base_daughter_voxel[1] = current_skips[(current_address.counts[0] + 1) + y].relative;
 			if (base_daughter_voxel[1] >= data->height - (cube_voxel_width - 1))
 			{
 				max_dy = 0;
@@ -151,7 +151,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 			{
 				max_dy = cube_voxel_width - 1;
 			}
-			for (unsigned int x = 0; x < current_address.x_count; x++)
+			for (unsigned int x = 0; x < current_address.counts[0]; x++)
 			{
 				base_daughter_voxel[0] = current_skips[x].relative;
 				if (base_daughter_voxel[0] >= data->width - (cube_voxel_width - 1))
@@ -202,11 +202,11 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 
 	//Define the counts in each direction. Adding the modulo with a divide by 2 is just like rounding up.
 	//Subtract one since we are interested in cubes here
-	current_address.x_count = last_address.x_count / 2 + last_address.x_count % 2;
-	current_address.y_count = last_address.y_count / 2 + last_address.y_count % 2;
-	current_address.z_count = last_address.z_count / 2 + last_address.z_count % 2;
+	current_address.counts[0] = last_address.counts[0] / 2 + last_address.counts[0] % 2;
+	current_address.counts[1] = last_address.counts[1] / 2 + last_address.counts[1] % 2;
+	current_address.counts[2] = last_address.counts[2] / 2 + last_address.counts[2] % 2;
 
-	current_address.slice_pitch = current_address.x_count*current_address.y_count;
+	current_address.slice_pitch = current_address.counts[0]*current_address.counts[1];
 
 	//Add this address to addresses_data
 	addresses_data.push_back(current_address);
@@ -215,31 +215,31 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 
 	//This will work for the other MIPMAP levels, but not for the first one
 
-	for (unsigned int n = 0; n < current_address.x_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[0]; n++)
 	{
 		current_skip.relative=(n * 2);
 		current_skip.absolute = get_skip(last_level_index,0,current_skip.relative).absolute;
 		current_skips.push_back(current_skip);
 	}
-	current_skip.relative = (last_address.x_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	current_skip.relative = (last_address.counts[0]); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = get_skip(last_level_index, 0, current_skip.relative).absolute;
 	current_skips.push_back(current_skip);
-	for (unsigned int n = 0; n < current_address.y_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[1]; n++)
 	{
 		current_skip.relative = (n * 2);
 		current_skip.absolute = get_skip(last_level_index, 1, current_skip.relative).absolute;
 		current_skips.push_back(current_skip);
 	}
-	current_skip.relative = (last_address.y_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	current_skip.relative = (last_address.counts[1]); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = get_skip(last_level_index, 1, current_skip.relative).absolute;
 	current_skips.push_back(current_skip);
-	for (unsigned int n = 0; n < current_address.z_count; n++)
+	for (unsigned int n = 0; n < current_address.counts[2]; n++)
 	{
 		current_skip.relative = (n * 2);
 		current_skip.absolute = get_skip(last_level_index, 2, current_skip.relative).absolute;
 		current_skips.push_back(current_skip);
 	}
-	current_skip.relative = (last_address.z_count); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
+	current_skip.relative = (last_address.counts[2]); //The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = get_skip(last_level_index, 2, current_skip.relative).absolute;
 	current_skips.push_back(current_skip);
 
@@ -253,7 +253,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 	//Okay, need to fill the minmax_data appropriately here
 	TRM_utils::console("Filling minmax data.");
 
-	minmax_data.reserve(minmax_data.size() + current_address.x_count*current_address.y_count*current_address.z_count);
+	minmax_data.reserve(minmax_data.size() + current_address.counts[0]*current_address.counts[1]*current_address.counts[2]);
 
 	unsigned int base_daughter_voxel[3];
 	unsigned int current_daughter_n;
@@ -262,11 +262,11 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 	int max_dy;
 	int max_dz;
 
-	for (unsigned int z = 0; z < current_address.z_count; z++)
+	for (unsigned int z = 0; z < current_address.counts[2]; z++)
 	{
-		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.z_count));
-		base_daughter_voxel[2] = current_skips[(current_address.x_count + 1) + (current_address.y_count + 1) + z].relative;
-		if (base_daughter_voxel[2] == last_address.z_count - 1)
+		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.counts[2]));
+		base_daughter_voxel[2] = current_skips[(current_address.counts[0] + 1) + (current_address.counts[1] + 1) + z].relative;
+		if (base_daughter_voxel[2] == last_address.counts[2] - 1)
 		{
 			max_dz = 0;
 		}
@@ -274,10 +274,10 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 		{
 			max_dz = 1;
 		}
-		for (unsigned int y = 0; y < current_address.y_count; y++)
+		for (unsigned int y = 0; y < current_address.counts[1]; y++)
 		{
-			base_daughter_voxel[1] = current_skips[(current_address.x_count + 1) + y].relative;
-			if (base_daughter_voxel[1] == last_address.y_count - 1)
+			base_daughter_voxel[1] = current_skips[(current_address.counts[0] + 1) + y].relative;
+			if (base_daughter_voxel[1] == last_address.counts[1] - 1)
 			{
 				max_dy = 0;
 			}
@@ -285,10 +285,10 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 			{
 				max_dy = 1;
 			}
-			for (unsigned int x = 0; x < current_address.x_count; x++)
+			for (unsigned int x = 0; x < current_address.counts[0]; x++)
 			{
 				base_daughter_voxel[0] = current_skips[x].relative;
-				if (base_daughter_voxel[0] == last_address.x_count - 1)
+				if (base_daughter_voxel[0] == last_address.counts[0] - 1)
 				{
 					max_dx = 0;
 				}
@@ -305,7 +305,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 						for (unsigned int dx = 0; dx <= max_dx; dx++)
 						{
 							current_daughter_n = base_daughter_voxel[0] + dx;
-							current_daughter_n += (base_daughter_voxel[1] + dy)*last_address.x_count;
+							current_daughter_n += (base_daughter_voxel[1] + dy)*last_address.counts[0];
 							current_daughter_n += (base_daughter_voxel[2] + dz)*last_address.slice_pitch;
 
 							int index = last_address.volume_minmax_start + current_daughter_n;
@@ -335,10 +335,10 @@ Raycaster::skip Raycaster::get_skip(unsigned int level, unsigned int dimension, 
 	switch (dimension)
 	{
 	case 2:
-		skips_index += a.y_count + 1 + a.x_count + 1 + index;
+		skips_index += a.counts[1] + 1 + a.counts[0] + 1 + index;
 		break;
 	case 1:
-		skips_index += a.x_count + 1 + index;
+		skips_index += a.counts[0] + 1 + index;
 		break;
 	case 0:
 		skips_index += index;
@@ -465,7 +465,7 @@ bool Raycaster::BuildRaycastingData(Data_3D<float>* data)
 
 	//Drill all the way down to the 1x1x1 maxmin level
 	//The cost of the last levels in memory is low, and the performance benefit to memory usage ratio is probably the same
-	while (addresses_data.back().x_count > 1 || addresses_data.back().y_count > 1 || addresses_data.back().z_count > 1)
+	while (addresses_data.back().counts[0] > 1 || addresses_data.back().counts[1] > 1 || addresses_data.back().counts[2] > 1)
 	{
 		addminmaxlevel_from_minmaxlevel();
 	}
@@ -500,8 +500,8 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	unsigned int skips_size;
 	
 	address last_ad = addresses_data.back();
-	minmax_size = last_ad.volume_minmax_start  + last_ad.x_count*last_ad.y_count*last_ad.z_count;
-	skips_size = last_ad.skips_start + (last_ad.x_count + 1) + (last_ad.y_count + 1) + (last_ad.z_count + 1);
+	minmax_size = last_ad.volume_minmax_start  + last_ad.counts[0]*last_ad.counts[1]*last_ad.counts[2];
+	skips_size = last_ad.skips_start + (last_ad.counts[0] + 1) + (last_ad.counts[1] + 1) + (last_ad.counts[2] + 1);
 	TRM_utils::console(TRM_utils::tostring(minmax_size) + " minmax elements.");
 	TRM_utils::console(TRM_utils::tostring(skips_size) + " skips elements.");
 
