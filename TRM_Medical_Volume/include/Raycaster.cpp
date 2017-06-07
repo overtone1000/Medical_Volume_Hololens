@@ -12,6 +12,8 @@ Raycaster::~Raycaster()
 
 void Raycaster::Release()
 {
+	readytorender_flag = false;
+	bufferscreated_flag = false;
 	if (addresses != nullptr)
 	{
 		addresses->Release();
@@ -50,6 +52,13 @@ void Raycaster::UpdateRaycastingBuffers(ID3D11Device* dev)
 	//context->UpdateSubresource(volume_minmax, 0, nullptr, minmax_data.data(), 0, 0);
 	//context->UpdateSubresource(skips, 0, nullptr, skips_data.data(), 0, 0);
 
+	if (!bufferscreated_flag)
+	{
+		TRM_utils::console("Raycasting buffers not yet created. Waiting to create resource views.");
+		readytorender_flag = false;
+		return;
+	}
+
 	HRESULT d4 = dev->CreateShaderResourceView(addresses, &address_view_desc, &(addresses_view));
 	HRESULT d5 = dev->CreateShaderResourceView(volume_minmax, &volume_minmax_view_desc, &(volume_minmax_view));
 	HRESULT d6 = dev->CreateShaderResourceView(skips, &skips_view_desc, &(skips_view));
@@ -63,6 +72,11 @@ void Raycaster::UpdateRaycastingBuffers(ID3D11Device* dev)
 	if (d4 != S_OK || d5 != S_OK || d6 != S_OK)
 	{
 		TRM_utils::console("Error in raycasting optimization buffer resourceview creation.");
+		readytorender_flag = false;
+	}
+	else
+	{
+		readytorender_flag = true;
 	}
 }
 
@@ -450,6 +464,8 @@ bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 	skips_view_desc.Buffer.NumElements = skips_data.size();
 	skips_view_desc.Buffer.ElementOffset = 0;
 
+	bufferscreated_flag = true;
+
 	return true;
 }
 
@@ -481,6 +497,12 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	addresses_data.clear();
 	minmax_data.clear();
 	skips_data.clear();
+
+	//Bypass for debugging
+	addresses_data.push_back(address());
+	minmax_data.push_back(minmax());
+	skips_data.push_back(skip());
+	return true;
 
 	std::ifstream file;
 
@@ -570,4 +592,9 @@ ID3D11ShaderResourceView ** Raycaster::get_volume_minmax_view_pp()
 ID3D11ShaderResourceView ** Raycaster::get_skips_view_pp()
 {
 	return skips_view_pp;
+}
+
+bool Raycaster::ResourceviewsReady()
+{
+	return readytorender_flag;
 }

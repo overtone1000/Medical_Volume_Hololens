@@ -19,6 +19,7 @@ public:
 	ID3D11ShaderResourceView** get_addresses_view_pp();
 	ID3D11ShaderResourceView** get_volume_minmax_view_pp();
 	ID3D11ShaderResourceView** get_skips_view_pp();
+	bool ResourceviewsReady();
 private:
 	unsigned int maxmin_level_count; //use this instead of addresses_data.size(), as it may eventually be more economic to clear the arrays once the buffers have been created.
 	ID3D11Buffer* addresses;
@@ -33,7 +34,8 @@ private:
 	ID3D11ShaderResourceView** addresses_view_pp;
 	ID3D11ShaderResourceView** volume_minmax_view_pp;
 	ID3D11ShaderResourceView** skips_view_pp;
-
+	bool readytorender_flag = false;
+	bool bufferscreated_flag = false;
 	void addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned int cube_voxel_width);
 	void addminmaxlevel_from_minmaxlevel();
 

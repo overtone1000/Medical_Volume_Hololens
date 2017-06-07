@@ -370,6 +370,7 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	pausecase.stop();
 	pausecase.reset();
 
+	raycastingtest2 = false;
 	render_raycast = false;
 	raycastingtest_initialized2 = false;
 
@@ -418,6 +419,8 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 
 	t3D->CreateTexture();
 	t3D->rc.BuildRaycastingData(&(t3D->volumedata));
+
+	TRM_utils::debug("Raycasting test2 initialization finished.");
 	
 	raycastingtest2 = true;
 }
@@ -940,8 +943,9 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Done rendering marching cubes result.");
 	}
 
-	if (render_raycast)
+	if (render_raycast && t3D->rc.ResourceviewsReady())
 	{
+		//TRM_utils::debug("Rendering raycasting.");
 		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
 		deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
 		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
