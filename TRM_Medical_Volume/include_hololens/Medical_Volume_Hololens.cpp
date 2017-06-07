@@ -52,7 +52,8 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		Update3DcursorBuffers(device, Modelspace_VolumeCenter(), 20 * ratio);
 		UpdateSliceRimBuffers(device);
 		
-		//UpdateRayCastingBuffers(device);
+		UpdateRayCastingVertexBuffers(device);
+		t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
 
 		TRM_utils::debug("Building orientation pairs.");
 		BuildOrientationPairs();
@@ -568,7 +569,8 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 
 			//UpdateSliceRimBuffers(device);
 
-			//UpdateRayCastingBuffers(device);
+			UpdateRayCastingVertexBuffers(device);
+			t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
 
 			raycastingtest_initialized1 = true;
 		}
@@ -669,7 +671,8 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			t3D->update_isosurface_value(0.5);
 
 			t3D->rc.CreateRaycastingBuffers(device);
-			//UpdateRayCastingBuffers(device);
+			UpdateRayCastingVertexBuffers(device);
+			t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;

@@ -1,5 +1,39 @@
-Texture3D shaderTexture;
-SamplerState SampleType;
+Texture3D shaderTexture : register(t0);
+SamplerState SampleType : register(s0);
+
+//Provides the address information to access the two StructuredBuffers below for a given level
+struct address
+{
+	uint volume_minmax_start; //The starting index of this level in the volume_minmax StructuredBuffer
+	uint skips_start; //The starting index of this level in the skips StructuredBuffer
+	uint3 counts; //Number of cubes along each axis
+	uint slice_pitch; //Number of cubes per slice (for quicker indexing)
+	uint2 padding;
+};
+//This buffer contains the means to address the desired portions of the volume_minmax and skips buffers
+StructuredBuffer<address> addresses : register(t1);
+
+struct minmax
+{
+	float min;
+	float max;
+	float2 padding;
+};
+//This buffer contains the minimum and maximum texture values for a given cube in a given level
+StructuredBuffer<minmax> volume_minmax : register(t2);
+//This buffer contains the information needed to convert from the cube space of a given level to the cube space of the level below
+//Each level starts at address.skips_start and contains:
+//(0 to x_count) uint values that will range from 0 to the x_count of the level below
+//(0 to y_count) uint values that will range from 0 to the y_count of the level below
+//(0 to z_count) uint values that will range from 0 to the z_count of the level below
+//The 0 index of each of the above arrays will be zero, but this inefficient memory use will probably be worth avoiding the if statement required to handle returing 0
+struct skip
+{
+	uint relative;
+	uint absolute;
+	uint2 padding;
+};
+StructuredBuffer<skip> skips : register(t3);
 
 //General
 static const float maxfloat = 3.402823466e+38F;
@@ -14,6 +48,7 @@ static const float error_threshold = 0.01f;
 static const float delta_threshold = 0.01f;
 static const uint iterationlimit_isosurface = 10;
 static const uint iterationlimit_volume = 10000;
+static const uint interationlimit_basecube = 64; //heirarchical enumeration lowest level can contain no more than 4 x 4 x 4 cubes
 
 cbuffer ModelConstantBuffer : register(b0)
 {
@@ -36,7 +71,7 @@ cbuffer ImageConstants : register(b2)
 	float WindowCenter;
 	float WindowWidth;
 	float isosurface_value;
-	float EmptyBuffer2;
+	uint maxmin_level_count;
 };
 
 cbuffer ColorBuffer : register(b3)
@@ -52,27 +87,6 @@ cbuffer TransformsBuffer : register(b4)
 	float4x4 modelToTexture_normal;
 	uint4 modeldimensions;
 };
-
-/*
-//The buffer and functions that use it probably need to be replaced
-cbuffer MatrixBuffer : register(b5)
-{
-    matrix texturespace_to_realspace_transformmatrix;
-    matrix realspace_to_texturespace_transformmatrix;
-};
-
-float3 realspace_to_texturespace(float3 realcoordinates, float normal){
-	//If the vector is a normal, pass 0 to normal. If not, pass 1.
-	float4 result=mul(float4(realcoordinates,normal), realspace_to_texturespace_transformmatrix);
-	return float3(result.x,result.y,result.z);
-}
-
-float3 texturespace_to_realspace(float3 texturecoordinates, float normal){
-//If the vector is a normal, pass 0 to normal. If not, pass 1.
-	float4 result=mul(float4(texturecoordinates,normal), texturespace_to_realspace_transformmatrix);
-	return float3(result.x,result.y,result.z);
-}
-*/
 
 float3 texturespace_to_voxelspace(float3 tex)
 {
@@ -90,24 +104,8 @@ struct ps_out
 	float depth : SV_Depth;
 };
 
-struct opt_point
-{
-	bool above_isosurface_value;
-	float3 texture_position;
-	float texture_value;
-};
 
-struct intersection_result
-{
-	bool valid;
-	float3 texture_position;
-	float3 world_position;
-	float3 world_normal;
-};
 
-//////////////
-// TYPEDEFS //
-//////////////
 struct PixelInputType
 {
 	uint slice_orientation : TEXCOORD0;
@@ -120,30 +118,23 @@ struct PixelInputType
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
-struct ray_plane_solution
-{
-	float3 position;
-	bool exists;
-};
-
+// This provides the final color for a given point (the standard PixelShader code).
 struct GetColorInputType
 {
 	float4 world_position;
 	float3 ray_direction;
 	float3 world_normal;
 };
-
-// This provides the final color for a given point (the standard PixelShader code).
 float4 getcolor(GetColorInputType input, float4 basecolor)
 {
 	float3 lightDiffuseColorValue = float3(1.f, 1.f, 1.f);
-	float3 objectBaseColorValue = basecolor; //float4(1, 1, 1, 1);//
+	float3 objectBaseColorValue = basecolor.xyz; //float4(1, 1, 1, 1);//
 
 	// N is the surface normal, which points directly away from the surface.
 	float3 N = normalize(input.world_normal);
 
 	// L is the light incident vector, which is a normal that points from the surface to the light.
-	float3 lightIncidentVectorNotNormalized = float3(lightPosition.xyz - input.world_position);
+	float3 lightIncidentVectorNotNormalized = float3(lightPosition.xyz - input.world_position.xyz);
 	float  distanceFromSurfaceToLight = length(lightIncidentVectorNotNormalized);
 	float  oneOverDistanceFromSurfaceToLight = float(1.f) / distanceFromSurfaceToLight;
 	float3 L = normalize(lightIncidentVectorNotNormalized);
@@ -207,102 +198,165 @@ float3x3 inverse(float3x3 input, float det)
 	return result;
 }
 
-ray_plane_solution ray_plane_intersection(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
-{	
+//Plane intersection finding
+struct ray_plane_solution
+{
+	float3 position;
+	bool exists;
+};
+ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
+{
 	//ray_plane_solution is not in a cartesian space; rayplane_solution.position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
 	//in other words, the position is S_tex + position[0]*K_tex
 
-		float3 Kqu;
-		float3 Kqw;
-		float3 Sq;
+	float3 Kqu=float3(0,0,0);
+	float3 Kqw = float3(0, 0, 0);
+	float3 Sq = float3(0, 0, 0);
 
-		//0s are the first indices so are the near borders of the intersectable planes
-		//These are the last indices so are the far borders of the intersectable planes
+	//0s are the first indices so are the near borders of the intersectable planes
+	//These are the last indices so are the far borders of the intersectable planes
 
-		uint max_x = modeldimensions[0] - (uint)1;
-		uint max_y = modeldimensions[1] - (uint)1;
-		uint max_z = modeldimensions[2] - (uint)1;
+	uint max_x = modeldimensions[0] - (uint)1;
+	uint max_y = modeldimensions[1] - (uint)1;
+	uint max_z = modeldimensions[2] - (uint)1;
 
-		max_x = 1;
-		max_y = 1;
-		max_z = 1;
-		
-		ray_plane_solution result;
-				
-		if(slice_orientation==0){ //Width. X-constant planes, Kqu is y, Kqw is z //used to be 2
-			if(K_tex.x==0){result.exists=false;result.position =float3(0,0,0);return result;}
-			Sq=(voxelspace_to_texturespace(uint3(slice_index,0,0)));
-			Kqu=(voxelspace_to_texturespace(uint3(slice_index, max_y,0)));
-			Kqw=(voxelspace_to_texturespace(uint3(slice_index,0, max_z)));
-		}
-		if(slice_orientation==1){ //Height. Y-constant planes, Kqu is x, Kqw is z //used to be 3
-			if(K_tex.y==0){result.exists=false;result.position =float3(0,0,0);return result;}
-			Sq=(voxelspace_to_texturespace(uint3(0,slice_index,0)));
-			Kqu=(voxelspace_to_texturespace(uint3(max_x,slice_index,0)));
-			Kqw=(voxelspace_to_texturespace(uint3(0,slice_index, max_z)));
-		}
-		if (slice_orientation == 2) { //Depth. Z-constant planes, Kqu is x, Kqw is y //used to be 1
-			if (K_tex.z == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
-			Sq = (voxelspace_to_texturespace(uint3(0, 0, slice_index)));
-			Kqu = (voxelspace_to_texturespace(uint3(max_x, 0, slice_index)));
-			Kqw = (voxelspace_to_texturespace(uint3(0, max_y, slice_index)));
-		}
-				
-		matrix <float, 3, 3> A = { -K_tex.x, Kqu.x-Sq.x, Kqw.x-Sq.x, // row 1
-                                   -K_tex.y, Kqu.y-Sq.y, Kqw.y-Sq.y, // row 2
-                                   -K_tex.z, Kqu.z-Sq.z, Kqw.z-Sq.z};
-                                   
-		matrix <float, 3, 1> B = { S_tex.x-Sq.x, S_tex.y-Sq.y, S_tex.z-Sq.z };
-		
-		float det=determinant(A);
-				
-		if( det != 0 )
-		{
-			result.exists = true;
-			result.position =mul(inverse(A,det),B);
-		}
-		else
-		{
-			result.exists = false;
-		}
-		
-		return result;
+	max_x = 1;
+	max_y = 1;
+	max_z = 1;
+
+	ray_plane_solution result;
+
+	if (slice_orientation == 0) { //Width. X-constant planes, Kqu is y, Kqw is z //used to be 2
+		if (K_tex.x == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		Sq = (voxelspace_to_texturespace(uint3(slice_index, 0, 0)));
+		Kqu = (voxelspace_to_texturespace(uint3(slice_index, max_y, 0)));
+		Kqw = (voxelspace_to_texturespace(uint3(slice_index, 0, max_z)));
+	}
+	if (slice_orientation == 1) { //Height. Y-constant planes, Kqu is x, Kqw is z //used to be 3
+		if (K_tex.y == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		Sq = (voxelspace_to_texturespace(uint3(0, slice_index, 0)));
+		Kqu = (voxelspace_to_texturespace(uint3(max_x, slice_index, 0)));
+		Kqw = (voxelspace_to_texturespace(uint3(0, slice_index, max_z)));
+	}
+	if (slice_orientation == 2) { //Depth. Z-constant planes, Kqu is x, Kqw is y //used to be 1
+		if (K_tex.z == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		Sq = (voxelspace_to_texturespace(uint3(0, 0, slice_index)));
+		Kqu = (voxelspace_to_texturespace(uint3(max_x, 0, slice_index)));
+		Kqw = (voxelspace_to_texturespace(uint3(0, max_y, slice_index)));
+	}
+
+	matrix <float, 3, 3> A = { -K_tex.x, Kqu.x - Sq.x, Kqw.x - Sq.x, // row 1
+		-K_tex.y, Kqu.y - Sq.y, Kqw.y - Sq.y, // row 2
+		-K_tex.z, Kqu.z - Sq.z, Kqw.z - Sq.z };
+
+	matrix <float, 3, 1> B = { S_tex.x - Sq.x, S_tex.y - Sq.y, S_tex.z - Sq.z };
+
+	float det = determinant(A);
+
+	if (det != 0)
+	{
+		result.exists = true;
+		result.position = mul(inverse(A, det), B);
+	}
+	else
+	{
+		result.exists = false;
+	}
+
+	return result;
 }
 
-uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_intersection, bool rasterizing_positive[3])
+struct plane_intersections
 {
-	//This returns the voxel space coordinates of the top left corner of a cube in the 3D texture
-	float3 vox_intersection = texturespace_to_voxelspace(tex3D_intersection);
-	uint3 retval;
-	for (uint n = 0; n < uint(3); n++)
+	bool exists;
+	ray_plane_solution near;
+	ray_plane_solution far;
+};
+
+struct rasterization
+{
+	//Rasterization parameters
+	uint3 rasterization_directions_int;
+	uint3 rasterization_directions_cube;
+	bool rasterizing_positive[3];
+	plane_intersections rasterization_pi[3];
+};
+
+ray_plane_solution ray_plane_intersection_interpolation(uint slice_orientation, float along, rasterization rp)
+{
+	ray_plane_solution retval;
+	plane_intersections pi = rp.rasterization_pi[slice_orientation];
+	if (!pi.exists)
 	{
-		if (n == intersection_orientation)
-		{
-			retval[n] = uint(round(vox_intersection[n]));
-			if (!(rasterizing_positive[n]))
-			{
-				retval[n] -= uint(1);
-			}
-		}
-		else
-		{
-			retval[n] = uint(floor(vox_intersection[n]));
-		}
+		retval.exists = false;
+		retval.position = float3(0, 0, 0);
+		return retval;
 	}
+	retval.exists = true;
+	retval.position = lerp(pi.near.position, pi.far.position, along);
 	return retval;
 }
 
+rasterization initialize_rasterization(PixelInputType input)
+{
+	rasterization retval;
+
+	[unroll]for (uint i = 0; i < (uint)3; i++) //[unroll]
+	{
+		float3 thispositive = float3(0, 0, 0);
+		thispositive[i] = 1.0f;
+		//If the dot product is negative (i.e. rasterizing in negative direction), make bool flase.
+		//dot(thispositive, input.ray_direction)
+		if (input.ray_direction[i] < 0.0f)
+		{
+			retval.rasterization_directions_int[i] = (uint)0; //Rasterizing negative. Don't add a voxel index.
+			retval.rasterization_directions_cube[i] = (uint) (-1);
+			retval.rasterizing_positive[i] = false;
+		}
+		else
+		{
+			retval.rasterization_directions_int[i] = (uint)1; //Rasterizing positive. Add a voxel index.
+			retval.rasterization_directions_cube[i] = (uint)1;
+			retval.rasterizing_positive[i] = true;
+		}
+	}
+
+	//Fill plane intersections, which will be interpolated to find subsequent intersections
+	[unroll]for (uint i2 = 0; i2 < (uint)3; i2++) //[unroll]
+	{
+		retval.rasterization_pi[i2].near = ray_plane_intersection_analytical(i2, 0, input.ray_direction, input.tex3D_position);
+		retval.rasterization_pi[i2].far = ray_plane_intersection_analytical(i2, modeldimensions[i2] - 1, input.ray_direction, input.tex3D_position);
+		retval.rasterization_pi[i2].exists = (retval.rasterization_pi[i2].near.exists && retval.rasterization_pi[i2].far.exists);
+	}
+
+	return retval;
+}
+
+//Point and value structure and finding function
+struct opt_point
+{
+	bool above_isosurface_value;
+	float3 texture_position;
+	float texture_value;
+};
 opt_point GetOptPoint(float3 texture_position)
 {
 	opt_point retval;
 	retval.texture_position = texture_position;
-	retval.texture_value = shaderTexture.Sample(SampleType, texture_position);
+	retval.texture_value = shaderTexture.Sample(SampleType, texture_position).x;
 	retval.above_isosurface_value = retval.texture_value > isosurface_value;
 	return retval;
 }
 
+//Isosurface intersection finding
+struct intersection_result
+{
+	bool valid;
+	float3 texture_position;
+	float3 world_position;
+	float3 world_normal;
+};
 static const uint initialsectioncount_isosurface = 4;
-
 intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near_init, opt_point far_init)
 {
 	intersection_result retval;
@@ -344,7 +398,7 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float last_error=maxfloat;
 	float this_error;
 	
-	for (uint iter = 0; iter < iterationlimit_isosurface; iter++)
+	for (uint iter2 = 0; iter2 < iterationlimit_isosurface; iter2++)
 	{
 		along = (isosurface_value - near.texture_value) / (far.texture_value - near.texture_value);
 
@@ -378,11 +432,11 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	float3 texturenormal;
 
 	//Sampling solution
-	for (int i = 0; i < 3; i++)
+	[unroll]for (int i = 0; i < 3; i++)
 	{
 		float3 d = float3(0, 0, 0);
 		d[i] = 0.25/modeldimensions[i];
-		texturenormal[i] = shaderTexture.Sample(SampleType, mid.texture_position + d) - shaderTexture.Sample(SampleType, mid.texture_position - d);
+		texturenormal[i] = shaderTexture.Sample(SampleType, mid.texture_position + d).x - shaderTexture.Sample(SampleType, mid.texture_position - d).x;
 	}
 	texturenormal = normalize(texturenormal);
 
@@ -430,7 +484,7 @@ intersection_result Isosurface_Intersection_Numerical(uint3 cube, opt_point near
 	{
 		fix *=float4(-1.0f,-1.0f,-1.0f,1.0f);
 	}
-	retval.world_normal = normalize(fix);
+	retval.world_normal = normalize(fix).xyz;
 
 	
 	//DEBUGGING
@@ -481,221 +535,560 @@ bool validcube(uint3 cube)
 	return true;
 }
 
+struct level_status
+{
+	bool outside_parent;
+	uint level;
+	uint3 mmcube;
+	float3 entry_t3d;
+	uint entry_slice_orientation;
+	ray_plane_solution next_intersections[3];
+	uint next_intersected_dimension;
+	uint3 daughter_exit_indices;
+};
+
+struct basecube_status
+{
+	bool outside_parent;
+	uint3 cube;
+	ray_plane_solution last_intersection;
+	ray_plane_solution next_intersections[3];
+	uint next_intersected_dimension;
+};
+
+//This is loop safe.
+struct flankingskips
+{
+	skip low;
+	skip high;
+};
+flankingskips get_flanking_skips(uint level, uint dimension, uint index)
+{
+	flankingskips retval;
+
+	address a = addresses[level];
+	uint skips_index = a.skips_start;
+	switch (dimension)
+	{
+	case 0: skips_index += index; break;
+	case 1: skips_index += index + a.counts[0] + 1; break;
+	case 2: skips_index += index + a.counts[0] + 1 + a.counts[1] + 1; break;
+	default: skips_index = 0; break;
+	} 
+	retval.low=skips[skips_index];
+	retval.high = skips[skips_index + 1];
+	return retval;
+}
+skip get_near_skip(level_status l, rasterization rp)
+{
+	address a = addresses[l.level];
+	uint skips_index = a.skips_start;
+	switch (l.next_intersected_dimension)
+	{
+	case 0: skips_index += l.mmcube[0] + (uint(1) - rp.rasterization_directions_int[0]); break;
+	case 1: skips_index += l.mmcube[1] + (uint(1) - rp.rasterization_directions_int[1]) + a.counts[0] + 1; break;
+	case 2: skips_index += l.mmcube[2] + (uint(1) - rp.rasterization_directions_int[2]) + a.counts[0] + 1 + a.counts[1] + 1; break;
+	default: skips_index = 0; break;
+	}
+	return skips[skips_index];
+}
+skip get_far_skip(level_status l, rasterization rp)
+{
+	address a = addresses[l.level];
+	uint skips_index = a.skips_start;
+	switch (l.next_intersected_dimension)
+	{
+		case 0: skips_index += l.mmcube[0] + rp.rasterization_directions_int[0]; break;
+		case 1: skips_index += l.mmcube[1] + rp.rasterization_directions_int[1] + a.counts[0] + 1; break;
+		case 2: skips_index += l.mmcube[2] + rp.rasterization_directions_int[2] + a.counts[0] + 1 + a.counts[1] + 1; break;
+		default: skips_index = 0; break;
+	}
+	return skips[skips_index];
+}
+
+//This is loop safe
+//Advance to the next intersected mmcube within the level if still in the parent mmcube. If not, return false.
+level_status advance_within_level(level_status parent, level_status s, rasterization rp)
+{
+	s.outside_parent = false;
+	uint index;
+	uint askip;
+	float along;
+	switch (s.next_intersected_dimension)
+	{
+	case (uint)0:
+		if (rp.rasterizing_positive[0])
+		{
+			s.mmcube[0]++;
+		}
+		else
+		{
+			s.mmcube[0]--;
+		}
+
+		if (s.mmcube[0] >= parent.daughter_exit_indices[0]) { 
+			s.outside_parent = true;
+			break;
+		}
+
+		index = s.mmcube[0] + rp.rasterization_directions_int[0];
+		askip = get_far_skip(s,rp).absolute;
+		along = (float)(askip) / (float)(modeldimensions[0] - 1);
+		s.next_intersections[0] = ray_plane_intersection_interpolation(0, along, rp);
+
+		break;
+	case (uint)1:
+		if (rp.rasterizing_positive[1])
+		{
+			s.mmcube[1]++;
+		}
+		else
+		{
+			s.mmcube[1]--;
+		}
+
+		if (s.mmcube[1] >= parent.daughter_exit_indices[1]) {
+			s.outside_parent = true;
+			break;
+		}
+
+		index = s.mmcube[1] + rp.rasterization_directions_int[1];
+		askip = get_far_skip(s, rp).absolute;
+		along = (float)(askip) / (float)(modeldimensions[1] - 1);
+		s.next_intersections[1] = ray_plane_intersection_interpolation(1, along,rp);
+
+		break;
+	case (uint)2:
+		if (rp.rasterizing_positive[2])
+		{
+			s.mmcube[2]++;
+		}
+		else
+		{
+			s.mmcube[2]--;
+		}
+
+		if (s.mmcube[2] >= parent.daughter_exit_indices[2]) {
+			s.outside_parent = true;
+			break;
+		}
+
+		index = s.mmcube[2] + rp.rasterization_directions_int[2];
+		askip = get_far_skip(s, rp).absolute;
+		along = (float)(askip) / (float)(modeldimensions[2] - 1);
+		s.next_intersections[2] = ray_plane_intersection_interpolation(2, along, rp);
+
+		break;
+	default:
+		s.outside_parent = true;
+		break;
+	}
+	
+	if (!s.outside_parent)
+	{
+		float min_len = maxfloat;
+		[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
+		{
+			if (s.next_intersections[n].exists)
+			{
+				if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
+				{
+					min_len = s.next_intersections[n].position[0];
+					s.next_intersected_dimension = n;
+				}
+			}
+		}
+	}
+	return s;
+}
+
+//This is loop safe
+//Find base level cube from intersection
+uint3 cube_from_intersection(uint intersection_orientation, float3 tex3D_intersection, bool rasterizing_positive[3])
+{
+	//This returns the voxel space coordinates of the top left corner of a cube in the 3D texture
+	float3 vox_intersection = texturespace_to_voxelspace(tex3D_intersection);
+	uint3 retval;
+	[unroll]for (uint n = 0; n < uint(3); n++) //[unroll]
+	{
+		if (n == intersection_orientation)
+		{
+			retval[n] = uint(round(vox_intersection[n]));
+			if (!(rasterizing_positive[n]))
+			{
+				retval[n] -= uint(1);
+			}
+		}
+		else
+		{
+			retval[n] = uint(floor(vox_intersection[n]));
+		}
+	}
+	return retval;
+}
+
+//This is loop safe
+basecube_status initialize_basecube(level_status parent, rasterization rp)
+{
+	/*
+	bool outside_parent;
+	uint3 cube;
+	ray_plane_solution last_intersection;
+	ray_plane_solution next_intersections[3];
+	uint next_intersected_dimension;
+	*/
+	basecube_status retval;
+	retval.cube = cube_from_intersection(parent.entry_slice_orientation, parent.entry_t3d, rp.rasterizing_positive);
+	retval.last_intersection.position = parent.entry_t3d;
+	retval.last_intersection.exists = true;
+	//retval.next_intersections[0] = retval.last_intersection;
+	//retval.next_intersections[1] = retval.last_intersection;
+	//retval.next_intersections[2] = retval.last_intersection;
+	retval.outside_parent = false;
+	float min_len = maxfloat; //max float
+	retval.next_intersected_dimension = 3;
+	[unroll]for (uint i = 0; i < (uint)3; i++) //[unroll]
+	{
+		float along = (float)(retval.cube[i] + rp.rasterization_directions_int[i]) / (float)(modeldimensions[i] - 1);
+		retval.next_intersections[i] = ray_plane_intersection_interpolation(i, along, rp);
+
+		if (retval.next_intersections[i].exists)
+		{
+			if (retval.next_intersections[i].position[0] > 0 && retval.next_intersections[i].position[0] < min_len)
+			{
+				min_len = retval.next_intersections[i].position[0];
+				retval.next_intersected_dimension = i;
+			}
+		}
+	}
+
+	return retval;
+}
+
+//This is loop safe. Have to keep loops unrolled.
+basecube_status advance_basecube(level_status parent, basecube_status bc, rasterization rp)
+{
+	basecube_status retval;
+
+	//This fixes this function. Must be something called in the loop below.
+	/*
+	retval = bc;
+	return retval;
+	*/
+
+	[unroll]for (uint int_dim = 0; int_dim < uint(3); int_dim++) //[unroll]
+	{
+		if (int_dim == bc.next_intersected_dimension)
+		{
+			bc.cube[int_dim] += 1;
+			if (bc.cube[int_dim] >= parent.daughter_exit_indices[int_dim])
+			{
+				retval = bc;
+				retval.outside_parent = true;
+				return retval;
+			}
+
+			bc.last_intersection = bc.next_intersections[int_dim];
+
+			float along = (float)(bc.cube[int_dim] + rp.rasterization_directions_int[int_dim]) / (float)(modeldimensions[int_dim] - 1);
+			bc.next_intersections[int_dim] = ray_plane_intersection_interpolation(int_dim, along, rp);
+
+			float min_len = maxfloat; //max float
+			bc.next_intersected_dimension = 3;
+			[unroll]for (uint i = 0; i < (uint)3; i++) //[unroll]
+			{
+				if (bc.next_intersections[i].exists)
+				{
+					if (bc.next_intersections[i].position[0] > 0 && bc.next_intersections[i].position[0] < min_len)
+					{
+						min_len = bc.next_intersections[i].position[0];
+						bc.next_intersected_dimension = i;
+					}
+				}
+			}
+			break;
+		}
+	}
+
+	retval = bc;
+	retval.outside_parent = false;
+	return retval;
+}
+
+//This is loop safe
+//Initialize the next_intersections of a level
+level_status initialize_level(level_status s, rasterization rp)
+{
+	float min_len = maxfloat;
+	[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
+	{
+		uint index = s.mmcube[n] + rp.rasterization_directions_int[n];
+		skip thisskip = get_far_skip(s,rp);
+		uint askip = thisskip.absolute;
+		s.daughter_exit_indices[n] = thisskip.relative;
+		float along = (float)(askip) / (float)(modeldimensions[n] - 1);
+
+		s.next_intersections[n] = ray_plane_intersection_interpolation(n, along, rp);
+		if (s.next_intersections[n].exists)
+		{
+			if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
+			{
+				min_len = s.next_intersections[n].position[0];
+				s.next_intersected_dimension = n;
+			}
+		}
+	}
+	return s;
+}
+
+//Get the right daughter level mmcube and then initialize its next_intersections
+level_status get_daughter_level_status(level_status s, rasterization rp)
+{
+	level_status retval=s;
+	retval.mmcube = uint3(0, 0, 0);
+	retval.level = s.level + 1;
+	retval.entry_t3d = s.entry_t3d;
+	retval.entry_slice_orientation = s.entry_slice_orientation;
+
+	float3 vox_intersection = texturespace_to_voxelspace(s.entry_t3d);
+	
+	
+	[unroll]for (uint n = 0; n < (uint)3; n++)
+	{
+		if (n == s.entry_slice_orientation)
+		{
+			//For the dimension intersecting, just reference the parent level skips relative value to get the mmcubecoordinate for this dimension
+			if (rp.rasterizing_positive[n])
+			{
+				retval.mmcube = uint3(1, 1, 1);
+				return retval;
+				retval.mmcube[n] = get_near_skip(s, rp).relative;
+			}
+			else
+			{
+				retval.mmcube[n] = get_far_skip(s, rp).relative;
+			}
+		}
+		else
+		{
+			//Get the parent skips to use their relatives to determine the range along this dimension in the child level
+			flankingskips parent_skips = get_flanking_skips(s.level, n, s.mmcube[n]);
+			
+			//use vox_intersection from above to determine the right mmcube in the child level
+			flankingskips child_skips;
+			
+			[loop]for (uint testindex = parent_skips.low.relative; testindex < parent_skips.high.relative; testindex++) //also tried unroll[8]
+			{
+				child_skips = get_flanking_skips(retval.level, n, retval.mmcube[n]);
+				if (vox_intersection[n] >= (float)child_skips.low.absolute && vox_intersection[n] <= (float)child_skips.high.absolute)
+				{
+					retval.mmcube[n] = testindex;
+					break;
+				}
+				else
+				{
+					//Test shows this is never called
+				}
+			}
+		}
+	}
+
+	
+	//This compiles..
+	retval=initialize_level(retval, rp);
+	return retval;
+}
+
+//This is loop safe
+bool mmcube_contains_threshold(level_status s)
+{
+	address a = addresses[s.level];
+	uint mm_index = s.mmcube[0] + s.mmcube[1] * a.counts[0] + s.mmcube[2] * a.slice_pitch;
+	minmax mm = volume_minmax[mm_index];
+	return mm.min<isosurface_value && mm.max>isosurface_value;
+}
+
+static const uint maximum_levels = 20; //20 levels could handle over 1E6 voxels along a given direction. More than enough.
+
+//This is loop safe
+ps_out getfinalcolor(intersection_result isosurfaceint, PixelInputType input)
+{
+	ps_out retval;
+
+	//float4 world_position = float4(isosurfaceint.world_position, 1.0);
+
+	float4 world_position = float4(isosurfaceint.texture_position, 1.0);
+	world_position = mul(world_position, textureToModel);
+	world_position = mul(world_position, modelToWorld);
+
+	float4 screen_position = mul(world_position, viewProjection[input.idx]);
+
+	GetColorInputType colorfunctioninput;
+	colorfunctioninput.world_normal = isosurfaceint.world_normal;
+	colorfunctioninput.world_position = world_position;
+	//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.idx]).xyz);
+	colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.idx]).xyz);
+
+	//This is slower, the above is faster, but it looks right
+	//float4 fix = float4(input.ray_direction, 1.0);
+	//fix = mul(fix, textureToModel_normal);
+	//colorfunctioninput.ray_direction = mul(fix, modelToWorld_normal);
+
+
+
+	//This looks good
+	//retval.color = float4(colorfunctioninput.world_normal, 1.0);
+
+	//This looks good
+	//retval.color = float4(colorfunctioninput.ray_direction,1.0);
+
+	//This looks right.
+	//retval.color = float4(isosurfaceint.texture_position,1.0);
+	//retval.color = float4(isosurfaceint.world_normal, 1.0);
+
+	//This seems okay. XZ confirmed quantitatively. Y is good qualitatively.
+	//retval.color = world_position;
+
+	//This is right
+	//retval.color = screen_position;
+
+	//For testing
+	//retval.color = getcolor(colorfunctioninput, retval.color);
+
+	retval.color = getcolor(colorfunctioninput, meshcolor);
+
+	//Debug statement
+	//This correctly calculates depth. This is evidence that colorfunctioninput.world_position is still incorrect.
+	//screen_position = mul(input.world_position, viewProjection[input.idx]);
+
+	//This works.
+	//float4 test = float4(input.tex3D_position, 1.0);
+	//This DOES NOT appear to work...
+	//float4 test = float4(input.tex3D_position, 1.0);
+	//screen_position = mul(mul(mul(test, textureToModel),modelToWorld),viewProjection[input.idx]);
+
+	//This works, and so do other transforms. Suggests no transform is incorrect good.
+	//float4 test2 = mul(mul(mul(mul(float4(isosurfaceint.texture_position,1.0f), textureToModel),modelToWorld),worldToModel), modelToTexture);
+	//retval.color = test2;
+
+	//This depth isn't right. World_Position must be wrong; at least depth is
+	//retval.depth = screen_position.z / input.clip_position.w; //This still doesn't work well
+
+	retval.depth = screen_position.z / screen_position.w;
+	
+	return retval;
+}
+
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
 	retval.depth = input.screen_position.z;
+	
+	rasterization rp = initialize_rasterization(input);
 
-	//Build a float array of coefficients to make rasterization more efficient
-	uint3 rasterization_directions_int;
-	uint3 rasterization_directions_cube;
-	bool rasterizing_positive[3];
-	for (uint i = 0; i < (uint)3; i++)
+
+	level_status level_statuses[maximum_levels];
+	uint current_level = 0;
+	level_statuses[current_level].level = current_level;
+	level_statuses[current_level].mmcube = uint3(0, 0, 0);
+	level_statuses[current_level].entry_t3d = input.tex3D_position;
+	level_statuses[current_level].entry_slice_orientation = input.slice_orientation;
+
+	//current_level = 1;
+	//level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level - 1], rp);
+
+	//This initialization is fine, but need to define the best way to determine what the mmcube is for sublevels. Probably use relative skips...
+
+	level_statuses[current_level] = initialize_level(level_statuses[current_level], rp);
+	uint iterations = iterationlimit_volume-25;
+
+	bool in_basecubes = false;
+	bool escaping_levels = false;
+	basecube_status bc;
+
+	[loop]while (iterations < iterationlimit_volume)
 	{
-		float3 thispositive = float3(0, 0, 0);
-		thispositive[i] = 1.0f;
-		//If the dot product is negative (i.e. rasterizing in negative direction), make bool flase.
-		//dot(thispositive, input.ray_direction)
-		if (input.ray_direction[i] < 0.0f)
+		if (in_basecubes)
 		{
-			rasterization_directions_int[i] = (uint)0; //Rasterizing negative. Don't add a voxel index.
-			rasterization_directions_cube[i] = (uint) (-1);
-			rasterizing_positive[i] = false;
-		}
-		else
-		{
-			rasterization_directions_int[i] = (uint)1; //Rasterizing positive. Add a voxel index.
-			rasterization_directions_cube[i] = (uint)1;
-			rasterizing_positive[i] = true;
-		}
-	}
-
-	uint3 current_cube = cube_from_intersection(input.slice_orientation, input.tex3D_position, rasterizing_positive); //Initialize current_cube from the PixelShader input
-
-	opt_point current_optpoint = GetOptPoint(input.tex3D_position); //Initialize current_optpoint as well
-
-	//Looks right for 3x3x3 texture3D, so cube_from_intersection is working
-	//float3 color = float3(current_cube) / (float3(2, 2, 2));
-	//retval.color = float4(color,1.0);
-	//return retval;
-
-	ray_plane_solution next_intersections[3];
-	float min_len;
-	uint intersected_dimension;
-	uint last_intersected_dimension;
-	opt_point next_optpoint;
-	intersection_result isosurfaceint;
-	isosurfaceint.valid = false;
-
-	min_len = maxfloat; //max float
-	intersected_dimension = 3;
-	for (uint i = 0; i < (uint)3; i++)
-	{
-		next_intersections[i] = ray_plane_intersection(i, current_cube[i] + rasterization_directions_int[i], input.ray_direction, input.tex3D_position);
-
-		if (next_intersections[i].exists)
-		{
-			if (next_intersections[i].position[0] > 0 && next_intersections[i].position[0] < min_len)
+			if (bc.outside_parent)
 			{
-				min_len = next_intersections[i].position[0];
-				intersected_dimension = i;
+				in_basecubes = true;
+			}
+			else
+			{
+				//This loop will traverse all the basecubes in this heirarchical enumation level
+				opt_point current_optpoint = GetOptPoint(bc.last_intersection.position);
+				opt_point next_optpoint = GetOptPoint(bc.next_intersections[bc.next_intersected_dimension].position);
+				intersection_result isosurfaceint = Isosurface_Intersection_Numerical(bc.cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
+
+				if (isosurfaceint.valid)
+				{
+					return getfinalcolor(isosurfaceint, input);
+				}
+
+				bc = advance_basecube(level_statuses[current_level], bc, rp);
 			}
 		}
-	}
-
-	uint iterations = 0;
-	uint change;
-
-	[loop]while (validcube(current_cube) && iterations < iterationlimit_volume)
-	{
-		next_optpoint = GetOptPoint(input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]);
-
-		//retval.color = float4(current_optpoint.texture_position, 1.0);
-		//return retval;
-
-		//This seems to work. Intermediate intersection looks good.
-		//retval.color = float4(next_optpoint.texture_position, 1.0);
-		//return retval;
-
-		//This definitely works. Last intersection looks good.
-		//retval.color = float4(next_optpoint.texture_position, 1.0);
-
-		//This works. First cube is right.
-		//retval.color = float4(current_cube, 1.0);
-		//return retval;
-
-		//This works. Last cube is right.
-		//retval.color = float4(current_cube, 1.0);
-
-		//Full frame on the emulator, this is about 2 fps
-		//Removing "optimization" bumps this to 3-4 fps
-		//isosurfaceint = Isosurface_Intersection_Analytical(current_cube, current_optpoint.texture_position, next_optpoint.texture_position);
-
-		isosurfaceint = Isosurface_Intersection_Numerical(current_cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
-
-		if (isosurfaceint.valid) {
-			//This looks great. WTF?!
-			//retval.color = float4(current_cube, 1.0);
-			
-			//retval.color = float4(isosurfaceint.texture_position, 1.0);
-			//return retval;
-
-			break;
-		}
-
-		//If there still is no break point, define next iteration values
-
-		//This looks right for 3x3x3 texture3D
-		//float3 color = float3(current_cube) / (float3(2, 2, 2));
-		//retval.color = float4(color, 1.0);
-
-		//Next iteration values
-		//current_cube = cube_from_intersection(intersected_dimension, next_optpoint.texture_position, rasterizing_positive);//Suspect this isn't working very well.
-
-		//Move to the next cube
-		//Have to do it this dumb was becase the iteration loop is forced to unroll by the compiler otherwise
-		for (uint i = 0; i < (uint)3; i++)
+		
+		else if (escaping_levels)
 		{
-			if (i == intersected_dimension)
+			//This is never reached in the test volume, but this is expected. This will need to be tested on a volume with empty cubes.
+			retval.color = float4(0, 0, 1, 1);
+			return retval;
+
+			//If the level_status at the current level is outside the parent, move up a level
+			current_level -= 1;
+			if (current_level <= 0)
 			{
-				current_cube[i] += rasterization_directions_cube[i];
+				//If current_level gets back to 0 without returning a value, need to exit. Could probably clip here.
+				clip(-1);
 				break;
 			}
+			escaping_levels = level_statuses[current_level].outside_parent;
 		}
-
-		//Solve for the next intersection along the dimension that was just handled
-		next_intersections[intersected_dimension] = ray_plane_intersection(intersected_dimension, current_cube[intersected_dimension] + rasterization_directions_int[intersected_dimension], input.ray_direction, input.tex3D_position);
-
-		//Select the next intersected_dimension
-		//Could probably sort a little more efficiently
-		min_len = maxfloat; //max float
-		[loop]for (uint i = 0; i < (uint)3; i++)
-		{
-			if (next_intersections[i].exists)
+		
+		else if (mmcube_contains_threshold(level_statuses[current_level]))
+		{	
+			//Test shows function does get here.
+			if (current_level >= maxmin_level_count - uint(1))
 			{
-				if (next_intersections[i].position[0] > 0 && next_intersections[i].position[0] < min_len)
-				{
-					min_len = next_intersections[i].position[0];
-					intersected_dimension = i;
-				}
+				//Test shows function does get here.
+				
+				bc = initialize_basecube(level_statuses[current_level], rp); //This compiles fine.
+				in_basecubes = true;
+			}
+			
+			else
+			{
+				//Test shows function does get here.
+
+
+				current_level++;
+				level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level - uint(1)],rp); //Getdaughterlevelstatus not returning the right thing?
+				
+				//This works fine.
+				//retval.color = float4(texturespace_to_voxelspace(level_statuses[current_level - uint(1)].entry_t3d),1.0);
+				//return retval;
+
+				//Yep, definitely not getting the right daughter level.
+				retval.color = float4(level_statuses[current_level].mmcube, 1);
+				return retval;
 			}
 		}
 
-		current_optpoint = next_optpoint; //Shift the next_optpoint into the current_optpoint spot	
+		else
+		{
+			//This is never reached in the test volume, but this is expected. This will need to be tested on a volume with empty cubes.
+			level_statuses[current_level] = advance_within_level(level_statuses[current_level - uint(1)], level_statuses[current_level], rp);
+			escaping_levels = level_statuses[current_level].outside_parent;
+		}
 
 		iterations++;
 	}
 
-	//For testing
-	//return retval;
+	retval.color = float4(1, 0, 0, 1);
+	return retval;
 
-	if (isosurfaceint.valid)
-	{
-		//float4 world_position = float4(isosurfaceint.world_position, 1.0);
-
-		float4 world_position = float4(isosurfaceint.texture_position, 1.0);
-		world_position = mul(world_position, textureToModel);
-		world_position = mul(world_position, modelToWorld);
-
-		float4 screen_position = mul(world_position, viewProjection[input.idx]);
-
-		GetColorInputType colorfunctioninput;
-		colorfunctioninput.world_normal = isosurfaceint.world_normal;
-		colorfunctioninput.world_position = world_position;
-		//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.idx]).xyz);
-		colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.idx]).xyz);
-
-		//This is slower, the above is faster, but it looks right
-		//float4 fix = float4(input.ray_direction, 1.0);
-		//fix = mul(fix, textureToModel_normal);
-		//colorfunctioninput.ray_direction = mul(fix, modelToWorld_normal);
-
-		
-
-		//This looks good
-		//retval.color = float4(colorfunctioninput.world_normal, 1.0);
-		
-		//This looks good
-		//retval.color = float4(colorfunctioninput.ray_direction,1.0);
-
-		//This looks right.
-		//retval.color = float4(isosurfaceint.texture_position,1.0);
-		//retval.color = float4(isosurfaceint.world_normal, 1.0);
-
-		//This seems okay. XZ confirmed quantitatively. Y is good qualitatively.
-		//retval.color = world_position;
-
-		//This is right
-		//retval.color = screen_position;
-
-		//For testing
-		//retval.color = getcolor(colorfunctioninput, retval.color);
-
-		retval.color = getcolor(colorfunctioninput,meshcolor);
-	
-		//Debug statement
-		//This correctly calculates depth. This is evidence that colorfunctioninput.world_position is still incorrect.
-		//screen_position = mul(input.world_position, viewProjection[input.idx]);
-
-		//This works.
-		//float4 test = float4(input.tex3D_position, 1.0);
-		//This DOES NOT appear to work...
-		//float4 test = float4(input.tex3D_position, 1.0);
-		//screen_position = mul(mul(mul(test, textureToModel),modelToWorld),viewProjection[input.idx]);
-
-		//This works, and so do other transforms. Suggests no transform is incorrect good.
-		//float4 test2 = mul(mul(mul(mul(float4(isosurfaceint.texture_position,1.0f), textureToModel),modelToWorld),worldToModel), modelToTexture);
-		//retval.color = test2;
-
-		//This depth isn't right. World_Position must be wrong; at least depth is
-		//retval.depth = screen_position.z / input.clip_position.w; //This still doesn't work well
-
-		retval.depth = screen_position.z / screen_position.w;
-
-	}
-	else
-	{
-		clip(-1); //If the shader reaches this point, no intersections were found. Clip it.
-	}
+	clip(-1);
 	return retval;
 }

@@ -1362,7 +1362,7 @@ bool Medical_Volume::UpdateAxesBuffers(ID3D11Device * device, float size)
 	return mesh_axes.Update(device, vertices, vertexCount, indices, indexCount);
 }
 
-bool Medical_Volume::UpdateRayCastingBuffers(ID3D11Device * device)
+bool Medical_Volume::UpdateRayCastingVertexBuffers(ID3D11Device * device)
 {
 	VertexType_rc* vertices;
 	unsigned long* indices;

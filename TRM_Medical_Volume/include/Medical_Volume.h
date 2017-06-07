@@ -190,7 +190,7 @@ public:
 
 	//Raycasting
 	Mesh<VertexType_rc> mesh_raycast;
-	bool UpdateRayCastingBuffers(ID3D11Device* device);
+	bool UpdateRayCastingVertexBuffers(ID3D11Device* device);
 
 protected:
 	float democursorsize=20;
