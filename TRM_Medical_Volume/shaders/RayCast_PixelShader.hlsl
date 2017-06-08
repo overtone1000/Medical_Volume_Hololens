@@ -610,95 +610,51 @@ skip get_far_skip(level_status l, rasterization rp)
 //Advance to the next intersected mmcube within the level if still in the parent mmcube. If not, return false.
 level_status advance_within_level(level_status parent, level_status s, rasterization rp)
 {
-	s.outside_parent = false;
 	uint index;
 	uint askip;
 	float along;
-	switch (s.next_intersected_dimension)
+	
+	[unroll]for (uint n = 0; n < (uint)3; n++)
 	{
-	case (uint)0:
-		if (rp.rasterizing_positive[0])
+		if (n == s.next_intersected_dimension)
 		{
-			s.mmcube[0]++;
-		}
-		else
-		{
-			s.mmcube[0]--;
-		}
+			if (rp.rasterizing_positive[n])
+			{
+				s.mmcube[n]++;
+				if (s.mmcube[n] >= parent.daughter_exit_indices[n]) {
+					s.outside_parent = true;
+					return s;
+				}
+			}
+			else
+			{
+				s.mmcube[n]--;
+				if (s.mmcube[n] <= parent.daughter_exit_indices[n]) {
+					s.outside_parent = true;
+					return s;
+				}
+			}
 
-		if (s.mmcube[0] >= parent.daughter_exit_indices[0]) { 
-			s.outside_parent = true;
+			askip = get_far_skip(s, rp).absolute;
+			along = (float)(askip) / (float)(modeldimensions[n] - 1);
+			s.next_intersections[n] = ray_plane_intersection_interpolation(n, along, rp);
 			break;
 		}
-
-		index = s.mmcube[0] + rp.rasterization_directions_int[0];
-		askip = get_far_skip(s,rp).absolute;
-		along = (float)(askip) / (float)(modeldimensions[0] - 1);
-		s.next_intersections[0] = ray_plane_intersection_interpolation(0, along, rp);
-
-		break;
-	case (uint)1:
-		if (rp.rasterizing_positive[1])
-		{
-			s.mmcube[1]++;
-		}
-		else
-		{
-			s.mmcube[1]--;
-		}
-
-		if (s.mmcube[1] >= parent.daughter_exit_indices[1]) {
-			s.outside_parent = true;
-			break;
-		}
-
-		index = s.mmcube[1] + rp.rasterization_directions_int[1];
-		askip = get_far_skip(s, rp).absolute;
-		along = (float)(askip) / (float)(modeldimensions[1] - 1);
-		s.next_intersections[1] = ray_plane_intersection_interpolation(1, along,rp);
-
-		break;
-	case (uint)2:
-		if (rp.rasterizing_positive[2])
-		{
-			s.mmcube[2]++;
-		}
-		else
-		{
-			s.mmcube[2]--;
-		}
-
-		if (s.mmcube[2] >= parent.daughter_exit_indices[2]) {
-			s.outside_parent = true;
-			break;
-		}
-
-		index = s.mmcube[2] + rp.rasterization_directions_int[2];
-		askip = get_far_skip(s, rp).absolute;
-		along = (float)(askip) / (float)(modeldimensions[2] - 1);
-		s.next_intersections[2] = ray_plane_intersection_interpolation(2, along, rp);
-
-		break;
-	default:
-		s.outside_parent = true;
-		break;
 	}
 	
-	if (!s.outside_parent)
+	float min_len = maxfloat;
+	[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
 	{
-		float min_len = maxfloat;
-		[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
+		if (s.next_intersections[n].exists)
 		{
-			if (s.next_intersections[n].exists)
+			if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
 			{
-				if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
-				{
-					min_len = s.next_intersections[n].position[0];
-					s.next_intersected_dimension = n;
-				}
+				min_len = s.next_intersections[n].position[0];
+				s.next_intersected_dimension = n;
 			}
 		}
 	}
+
 	return s;
 }
 
@@ -846,7 +802,7 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 {
 	level_status retval=s;
 	retval.mmcube = uint3(0, 0, 0);
-	retval.level = s.level + 1;
+	retval.level = s.level - 1;
 	retval.entry_t3d = s.entry_t3d;
 	retval.entry_slice_orientation = s.entry_slice_orientation;
 
@@ -858,15 +814,14 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 		if (n == s.entry_slice_orientation)
 		{
 			//For the dimension intersecting, just reference the parent level skips relative value to get the mmcubecoordinate for this dimension
+			flankingskips entry_skips = get_flanking_skips(s.level, n, s.mmcube[n]);
 			if (rp.rasterizing_positive[n])
 			{
-				retval.mmcube = uint3(1, 1, 1);
-				return retval;
-				retval.mmcube[n] = get_near_skip(s, rp).relative;
+				retval.mmcube[n] = entry_skips.low.relative;
 			}
 			else
 			{
-				retval.mmcube[n] = get_far_skip(s, rp).relative;
+				retval.mmcube[n] = entry_skips.high.relative;
 			}
 		}
 		else
@@ -879,15 +834,25 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 			
 			[loop]for (uint testindex = parent_skips.low.relative; testindex < parent_skips.high.relative; testindex++) //also tried unroll[8]
 			{
-				child_skips = get_flanking_skips(retval.level, n, retval.mmcube[n]);
+				//This code is reached.
+				//retval.mmcube = uint3(1, 1, 1);
+				//return retval;
+		
+				child_skips = get_flanking_skips(retval.level, n, testindex);
+
+				/*
+				if (child_skips.high.absolute == uint(2))
+				{
+					retval.mmcube = uint3(0,0,0);
+					retval.mmcube[n] = 1;
+					return retval;
+				}
+				*/
+
 				if (vox_intersection[n] >= (float)child_skips.low.absolute && vox_intersection[n] <= (float)child_skips.high.absolute)
 				{
 					retval.mmcube[n] = testindex;
 					break;
-				}
-				else
-				{
-					//Test shows this is never called
 				}
 			}
 		}
@@ -988,7 +953,7 @@ ps_out main(PixelInputType input)
 
 
 	level_status level_statuses[maximum_levels];
-	uint current_level = 0;
+	uint current_level = maxmin_level_count - uint(1); //This is the top level. 0 is the base level.
 	level_statuses[current_level].level = current_level;
 	level_statuses[current_level].mmcube = uint3(0, 0, 0);
 	level_statuses[current_level].entry_t3d = input.tex3D_position;
@@ -1032,15 +997,14 @@ ps_out main(PixelInputType input)
 		
 		else if (escaping_levels)
 		{
-			//This is never reached in the test volume, but this is expected. This will need to be tested on a volume with empty cubes.
-			retval.color = float4(0, 0, 1, 1);
-			return retval;
-
 			//If the level_status at the current level is outside the parent, move up a level
-			current_level -= 1;
-			if (current_level <= 0)
+			current_level++;
+			if (current_level >= maxmin_level_count - uint(1))
 			{
-				//If current_level gets back to 0 without returning a value, need to exit. Could probably clip here.
+				//If current_level gets back to the top level without returning a value, need to exit. Could probably clip here.
+				retval.color = float4(0, 1, 1, 1);
+				return retval;
+
 				clip(-1);
 				break;
 			}
@@ -1048,9 +1012,16 @@ ps_out main(PixelInputType input)
 		}
 		
 		else if (mmcube_contains_threshold(level_statuses[current_level]))
-		{	
+		{
+			if (current_level == maxmin_level_count - uint(2))
+			{
+				level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
+				retval.color = float4(level_statuses[current_level].mmcube, 1.0);
+				return retval;
+			}
+
 			//Test shows function does get here.
-			if (current_level >= maxmin_level_count - uint(1))
+			if (current_level <= 0)
 			{
 				//Test shows function does get here.
 				
@@ -1060,33 +1031,21 @@ ps_out main(PixelInputType input)
 			
 			else
 			{
-				//Test shows function does get here.
-
-
-				current_level++;
-				level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level - uint(1)],rp); //Getdaughterlevelstatus not returning the right thing?
-				
-				//This works fine.
-				//retval.color = float4(texturespace_to_voxelspace(level_statuses[current_level - uint(1)].entry_t3d),1.0);
-				//return retval;
-
-				//Yep, definitely not getting the right daughter level.
-				retval.color = float4(level_statuses[current_level].mmcube, 1);
-				return retval;
+				current_level--;
+				level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level + uint(1)],rp); //Getdaughterlevelstatus not returning the right thing?
 			}
 		}
 
 		else
 		{
-			//This is never reached in the test volume, but this is expected. This will need to be tested on a volume with empty cubes.
-			level_statuses[current_level] = advance_within_level(level_statuses[current_level - uint(1)], level_statuses[current_level], rp);
+			level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
 			escaping_levels = level_statuses[current_level].outside_parent;
 		}
 
 		iterations++;
 	}
 
-	retval.color = float4(1, 0, 0, 1);
+	retval.color = float4(1, 1, 0, 1);
 	return retval;
 
 	clip(-1);
