@@ -384,16 +384,15 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	//Center ball
 	meshrenderingtest2_corners[13] = 3.0;
 
-	//Corners
-	meshrenderingtest2_corners[0] = 5.0;
-	meshrenderingtest2_corners[1] = -1.0;
+	//Corners	
+	meshrenderingtest2_corners[0] = 1.0;
 	meshrenderingtest2_corners[2] = 1.0;
 	meshrenderingtest2_corners[6] = 1.0;
 	meshrenderingtest2_corners[8] = 1.0;
 	meshrenderingtest2_corners[18] = 1.0;
-	meshrenderingtest2_corners[20] = -2.0;
+	meshrenderingtest2_corners[20] = 1.0;
 	meshrenderingtest2_corners[24] = 1.0;
-	meshrenderingtest2_corners[26] = 6.0;
+	meshrenderingtest2_corners[26] = 1.0;
 
 	//Side curve
 	//This makes it look like the problem is that the normals don't necessarily point away from the higher value

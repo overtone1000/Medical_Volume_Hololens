@@ -201,12 +201,14 @@ float3x3 inverse(float3x3 input, float det)
 //Plane intersection finding
 struct ray_plane_solution
 {
-	float3 position;
+	float3 rayplanespace_position;
+	float3 cartesianspace_position; //input.tex3D_position + input.ray_direction*next_intersections[intersected_dimension].position[0]
 	bool exists;
 };
+
 ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uint slice_index, float3 K_tex, float3 S_tex)
 {
-	//ray_plane_solution is not in a cartesian space; rayplane_solution.position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
+	//ray_plane_solution is not in a cartesian space; rayplane_solution.rayplanespace_position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
 	//in other words, the position is S_tex + position[0]*K_tex
 
 	float3 Kqu=float3(0,0,0);
@@ -227,19 +229,19 @@ ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uin
 	ray_plane_solution result;
 
 	if (slice_orientation == 0) { //Width. X-constant planes, Kqu is y, Kqw is z //used to be 2
-		if (K_tex.x == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		if (K_tex.x == 0) { result.exists = false; result.rayplanespace_position = float3(0, 0, 0); return result; }
 		Sq = (voxelspace_to_texturespace(uint3(slice_index, 0, 0)));
 		Kqu = (voxelspace_to_texturespace(uint3(slice_index, max_y, 0)));
 		Kqw = (voxelspace_to_texturespace(uint3(slice_index, 0, max_z)));
 	}
 	if (slice_orientation == 1) { //Height. Y-constant planes, Kqu is x, Kqw is z //used to be 3
-		if (K_tex.y == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		if (K_tex.y == 0) { result.exists = false; result.rayplanespace_position = float3(0, 0, 0); return result; }
 		Sq = (voxelspace_to_texturespace(uint3(0, slice_index, 0)));
 		Kqu = (voxelspace_to_texturespace(uint3(max_x, slice_index, 0)));
 		Kqw = (voxelspace_to_texturespace(uint3(0, slice_index, max_z)));
 	}
 	if (slice_orientation == 2) { //Depth. Z-constant planes, Kqu is x, Kqw is y //used to be 1
-		if (K_tex.z == 0) { result.exists = false; result.position = float3(0, 0, 0); return result; }
+		if (K_tex.z == 0) { result.exists = false; result.rayplanespace_position = float3(0, 0, 0); return result; }
 		Sq = (voxelspace_to_texturespace(uint3(0, 0, slice_index)));
 		Kqu = (voxelspace_to_texturespace(uint3(max_x, 0, slice_index)));
 		Kqw = (voxelspace_to_texturespace(uint3(0, max_y, slice_index)));
@@ -256,7 +258,8 @@ ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uin
 	if (det != 0)
 	{
 		result.exists = true;
-		result.position = mul(inverse(A, det), B);
+		result.rayplanespace_position = mul(inverse(A, det), B);
+		result.cartesianspace_position = S_tex + K_tex*result.rayplanespace_position[0];
 	}
 	else
 	{
@@ -289,11 +292,13 @@ ray_plane_solution ray_plane_intersection_interpolation(uint slice_orientation, 
 	if (!pi.exists)
 	{
 		retval.exists = false;
-		retval.position = float3(0, 0, 0);
+		retval.rayplanespace_position = float3(0, 0, 0);
+		retval.cartesianspace_position = float3(0, 0, 0);
 		return retval;
 	}
 	retval.exists = true;
-	retval.position = lerp(pi.near.position, pi.far.position, along);
+	retval.rayplanespace_position = lerp(pi.near.rayplanespace_position, pi.far.rayplanespace_position, along);
+	retval.cartesianspace_position = lerp(pi.near.cartesianspace_position, pi.far.cartesianspace_position, along);
 	return retval;
 }
 
@@ -540,10 +545,10 @@ struct level_status
 	bool outside_parent;
 	uint level;
 	uint3 mmcube;
-	float3 entry_t3d;
-	uint entry_slice_orientation;
-	ray_plane_solution next_intersections[3];
+	uint last_intersected_dimension;
+	ray_plane_solution last_intersection;
 	uint next_intersected_dimension;
+	ray_plane_solution next_intersections[3];
 	uint3 daughter_exit_indices;
 };
 
@@ -579,24 +584,12 @@ flankingskips get_flanking_skips(uint level, uint dimension, uint index)
 	retval.high = skips[skips_index + 1];
 	return retval;
 }
-skip get_near_skip(level_status l, rasterization rp)
+
+skip get_far_skip(level_status l, uint dimension, rasterization rp)
 {
 	address a = addresses[l.level];
 	uint skips_index = a.skips_start;
-	switch (l.next_intersected_dimension)
-	{
-	case 0: skips_index += l.mmcube[0] + (uint(1) - rp.rasterization_directions_int[0]); break;
-	case 1: skips_index += l.mmcube[1] + (uint(1) - rp.rasterization_directions_int[1]) + a.counts[0] + 1; break;
-	case 2: skips_index += l.mmcube[2] + (uint(1) - rp.rasterization_directions_int[2]) + a.counts[0] + 1 + a.counts[1] + 1; break;
-	default: skips_index = 0; break;
-	}
-	return skips[skips_index];
-}
-skip get_far_skip(level_status l, rasterization rp)
-{
-	address a = addresses[l.level];
-	uint skips_index = a.skips_start;
-	switch (l.next_intersected_dimension)
+	switch (dimension)
 	{
 		case 0: skips_index += l.mmcube[0] + rp.rasterization_directions_int[0]; break;
 		case 1: skips_index += l.mmcube[1] + rp.rasterization_directions_int[1] + a.counts[0] + 1; break;
@@ -621,21 +614,32 @@ level_status advance_within_level(level_status parent, level_status s, rasteriza
 			if (rp.rasterizing_positive[n])
 			{
 				s.mmcube[n]++;
-				if (s.mmcube[n] >= parent.daughter_exit_indices[n]) {
+				if (s.mmcube[n] >= parent.daughter_exit_indices[n]) { //This probably needs to be >= since to skips.high.relative equals the first invalid cube index
 					s.outside_parent = true;
 					return s;
 				}
 			}
 			else
 			{
-				s.mmcube[n]--;
-				if (s.mmcube[n] <= parent.daughter_exit_indices[n]) {
+				if (s.mmcube[n] == 0)
+				{
 					s.outside_parent = true;
 					return s;
 				}
+				else
+				{
+					s.mmcube[n]--;
+					if (s.mmcube[n] < parent.daughter_exit_indices[n]) { //This probably needs to be < since to skips.low.relative equals at the first valid cube index
+						s.outside_parent = true;
+						return s;
+					}
+				}
 			}
 
-			askip = get_far_skip(s, rp).absolute;
+			s.last_intersection = s.next_intersections[s.next_intersected_dimension];
+			s.last_intersected_dimension = s.next_intersected_dimension;
+
+			askip = get_far_skip(s, n, rp).absolute;
 			along = (float)(askip) / (float)(modeldimensions[n] - 1);
 			s.next_intersections[n] = ray_plane_intersection_interpolation(n, along, rp);
 			break;
@@ -645,15 +649,19 @@ level_status advance_within_level(level_status parent, level_status s, rasteriza
 	float min_len = maxfloat;
 	[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
 	{
+		skip thisskip = get_far_skip(s, n, rp);
+		s.daughter_exit_indices[n] = thisskip.relative;
+
 		if (s.next_intersections[n].exists)
 		{
-			if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
+			if (s.next_intersections[n].rayplanespace_position[0] > 0 && s.next_intersections[n].rayplanespace_position[0] < min_len)
 			{
-				min_len = s.next_intersections[n].position[0];
+				min_len = s.next_intersections[n].rayplanespace_position[0];
 				s.next_intersected_dimension = n;
+				uint3 daughter_exit_indices;
 			}
 		}
-	}
+	}	
 
 	return s;
 }
@@ -694,9 +702,9 @@ basecube_status initialize_basecube(level_status parent, rasterization rp)
 	uint next_intersected_dimension;
 	*/
 	basecube_status retval;
-	retval.cube = cube_from_intersection(parent.entry_slice_orientation, parent.entry_t3d, rp.rasterizing_positive);
-	retval.last_intersection.position = parent.entry_t3d;
-	retval.last_intersection.exists = true;
+	retval.cube = cube_from_intersection(parent.last_intersected_dimension, parent.last_intersection.cartesianspace_position, rp.rasterizing_positive);
+	
+	retval.last_intersection = parent.last_intersection;
 	//retval.next_intersections[0] = retval.last_intersection;
 	//retval.next_intersections[1] = retval.last_intersection;
 	//retval.next_intersections[2] = retval.last_intersection;
@@ -710,9 +718,9 @@ basecube_status initialize_basecube(level_status parent, rasterization rp)
 
 		if (retval.next_intersections[i].exists)
 		{
-			if (retval.next_intersections[i].position[0] > 0 && retval.next_intersections[i].position[0] < min_len)
+			if (retval.next_intersections[i].rayplanespace_position[0] > 0 && retval.next_intersections[i].rayplanespace_position[0] < min_len)
 			{
-				min_len = retval.next_intersections[i].position[0];
+				min_len = retval.next_intersections[i].rayplanespace_position[0];
 				retval.next_intersected_dimension = i;
 			}
 		}
@@ -724,7 +732,7 @@ basecube_status initialize_basecube(level_status parent, rasterization rp)
 //This is loop safe. Have to keep loops unrolled.
 basecube_status advance_basecube(level_status parent, basecube_status bc, rasterization rp)
 {
-	basecube_status retval;
+	basecube_status retval=bc;
 
 	//This fixes this function. Must be something called in the loop below.
 	/*
@@ -734,39 +742,58 @@ basecube_status advance_basecube(level_status parent, basecube_status bc, raster
 
 	[unroll]for (uint int_dim = 0; int_dim < uint(3); int_dim++) //[unroll]
 	{
-		if (int_dim == bc.next_intersected_dimension)
+		if (int_dim == retval.next_intersected_dimension)
 		{
-			bc.cube[int_dim] += 1;
-			if (bc.cube[int_dim] >= parent.daughter_exit_indices[int_dim])
+			if (rp.rasterizing_positive[int_dim])
 			{
-				retval = bc;
-				retval.outside_parent = true;
-				return retval;
+				retval.cube[int_dim]++;
+				//Daughter_exit_indices relative and absolute are identical for the base level HE tree, so this should be fine.
+				if (retval.cube[int_dim] >= parent.daughter_exit_indices[int_dim]) { //This probably needs to be >= since to skips.high.relative equals the first invalid cube index
+					retval.outside_parent = true;
+					return retval;
+				}
+			}
+			else
+			{
+				//Handles zero case to avoid problems with --. Using a signed integer type would be a better way to do this...
+				if (retval.cube[int_dim] == uint(0))
+				{
+					retval.outside_parent = true;
+					return retval;
+				}
+				else
+				{
+					retval.cube[int_dim]--;
+					//Daughter_exit_indices relative and absolute are identical for the base level HE tree, so this should be fine.
+					if (retval.cube[int_dim] < parent.daughter_exit_indices[int_dim]) { //This probably needs to be < since to skips.low.relative equals at the first valid cube index
+						retval.outside_parent = true;
+						return retval;
+					}
+				}
 			}
 
-			bc.last_intersection = bc.next_intersections[int_dim];
 
-			float along = (float)(bc.cube[int_dim] + rp.rasterization_directions_int[int_dim]) / (float)(modeldimensions[int_dim] - 1);
-			bc.next_intersections[int_dim] = ray_plane_intersection_interpolation(int_dim, along, rp);
+			retval.last_intersection = retval.next_intersections[int_dim];
+
+			float along = (float)(retval.cube[int_dim] + rp.rasterization_directions_int[int_dim]) / (float)(modeldimensions[int_dim] - 1);
+			retval.next_intersections[int_dim] = ray_plane_intersection_interpolation(int_dim, along, rp);
 
 			float min_len = maxfloat; //max float
-			bc.next_intersected_dimension = 3;
+			retval.next_intersected_dimension = 3;
 			[unroll]for (uint i = 0; i < (uint)3; i++) //[unroll]
 			{
-				if (bc.next_intersections[i].exists)
+				if (retval.next_intersections[i].exists)
 				{
-					if (bc.next_intersections[i].position[0] > 0 && bc.next_intersections[i].position[0] < min_len)
+					if (retval.next_intersections[i].rayplanespace_position[0] > 0 && retval.next_intersections[i].rayplanespace_position[0] < min_len)
 					{
-						min_len = bc.next_intersections[i].position[0];
-						bc.next_intersected_dimension = i;
+						min_len = retval.next_intersections[i].rayplanespace_position[0];
+						retval.next_intersected_dimension = i;
 					}
 				}
 			}
 			break;
 		}
 	}
-
-	retval = bc;
 	retval.outside_parent = false;
 	return retval;
 }
@@ -778,8 +805,7 @@ level_status initialize_level(level_status s, rasterization rp)
 	float min_len = maxfloat;
 	[unroll]for (uint n = 0; n < (uint)3; n++) //[unroll]
 	{
-		uint index = s.mmcube[n] + rp.rasterization_directions_int[n];
-		skip thisskip = get_far_skip(s,rp);
+		skip thisskip = get_far_skip(s,n,rp);
 		uint askip = thisskip.absolute;
 		s.daughter_exit_indices[n] = thisskip.relative;
 		float along = (float)(askip) / (float)(modeldimensions[n] - 1);
@@ -787,9 +813,9 @@ level_status initialize_level(level_status s, rasterization rp)
 		s.next_intersections[n] = ray_plane_intersection_interpolation(n, along, rp);
 		if (s.next_intersections[n].exists)
 		{
-			if (s.next_intersections[n].position[0] > 0 && s.next_intersections[n].position[0] < min_len)
+			if (s.next_intersections[n].rayplanespace_position[0] > 0 && s.next_intersections[n].rayplanespace_position[0] < min_len)
 			{
-				min_len = s.next_intersections[n].position[0];
+				min_len = s.next_intersections[n].rayplanespace_position[0];
 				s.next_intersected_dimension = n;
 			}
 		}
@@ -803,15 +829,15 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 	level_status retval=s;
 	retval.mmcube = uint3(0, 0, 0);
 	retval.level = s.level - 1;
-	retval.entry_t3d = s.entry_t3d;
-	retval.entry_slice_orientation = s.entry_slice_orientation;
+	retval.last_intersection = s.last_intersection;
+	retval.last_intersected_dimension = s.last_intersected_dimension;
 
-	float3 vox_intersection = texturespace_to_voxelspace(s.entry_t3d);
+	float3 vox_intersection = texturespace_to_voxelspace(s.last_intersection.cartesianspace_position);
 	
 	
 	[unroll]for (uint n = 0; n < (uint)3; n++)
 	{
-		if (n == s.entry_slice_orientation)
+		if (n == s.last_intersected_dimension)
 		{
 			//For the dimension intersecting, just reference the parent level skips relative value to get the mmcubecoordinate for this dimension
 			flankingskips entry_skips = get_flanking_skips(s.level, n, s.mmcube[n]);
@@ -821,7 +847,7 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 			}
 			else
 			{
-				retval.mmcube[n] = entry_skips.high.relative;
+				retval.mmcube[n] = entry_skips.high.relative-1;
 			}
 		}
 		else
@@ -956,8 +982,8 @@ ps_out main(PixelInputType input)
 	uint current_level = maxmin_level_count - uint(1); //This is the top level. 0 is the base level.
 	level_statuses[current_level].level = current_level;
 	level_statuses[current_level].mmcube = uint3(0, 0, 0);
-	level_statuses[current_level].entry_t3d = input.tex3D_position;
-	level_statuses[current_level].entry_slice_orientation = input.slice_orientation;
+	level_statuses[current_level].last_intersection.cartesianspace_position = input.tex3D_position;
+	level_statuses[current_level].last_intersected_dimension = input.slice_orientation;
 
 	//current_level = 1;
 	//level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level - 1], rp);
@@ -975,20 +1001,30 @@ ps_out main(PixelInputType input)
 	{
 		if (in_basecubes)
 		{
+			//This shows that the first entered cube works great.
+			//
+			//return retval;
+
 			if (bc.outside_parent)
 			{
-				in_basecubes = true;
+				in_basecubes = false;
+				level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
+				escaping_levels = level_statuses[current_level].outside_parent;
 			}
 			else
 			{
+				//retval.color = float4(bc.cube, 1.0);
+
 				//This loop will traverse all the basecubes in this heirarchical enumation level
-				opt_point current_optpoint = GetOptPoint(bc.last_intersection.position);
-				opt_point next_optpoint = GetOptPoint(bc.next_intersections[bc.next_intersected_dimension].position);
+				opt_point current_optpoint = GetOptPoint(bc.last_intersection.cartesianspace_position);
+				opt_point next_optpoint = GetOptPoint(bc.next_intersections[bc.next_intersected_dimension].cartesianspace_position);
 				intersection_result isosurfaceint = Isosurface_Intersection_Numerical(bc.cube, current_optpoint, next_optpoint); //Full frame on the emulator, this is about 4-5 fps; much faster
 
 				if (isosurfaceint.valid)
 				{
 					return getfinalcolor(isosurfaceint, input);
+					//retval.color = float4(isosurfaceint.texture_position, 1.0);
+					//return retval;
 				}
 
 				bc = advance_basecube(level_statuses[current_level], bc, rp);
@@ -1002,8 +1038,9 @@ ps_out main(PixelInputType input)
 			if (current_level >= maxmin_level_count - uint(1))
 			{
 				//If current_level gets back to the top level without returning a value, need to exit. Could probably clip here.
-				retval.color = float4(0, 1, 1, 1);
-				return retval;
+				
+				//retval.color = float4(0, 1, 1, 1);
+				//return retval;
 
 				clip(-1);
 				break;
@@ -1013,12 +1050,15 @@ ps_out main(PixelInputType input)
 		
 		else if (mmcube_contains_threshold(level_statuses[current_level]))
 		{
+			//This shows advance_within_level is working well
+			/*
 			if (current_level == maxmin_level_count - uint(2))
 			{
 				level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
 				retval.color = float4(level_statuses[current_level].mmcube, 1.0);
 				return retval;
 			}
+			*/
 
 			//Test shows function does get here.
 			if (current_level <= 0)
@@ -1027,6 +1067,10 @@ ps_out main(PixelInputType input)
 				
 				bc = initialize_basecube(level_statuses[current_level], rp); //This compiles fine.
 				in_basecubes = true;
+
+				//retval.color = float4(bc.cube, 1.0); return retval; //this looks great
+				//retval.color = float4(bc.last_intersection.rayplanespace_position, 1.0); return retval; //this looks great
+				//retval.color = float4(bc.next_intersections[bc.next_intersected_dimension].cartesianspace_position, 1.0); return retval; //fixed inappropriate use of rayplanespace, this works now
 			}
 			
 			else
@@ -1045,8 +1089,8 @@ ps_out main(PixelInputType input)
 		iterations++;
 	}
 
-	retval.color = float4(1, 1, 0, 1);
-	return retval;
+	//retval.color = float4(1, 1, 0, 1);
+	//return retval;
 
 	clip(-1);
 	return retval;
