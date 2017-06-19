@@ -832,9 +832,11 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 	retval.last_intersection = s.last_intersection;
 	retval.last_intersected_dimension = s.last_intersected_dimension;
 
+	//address parent_address = addresses[s.level];
+	address child_address = addresses[retval.level];
+
 	float3 vox_intersection = texturespace_to_voxelspace(s.last_intersection.cartesianspace_position);
-	
-	
+		
 	[unroll]for (uint n = 0; n < (uint)3; n++)
 	{
 		if (n == s.last_intersected_dimension)
@@ -852,6 +854,13 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 		}
 		else
 		{
+			//Try a simpler approach
+			uint difference = child_address.counts[n] % 2; //This will be 1 if the number of child_address.count[n] is odd.
+			//This is correct. It scales to the daughter level's indices and handles odd numbers. This is dependent on the last index being packaged with a single cube of the number in the daughter level is odd
+			retval.mmcube[n] = uint(vox_intersection[n]/float(modeldimensions[n]-1)*float(child_address.counts[n]*2.0f-difference)/2.0f);
+
+			/*
+
 			//Get the parent skips to use their relatives to determine the range along this dimension in the child level
 			flankingskips parent_skips = get_flanking_skips(s.level, n, s.mmcube[n]);
 			
@@ -866,21 +875,20 @@ level_status get_daughter_level_status(level_status s, rasterization rp)
 		
 				child_skips = get_flanking_skips(retval.level, n, testindex);
 
-				/*
-				if (child_skips.high.absolute == uint(2))
-				{
-					retval.mmcube = uint3(0,0,0);
-					retval.mmcube[n] = 1;
-					return retval;
-				}
-				*/
+				//if (child_skips.high.absolute == uint(2))
+				//{
+					//retval.mmcube = uint3(0,0,0);
+					//retval.mmcube[n] = 1;
+					//return retval;
+				//}
 
-				if (vox_intersection[n] >= (float)child_skips.low.absolute && vox_intersection[n] <= (float)child_skips.high.absolute)
+				if ((float)vox_intersection[n] >= (float)child_skips.low.absolute && (float)vox_intersection[n] <= (float)child_skips.high.absolute)
 				{
 					retval.mmcube[n] = testindex;
 					break;
 				}
 			}
+			*/
 		}
 	}
 
@@ -970,11 +978,23 @@ ps_out getfinalcolor(intersection_result isosurfaceint, PixelInputType input)
 	return retval;
 }
 
+float4 debug_level_mmcube(level_status l)
+{
+	address a = addresses[l.level];
+	float4 retval;
+	retval[3] = 1.0f;
+	[unroll]for (int n = 0; n < 3; n++)
+	{
+		retval[n] = float(l.mmcube[n]) / float(a.counts[n]-1);
+	}
+	return retval;
+}
+
 ps_out main(PixelInputType input)
 {
 	ps_out retval;
 	retval.depth = input.screen_position.z;
-	
+
 	rasterization rp = initialize_rasterization(input);
 
 
@@ -991,7 +1011,8 @@ ps_out main(PixelInputType input)
 	//This initialization is fine, but need to define the best way to determine what the mmcube is for sublevels. Probably use relative skips...
 
 	level_statuses[current_level] = initialize_level(level_statuses[current_level], rp);
-	uint iterations = iterationlimit_volume-25;
+	uint iterations = iterationlimit_volume - 40;
+	//uint iterations = 0;
 
 	bool in_basecubes = false;
 	bool escaping_levels = false;
@@ -1008,7 +1029,7 @@ ps_out main(PixelInputType input)
 			if (bc.outside_parent)
 			{
 				in_basecubes = false;
-				level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
+				level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp); //need to advance_within_level here
 				escaping_levels = level_statuses[current_level].outside_parent;
 			}
 			else
@@ -1030,24 +1051,24 @@ ps_out main(PixelInputType input)
 				bc = advance_basecube(level_statuses[current_level], bc, rp);
 			}
 		}
-		
+
 		else if (escaping_levels)
 		{
 			//If the level_status at the current level is outside the parent, move up a level
-			current_level++;
 			if (current_level >= maxmin_level_count - uint(1))
 			{
 				//If current_level gets back to the top level without returning a value, need to exit. Could probably clip here.
-				
-				//retval.color = float4(0, 1, 1, 1);
-				//return retval;
+
+				retval.color = float4(0, 1, 1, 1);
+				return retval;
 
 				clip(-1);
 				break;
 			}
+			current_level++;
 			escaping_levels = level_statuses[current_level].outside_parent;
 		}
-		
+
 		else if (mmcube_contains_threshold(level_statuses[current_level]))
 		{
 			//This shows advance_within_level is working well
@@ -1060,11 +1081,10 @@ ps_out main(PixelInputType input)
 			}
 			*/
 
-			//Test shows function does get here.
 			if (current_level <= 0)
 			{
 				//Test shows function does get here.
-				
+
 				bc = initialize_basecube(level_statuses[current_level], rp); //This compiles fine.
 				in_basecubes = true;
 
@@ -1072,14 +1092,23 @@ ps_out main(PixelInputType input)
 				//retval.color = float4(bc.last_intersection.rayplanespace_position, 1.0); return retval; //this looks great
 				//retval.color = float4(bc.next_intersections[bc.next_intersected_dimension].cartesianspace_position, 1.0); return retval; //fixed inappropriate use of rayplanespace, this works now
 			}
-			
+
 			else
 			{
 				current_level--;
-				level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level + uint(1)],rp); //Getdaughterlevelstatus not returning the right thing?
+				level_statuses[current_level] = get_daughter_level_status(level_statuses[current_level + uint(1)], rp); //Getdaughterlevelstatus not returning the right thing?
+
+				/*
+				if (current_level == maxmin_level_count - uint(4)) //maxmin_level_count - uint(1) is the top level
+				{
+					retval.color = debug_level_mmcube(level_statuses[current_level]);
+					return retval;
+				}
+				*/
 			}
 		}
 
+		//The default move is to advance within that level
 		else
 		{
 			level_statuses[current_level] = advance_within_level(level_statuses[current_level + uint(1)], level_statuses[current_level], rp);
@@ -1089,8 +1118,12 @@ ps_out main(PixelInputType input)
 		iterations++;
 	}
 
-	//retval.color = float4(1, 1, 0, 1);
-	//return retval;
+	//retval.color = float4(level_statuses[current_level].last_intersection.cartesianspace_position, 1.0);
+	if (escaping_levels) { retval.color = float4(0, 1, 0, 1); }
+	else if (in_basecubes) { retval.color = float4(1, 0, 0, 1); }
+	else if (iterations >= iterationlimit_volume) { retval.color = float4(1, 1, 0, 1); }
+	else { retval.color = float4(1, 1, 1, 1); }
+	return retval;
 
 	clip(-1);
 	return retval;
