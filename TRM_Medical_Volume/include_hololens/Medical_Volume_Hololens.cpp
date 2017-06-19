@@ -375,16 +375,21 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	render_raycast = false;
 	raycastingtest_initialized2 = false;
 
-	float meshrenderingtest2_corners[28];
-	for (int n = 0; n < 27; n++)
+	const unsigned int size = 8;
+	const unsigned int size3 = size*size*size;
+
+	//float meshrenderingtest2_corners[3*3*3];
+	float meshrenderingtest2_corners[size3];
+	for (int n = 0; n < size3; n++)
 	{
 		meshrenderingtest2_corners[n] = 0;
 	}
 
 	//Center ball
-	meshrenderingtest2_corners[13] = 3.0;
+	//meshrenderingtest2_corners[13] = 3.0;
 
 	//Corners	
+	/*
 	meshrenderingtest2_corners[0] = 1.0;
 	meshrenderingtest2_corners[2] = 1.0;
 	meshrenderingtest2_corners[6] = 1.0;
@@ -393,6 +398,20 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	meshrenderingtest2_corners[20] = 1.0;
 	meshrenderingtest2_corners[24] = 1.0;
 	meshrenderingtest2_corners[26] = 1.0;
+	*/
+
+	for (int n = 0; n < size; n++)
+	{
+		meshrenderingtest2_corners[n + n*size + n*size*size] = 1.0;
+		meshrenderingtest2_corners[n + (size - 1 - n)*size + n*size*size] = 1.0;
+		meshrenderingtest2_corners[n + n*size + (size - 1 - n)*size*size] = 1.0;
+		meshrenderingtest2_corners[n + (size - 1 - n)*size + (size - 1 - n)*size*size] = 1.0;
+
+		meshrenderingtest2_corners[(size - 1 - n) + n*size + n*size*size] = 1.0;
+		meshrenderingtest2_corners[(size - 1 - n) + (size-1-n)*size + n*size*size] = 1.0;
+		meshrenderingtest2_corners[(size - 1 - n) + n*size + (size - 1 -n)*size*size] = 1.0;
+		meshrenderingtest2_corners[(size - 1 - n) + (size - 1 - n)*size + (size - 1 - n)*size*size] = 1.0;
+	}
 
 	//Side curve
 	//This makes it look like the problem is that the normals don't necessarily point away from the higher value
@@ -410,9 +429,9 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
 	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
 	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
-	t3D->volumedata.width = 3;
-	t3D->volumedata.height = 3;
-	t3D->volumedata.depth = 3;
+	t3D->volumedata.width = size;
+	t3D->volumedata.height = size;
+	t3D->volumedata.depth = size;
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
 	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();

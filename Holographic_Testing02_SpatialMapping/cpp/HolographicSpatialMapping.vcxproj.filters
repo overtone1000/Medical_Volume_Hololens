@@ -46,6 +46,9 @@
     <Filter Include="TRM\Medical_Volume\Marching Cubes">
       <UniqueIdentifier>{8515fe70-8535-4b51-9f02-cfc88e0d95d0}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM\Streamer">
+      <UniqueIdentifier>{e407a897-7bb0-4f11-9385-24e302326a41}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -138,10 +141,13 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Histogram.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Streamer.cpp">
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\ImageStream.cpp">
+      <Filter>TRM\Streamer</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Model.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
   </ItemGroup>
@@ -248,10 +254,13 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\Streamer.h">
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream.h">
+      <Filter>TRM\Streamer</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Model.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
   </ItemGroup>

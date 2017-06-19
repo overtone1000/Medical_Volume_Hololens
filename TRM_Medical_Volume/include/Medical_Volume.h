@@ -20,10 +20,12 @@
 
 #include "Medical_Structs.h"
 
+#include "Model.h"
+
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume
+class Medical_Volume:public Model
 {
 public:
 	Medical_Volume();
