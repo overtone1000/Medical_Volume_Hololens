@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "Medical_Volume_Hololens.h"
 
-
+const float Medical_Volume_Hololens::Hololens_DICOM_ratio = 0.001f; //Coordinate system for hololens is in m but is in mm for DICOM
 
 const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
 //const std::string study_of_interest = "consolidated_CTApartial_v01";
@@ -40,16 +40,16 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		LoadTexture(device, deviceContext, filename);
 		TRM_utils::debug("Texture loaded.");
 		//Coordinate system needs to be inverted for DirectX
-		float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-		democursorsize = 20 * ratio;
-		TRM_utils::debug("Configuring transforms.");
-		ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
-
+		
+		democursorsize = 20 * Hololens_DICOM_ratio;
+		
+		InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+		
 		TRM_utils::debug("Updating buffers.");
 		UpdateSliceBuffers(device, Slice_Orientation::XY);
 		UpdateCubeBuffers(device);
-		UpdateAxesBuffers(device, 100 * ratio);
-		Update3DcursorBuffers(device, Modelspace_VolumeCenter(), 20 * ratio);
+		UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
+		Update3DcursorBuffers(device, Modelspace_Center(), 20 * Hololens_DICOM_ratio);
 		UpdateSliceRimBuffers(device);
 		
 		UpdateRayCastingVertexBuffers(device);
@@ -60,13 +60,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 
 		TRM_utils::debug("Initializing shaders");
 		InitializeShaders(device, devicesupportsVPRT);
-
-		//Position transform
-		//TRM_utils::debug("Size of one XMFLOAT4 is " + TRM_utils::tostring(sizeof(XMFLOAT4X4)));
-		//TRM_utils::debug("Size of transform buffer is " + TRM_utils::tostring(sizeof(transforms)));
-		const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_worldtransformbuffer));
-
 
 		TRM_utils::debug("Medical Volume initialized.");
 
@@ -122,8 +115,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 				&m_positions
 			)
 		);
-
-		CreateStaticBuffers(device);
 
 		//Create the blend state for depth buffering
 		D3D11_BLEND_DESC BlendState;
@@ -194,45 +185,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 
 		m_loadingComplete = true;
 	});
-}
-
-void Medical_Volume_Hololens::CreateStaticBuffers(ID3D11Device * device)
-{
-	if (m_modeltransformbuffer != nullptr)
-	{
-		m_modeltransformbuffer->Release();
-		m_modeltransformbuffer = nullptr;
-	}
-	//Create model transformbuffer
-	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
-	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
-	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
-	constantBufferDesc_transformbuffer.CPUAccessFlags = 0;// D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
-	constantBufferDesc_transformbuffer.MiscFlags = 0;
-	TransformData td;
-	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
-	td.textureToModelspace_normal = XMMatrixTranspose(Texturespace_to_Modelspace_Transform_Normal);
-	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
-	td.modelToTexturespace_normal = XMMatrixTranspose(Modelspace_to_Texturespace_Transform_Normal);
-	td.model_dimensions[0] = this->GetTexture()->volumedata.width;
-	td.model_dimensions[1] = this->GetTexture()->volumedata.height;
-	td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
-	D3D11_SUBRESOURCE_DATA transformbufferinit;
-	transformbufferinit.pSysMem = &td;
-	DX::ThrowIfFailed(
-		device->CreateBuffer(
-			&constantBufferDesc_transformbuffer,
-			&transformbufferinit,
-			&m_modeltransformbuffer
-		)
-	);
-}
-
-void Medical_Volume_Hololens::SetPosition(DirectX::XMFLOAT3 position, long long time)
-{
-	TRM_utils::debug("Setting position.");
-	Medical_Volume::SetPosition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
 }
 
 void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime)
@@ -453,8 +405,8 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 		{
 			t3D->CreateTexture();
 			//Coordinate system needs to be inverted for DirectX
-			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-			democursorsize = 20 * ratio;
+
+			democursorsize = 20 * Hololens_DICOM_ratio;
 			//TRM_utils::debug("Configuring transforms.");
 			//ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
@@ -568,12 +520,11 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			t3D->CreateTexture();
 
 			//Coordinate system needs to be inverted for DirectX
-			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-			democursorsize = 20 * ratio;
+	
+			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
-			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
-
-			CreateStaticBuffers(device); //This has to be done after transforms are configured
+			
+			InitializeSpatialModel(device,Hololens_DICOM_ratio,true);
 
 			t3D->update_isosurface_value(0.5);
 
@@ -583,7 +534,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			TRM_utils::debug("Updating buffers.");
 			//UpdateSliceBuffers(device, Slice_Orientation::XY);
 			UpdateCubeBuffers(device);
-			UpdateAxesBuffers(device, 100 * ratio);
+			UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
 
 			//UpdateSliceRimBuffers(device);
 
@@ -669,12 +620,11 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			//t3D->CreateTexture();
 
 			//Coordinate system needs to be inverted for DirectX
-			float ratio = 0.001f;//Coordinate system for hololens is in m but is in mm for DICOM
-			democursorsize = 20 * ratio;
+			
+			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
-			ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
-
-			CreateStaticBuffers(device); //This has to be done after transforms are configured
+			
+			InitializeSpatialModel(device, Hololens_DICOM_ratio,true);
 			
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();
@@ -682,7 +632,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			TRM_utils::debug("Updating buffers.");
 			//UpdateSliceBuffers(device, Slice_Orientation::XY);
 			UpdateCubeBuffers(device);
-			UpdateAxesBuffers(device, 100 * ratio);
+			UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
 
 			//UpdateSliceRimBuffers(device);
 
@@ -868,7 +818,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 	if (deviceContext != nullptr && m_positions != nullptr && update_positions) {
 		positionsdata positions;
-		positions.modelcenter = this->Modelspace_VolumeCenter();
+		positions.modelcenter = this->Modelspace_Center();
 		TRM_utils::debug("Position buffer updated to "
 			+ TRM_utils::tostring(positions.modelcenter.x) + ","
 			+ TRM_utils::tostring(positions.modelcenter.y) + ","
@@ -884,14 +834,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		update_positions = false;
 	}
 
-
-	//Load the current position_transform into the buffer
-	if (update_transform_buffer)
-	{
-		//TRM_utils::debug("Updating transform buffer.");
-		deviceContext->UpdateSubresource(m_worldtransformbuffer, 0, nullptr, &dtransforms, 0, 0);
-		update_transform_buffer = false;
-	}
+	RegularGrid_SpatialModel::UpdateSpatialBuffer(deviceContext);
 
 	return true;
 }
@@ -925,10 +868,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->RSSetViewports(1, &m_d3dViewport);
 	
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 
-	deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 	deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
@@ -967,10 +910,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	if (render_raycast && t3D->rc.ResourceviewsReady())
 	{
 		//TRM_utils::debug("Rendering raycasting.");
-		deviceContext->VSSetConstantBuffers(2, 1, &m_modeltransformbuffer);
-		deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
+		deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
-		deviceContext->PSSetConstantBuffers(4, 1, &m_modeltransformbuffer);
+		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
 
 		raycast_shader_hl.PushToContext(deviceContext);
 		deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
@@ -995,7 +938,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		HolographicCameraRenderingParameters^ renderingParameters = holographicFrame->GetRenderingParameters(cameraPose);
 
 		float3 focuspoint;
-		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(Modelspace_VolumeCenter(), GetNextPosition());
+		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(Modelspace_Center(), GetNextPosition());
 		focuspoint.x = focuspointXM.x;
 		focuspoint.y = focuspointXM.y;
 		focuspoint.z = focuspointXM.z;

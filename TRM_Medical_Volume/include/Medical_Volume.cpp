@@ -22,57 +22,6 @@ Medical_Volume::~Medical_Volume()
 	if (sampler) { delete sampler; }
 }
 
-void Medical_Volume::ConfigureTransforms(float scale_coordinate_system, bool invert_coordinate_system)
-{
-	TRM_utils::debug("Defining texturespace to modelspace");
-	Define_Texturespace_to_Modelspace_Transform(scale_coordinate_system, invert_coordinate_system);
-	TRM_utils::debug("Defining modelspace to texturespace");
-	Define_Modelspace_to_Texturespace_Transform(); //has to be defined after Texturespace_to_Modelspace (dependent)
-	TRM_utils::debug("Defining voxelspace to texturespace");
-	Define_Voxelspace_to_Texturespace_Transform();
-	TRM_utils::debug("Defining voxelspace to modelspace");
-	Define_Voxelspace_to_Modelspace_Transform(); //has to be defined after Voxelspace_to_Texturespace (dependent)
-	TRM_utils::debug("Defining modelspace center");
-	modelspace_model_center = Texturespace_to_Modelspace(XMFLOAT3(0.5, 0.5, 0.5));
-	update_positions = true;
-}
-
-XMFLOAT3 Medical_Volume::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
-{
-	return DXMathHelper::Transform(realspace_vector, &Modelspace_to_Texturespace_Transform);
-}
-
-XMFLOAT3 Medical_Volume::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
-{
-	return DXMathHelper::Transform(texturespace_vector, &Texturespace_to_Modelspace_Transform);
-}
-
-XMFLOAT3 Medical_Volume::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
-{
-	//TRM_utils::debug("Transform parameters for Voxelspace_To_Texturespace is defined but not checked.");
-
-	//return DXMathHelper::Transform(voxelspace_vector, &Voxelspace_to_Texturespace_Transform);
-
-	XMFLOAT3 retval;
-	//Must add 0.5 to each component to point to the center of the voxel, since
-	//this is actually where the corner of the marching cube is
-	retval.x = (voxelspace_vector.x + 0.5) / this->t3D->volumedata.width;
-	retval.y = (voxelspace_vector.y + 0.5) / this->t3D->volumedata.height;
-	retval.z = (voxelspace_vector.z + 0.5) / this->t3D->volumedata.depth;
-	return retval;
-}
-
-XMFLOAT3 Medical_Volume::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector)
-{
-	TRM_utils::debug("Transform parameters for Voxelspace_to_Modelspace is defined but not checked.");
-	return DXMathHelper::Transform(voxelspace_vector, &Voxelspace_to_Modelspace_Transform);
-}
-
-XMFLOAT3 Medical_Volume::Modelspace_VolumeCenter()
-{
-	return modelspace_model_center;
-}
-
 Medical_Texture3D * Medical_Volume::GetTexture()
 {
 	return t3D;
@@ -105,129 +54,6 @@ ID3D11SamplerState* Medical_Volume::CreateSamplerState(ID3D11Device* dev)
 	return retval;
 }
 
-void Medical_Volume::Define_Modelspace_to_Texturespace_Transform()
-{
-	Modelspace_to_Texturespace_Transform = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform);
-	Modelspace_to_Texturespace_Transform_Normal = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform_Normal);
-}
-
-void Medical_Volume::Define_Texturespace_to_Modelspace_Transform(float scale_coordinate_system, bool invert_coordinate_system)
-{
-	coordinate_system_inverted_from_DICOM = invert_coordinate_system;
-
-	XMFLOAT3 from_to_to_normals[3];
-	from_to_to_normals[0] = DXMathHelper::xmfloat3_norm(t3D->volumedata.column_direction);
-	from_to_to_normals[1] = DXMathHelper::xmfloat3_norm(t3D->volumedata.row_direction);
-	from_to_to_normals[2] = DXMathHelper::xmfloat3_norm(t3D->volumedata.depth_direction);
-	if (invert_coordinate_system)
-	{
-		from_to_to_normals[2].x = -from_to_to_normals[2].x;
-		from_to_to_normals[2].y = -from_to_to_normals[2].y;
-		from_to_to_normals[2].z = -from_to_to_normals[2].z;
-	}
-
-	XMFLOAT3 realspace_orig = DXMathHelper::xmfloat3_component_multiply(realspace_origin(), scale_coordinate_system);
-	XMFLOAT3 realspace_dim = DXMathHelper::xmfloat3_component_multiply(realspace_dimensions(), scale_coordinate_system);
-
-	Texturespace_to_Modelspace_Transform = CreateTransform(
-		texturespace_origin(), realspace_orig, texturespace_dimensions(), realspace_dim,
-		from_to_to_normals);
-
-	Texturespace_to_Modelspace_Transform_Normal = XMMatrixTranspose(XMMatrixInverse(nullptr,Texturespace_to_Modelspace_Transform));
-}
-
-void Medical_Volume::Define_Voxelspace_to_Texturespace_Transform()
-{
-	//Transforms from the top left corner of the voxel (based on index) to texture space
-
-	XMFLOAT3 from_to_to_normals[3];
-	from_to_to_normals[0] = XMFLOAT3(1, 0, 0);
-	from_to_to_normals[1] = XMFLOAT3(0, 1, 0);
-	from_to_to_normals[2] = XMFLOAT3(0, 0, 1);
-
-	XMFLOAT3 voxelspace_orig = XMFLOAT3(0, 0, 0);
-	XMFLOAT3 texturespace_orig = XMFLOAT3(0, 0, 0);
-
-	XMFLOAT3 voxelspace_dimensions = XMFLOAT3(t3D->volumedata.width + 1, t3D->volumedata.height + 1, t3D->volumedata.depth + 1); //To map all the way to 1 in texturespace, just count one more voxel in each direction
-	XMFLOAT3 texturespace_dimensions = XMFLOAT3(1, 1, 1);
-
-	Voxelspace_to_Texturespace_Transform = CreateTransform(
-		voxelspace_orig, texturespace_orig, voxelspace_dimensions, texturespace_dimensions,
-		from_to_to_normals);
-}
-
-void Medical_Volume::Define_Voxelspace_to_Modelspace_Transform()
-{
-	//This throws an exception. Not sure why.
-	//Voxelspace_to_Modelspace_Transform = DirectX::XMMatrixMultiply(Voxelspace_to_Texturespace_Transform, Texturespace_to_Modelspace_Transform); //no idea why this was throwing exceptions
-}
-
-DirectX::XMMATRIX Medical_Volume::CreateTransform(XMFLOAT3 from_origin,
-	XMFLOAT3 to_origin, XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions, XMFLOAT3 from_to_to_normals[3])
-{
-	DirectX::XMFLOAT4X4 retval;
-
-	float from_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_origin, from_orig_f);
-	float from_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_dimensions, from_dim_f);
-	float to_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_origin, to_orig_f);
-	float to_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_dimensions, to_dim_f);
-	float from_to_to_norm_f[3][3];
-	for (int n = 0; n <= 2; n++)
-	{
-		DXMathHelper::xmfloat3_to_float3(from_to_to_normals[n], from_to_to_norm_f[n]);
-	}
-
-	for (int col = 0; col <= 3; col++)
-	{
-		for (int row = 0; row <= 3; row++)
-		{
-			retval.m[row][col] = 0.0;
-		}
-	}
-
-	//This part was derived. It's only been tested with texture to realspace,
-	//which is limited because the from_origin and from_dimensions are so straightforward
-	//realspace from_origin is also defined as zero
-	//while this appears to serve for now, it could benefit from more thorough proof
-	for (int row = 0; row <= 2; row++)
-	{
-		retval.m[row][3] = to_orig_f[row];
-		for (int col = 0; col <= 2; col++)
-		{
-			retval.m[row][col] = to_dim_f[row] * from_to_to_norm_f[row][col] / (from_dim_f[col] - from_orig_f[col]);
-			retval.m[row][3] += (-from_orig_f[col] * retval.m[row][col]); //subtracts contribution of displacement of the from_space origin
-		}
-	}
-	retval.m[3][3] = 1.0; //This is necessary to allow inversion of the matrix.
-
-	XMMATRIX m_retval = XMLoadFloat4x4(&retval);
-	TRM_utils::debug("Transform created.");
-	return m_retval;
-}
-
-XMFLOAT3 Medical_Volume::realspace_origin()
-{
-	return t3D->volumedata.position;
-}
-
-XMFLOAT3 Medical_Volume::realspace_dimensions()
-{
-	return DXMathHelper::xmfloat3_component_multiply(t3D->volumedata.voxeldimensions, t3D->volumedata.voxelcounts());
-}
-
-XMFLOAT3 Medical_Volume::texturespace_origin()
-{
-	return XMFLOAT3(0.0, 0.0, 0.0);
-}
-
-XMFLOAT3 Medical_Volume::texturespace_dimensions()
-{
-	return XMFLOAT3(1.0, 1.0, 1.0);
-}
 
 void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 {
@@ -253,7 +79,7 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 void Medical_Volume::Update(ID3D11Device* device, Transform_Transition::View camera_view, long long currenttime) //camera_view should actually provide the vector from the camera to the center of the model
 {
 	UpdateModelTransform(currenttime);
-
+	
 	switch (mode)
 	{
 	case DisplayMode::Demonstration:
@@ -1073,9 +899,7 @@ void Medical_Volume::ReleaseResources()
 
 	t3D->ReleaseResources();
 
-	if (m_worldtransformbuffer) {
-		m_worldtransformbuffer->Release();
-	}
+	RegularGrid_SpatialModel::ReleaseResources();
 }
 
 bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, HWND hwnd, char * textureFilename)
@@ -1108,16 +932,12 @@ bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * dev
 		return false;
 	}
 
-	//Position transform
-	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
-	device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_worldtransformbuffer);
-
-	ConfigureTransforms(1.0, true); //Coordinate system needs to be inverted for DirectX
+	InitializeSpatialModel(device,1.0f,true);
 
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
 	UpdateAxesBuffers(device, 100);
-	Update3DcursorBuffers(device, Modelspace_VolumeCenter(), 20);
+	Update3DcursorBuffers(device, Modelspace_Center(), 20);
 	UpdateSliceRimBuffers(device);
 	BuildOrientationPairs();
 
@@ -1163,9 +983,24 @@ bool Medical_Volume::Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& 
 	return true;
 }
 
-bool Medical_Volume::Coordinate_System_Inverted_From_DICOM()
+void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
 {
-	return coordinate_system_inverted_from_DICOM;
+	TRM_utils::debug("Configuring spatial model.");
+	//Initialize the RegularGrid_SpatialModel parent class using the t3D->volumedata information
+	RegularGridSpatialParameters spatial_parameters;
+	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
+	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
+	spatial_parameters.model_voxelcounts[2] = this->t3D->volumedata.depth;
+	spatial_parameters.model_voxeldimensions = this->t3D->volumedata.voxeldimensions;
+	spatial_parameters.model_directions[0] = this->t3D->volumedata.column_direction;
+	spatial_parameters.model_directions[1] = this->t3D->volumedata.row_direction;
+	spatial_parameters.model_directions[2] = this->t3D->volumedata.depth_direction;
+	spatial_parameters.model_origin = this->t3D->volumedata.position;
+	spatial_parameters.scale_ratio = scale;
+	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
+	spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
+	RegularGrid_SpatialModel::Initialize(device, spatial_parameters);
+	update_positions = true; 
 }
 
 bool Medical_Volume::UpdateCubeBuffers(ID3D11Device * device)
@@ -1618,7 +1453,7 @@ void Medical_Volume::BuildOrientationPairs()
 		}
 	}
 
-	if (!Coordinate_System_Inverted_From_DICOM()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); } //Actually interested in negative y axis, so needs ot be inverted if coordinate system was inverted.
+	if (!Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); } //Actually interested in negative y axis, so needs ot be inverted if coordinate system was inverted.
 
 	this->views[Anatomic_Orientation::Axial].forward = positives[2];
 	this->views[Anatomic_Orientation::Axial].up = positives[1];
@@ -1634,13 +1469,13 @@ void Medical_Volume::BuildOrientationPairs()
 	positives[0] = XMFLOAT3(1, 0, 0);
 	positives[1] = XMFLOAT3(0, 1, 0);
 	positives[2] = XMFLOAT3(0, 0, 1);
-	if (Coordinate_System_Inverted_From_DICOM()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
+	if (Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
 
 	XMFLOAT3 studypositives[3];
 	DXMathHelper::xmfloat3_copy(&t3D->volumedata.column_direction, &studypositives[0]);
 	DXMathHelper::xmfloat3_copy(&t3D->volumedata.row_direction, &studypositives[1]);
 	DXMathHelper::xmfloat3_copy(&t3D->volumedata.depth_direction, &studypositives[2]);
-	if (!Coordinate_System_Inverted_From_DICOM()) {
+	if (!Texturespace_Modelspace_Handedness_IsOpposite()) {
 		positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0);
 		studypositives[1] = DXMathHelper::xmfloat3_component_multiply(studypositives[1], -1.0);
 	}
@@ -1680,107 +1515,3 @@ Transform_Transition::View Medical_Volume::GetOrientationView(Anatomic_Orientati
 
 
 
-XMFLOAT3 Medical_Volume::GetNextPosition()
-{
-	return transitioner.FinalState().transform.position;
-}
-
-void Medical_Volume::SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
-{
-	TRM_utils::debug("Set position called.");
-	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
-	current_state.transform.position = new_position;
-	transitioner.StartTransform(currenttime, transitiontime, current_state.transform);
-	UpdateModelTransform(currenttime);
-}
-
-void Medical_Volume::SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime)
-{
-	TRM_utils::debug("Set transform called.");
-	transitioner.StartTransform(currenttime, transitiontime, new_transform);
-	UpdateModelTransform(currenttime);
-}
-
-void Medical_Volume::UpdateModelTransform(long long  currenttime)
-{
-	if (transitioner.TransitionFinished())
-	{
-		return;
-	}
-	//TRM_utils::debug("Updating transform.");
-
-	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
-
-	if (!Transform_Transition::ParametersValid(current_state.transform))
-	{
-		TRM_utils::debug("Invalid transform.");
-		return;
-	}
-
-	//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.forward));
-	//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.up));
-	//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-	//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
-
-	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(modelspace_model_center, -1.0f);
-
-	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
-	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_state.transform.position)));
-
-	XMMATRIX modelRotation;
-	XMMATRIX cameraDeRotation;
-
-	XMFLOAT3 zero = XMFLOAT3(0, 0, 0);
-	XMVECTOR eye = XMLoadFloat3(&zero);
-
-	XMFLOAT3 testvec;
-	float result;
-	DXMathHelper::xmfloat3_cross(current_state.transform.orientation.forward, current_state.transform.orientation.up, &testvec);
-	result = DXMathHelper::xmfloat3_length(testvec);
-	//TRM_utils::debug(TRM_utils::tostring(result));
-	if (result != 0.0f) //Protect against zeros
-	{
-		XMVECTOR focus = XMLoadFloat3(&current_state.transform.orientation.forward);
-		XMVECTOR up = XMLoadFloat3(&current_state.transform.orientation.up);
-
-		modelRotation = XMMatrixLookAtRH(eye, focus, up);
-		//TRM_utils::debug("Successful orientation lookat.");
-	}
-	else
-	{
-		TRM_utils::debug("Failed orientation lookat.");
-		modelRotation = XMMatrixIdentity();
-	}
-
-	DXMathHelper::xmfloat3_cross(current_state.transform.camera.forward, current_state.transform.camera.up, &testvec);
-	result = DXMathHelper::xmfloat3_length(testvec);
-	//TRM_utils::debug(TRM_utils::tostring(result));
-	if (result != 0.0f) //Protect against zeros
-	{
-		XMVECTOR focus = XMLoadFloat3(&current_state.transform.camera.forward);
-		XMVECTOR up = XMLoadFloat3(&current_state.transform.camera.up);
-		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
-		//TRM_utils::debug("Successful camera lookat.");
-		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
-		//TRM_utils::debug("Successful inversion.");
-	}
-	else
-	{
-		TRM_utils::debug("Failed camera de-lookat.");
-		cameraDeRotation = XMMatrixIdentity();
-	}
-
-	XMMATRIX modelTransform;
-	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
-	modelTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
-	modelTransform = XMMatrixMultiply(modelTransform, worldTranslation); //Now translate within space after rotation around the center
-	dtransforms.worldToModel = XMMatrixTranspose(modelTransform);
-	dtransforms.modelToWorld = XMMatrixTranspose(XMMatrixInverse(nullptr,modelTransform));
-
-	XMMATRIX normalTransform;
-	normalTransform = XMMatrixMultiply(modelRotation, cameraDeRotation);
-	dtransforms.worldToModel_normal = XMMatrixTranspose(normalTransform);
-	dtransforms.modelToWorld_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, normalTransform));
-
-	update_transform_buffer = true;
-}

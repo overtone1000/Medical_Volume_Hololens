@@ -40,7 +40,7 @@ m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD
 
 8. Change PorjectIncludes.h to point to the headers for the current project to avoid conflicts
 
-9. Make sure all the required shaders are included and properly configured (Shader Model 5, correct entry point "main", shader type).
+9. Make sure all the required shaders are included and properly configured (Shader RegularGrid_SpatialModel 5, correct entry point "main", shader type).
 This will throw a "File Not Found" error in the output if incorrect.
 */
 
@@ -55,14 +55,14 @@ using namespace WindowsHolographicCodeSamples;
 
 class Medical_Volume_Hololens :	public Medical_Volume
 {
+protected:
+	static const float Hololens_DICOM_ratio;
+
 public:
 	Medical_Volume_Hololens();
 	~Medical_Volume_Hololens();
 	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator);
 	
-protected:
-	void CreateStaticBuffers(ID3D11Device* device);
-
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
@@ -73,7 +73,6 @@ public:
 
 	MV_UI::MeshDisplayMode GetMeshDisplayMode();
 	
-	void SetPosition(DirectX::XMFLOAT3 position, long long time); 
 	void SetMeshDisplayMode(MV_UI::MeshDisplayMode new_mode);
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime);
 	//void ReorientSlice(long long currenttime);
@@ -163,18 +162,6 @@ private:
 
 	OverlayData old;
 	ID3D11Buffer* m_overlaybuffer;
-
-#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
-	struct TransformData
-	{
-		XMMATRIX textureToModelspace;
-		XMMATRIX textureToModelspace_normal;
-		XMMATRIX modelToTexturespace;
-		XMMATRIX modelToTexturespace_normal;
-		unsigned int model_dimensions[4];
-	};
-	ID3D11Buffer* m_modeltransformbuffer;
-	static_assert((sizeof(TransformData) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
 
 	ID3D11BlendState* g_pBlendState;
 

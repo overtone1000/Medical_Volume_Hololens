@@ -278,7 +278,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 		// Set the type of primitive that should be rendered from this vertex buffer
 		deviceContext->IASetPrimitiveTopology(top);
 
-		//TRM_utils::debug("Model buffers initialized");
+		//TRM_utils::debug("RegularGrid_SpatialModel buffers initialized");
 		//deviceContext->DrawIndexed(indexCount, 0, 0);
 		deviceContext->DrawIndexedInstanced(mo->indexCount, indexed_count, 0, 0, 0);
 	}

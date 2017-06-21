@@ -11,7 +11,7 @@ using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
 
-class ImageStream
+class ImageStream:RegularGrid_SpatialModel
 {
 public:
 	ImageStream();

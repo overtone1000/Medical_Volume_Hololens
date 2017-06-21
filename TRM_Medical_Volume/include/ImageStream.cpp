@@ -108,14 +108,47 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	deviceContext->RSSetViewports(1, &m_d3dViewport);
 
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+	deviceContext->VSSetConstantBuffers(0, 1, &(ModelWorldTransformBuffer()));
 	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 
-	deviceContext->PSSetConstantBuffers(0, 1, &m_worldtransformbuffer);
+	deviceContext->PSSetConstantBuffers(0, 1, &m_modelworldtransformbuffer);
 	deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 	
 	deviceContext->PSSetShaderResources(0, 1, srv);
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
 	mesh_image.Render(deviceContext, 2);
+}
+
+void ImageStream::CreateStaticBuffers(ID3D11Device * device)
+{
+	if (m_modeltexturetransformbuffer != nullptr)
+	{
+		m_modeltexturetransformbuffer->Release();
+		m_modeltexturetransformbuffer = nullptr;
+	}
+	//Create model transformbuffer
+	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
+	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
+	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
+	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
+	constantBufferDesc_transformbuffer.CPUAccessFlags = 0;// D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
+	constantBufferDesc_transformbuffer.MiscFlags = 0;
+	TransformData td;
+	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
+	td.textureToModelspace_normal = XMMatrixTranspose(Texturespace_to_Modelspace_Transform_Normal);
+	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
+	td.modelToTexturespace_normal = XMMatrixTranspose(Modelspace_to_Texturespace_Transform_Normal);
+	td.model_dimensions[0] = this->GetTexture()->volumedata.width;
+	td.model_dimensions[1] = this->GetTexture()->volumedata.height;
+	td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
+	D3D11_SUBRESOURCE_DATA transformbufferinit;
+	transformbufferinit.pSysMem = &td;
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_transformbuffer,
+			&transformbufferinit,
+			&m_modeltexturetransformbuffer
+		)
+	);
 }
