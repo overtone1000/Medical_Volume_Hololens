@@ -136,16 +136,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		
 		m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
 
-		Transform_Transition::TransformState initialstate;
-		initialstate.time = 0;
-		initialstate.transform.position = XMFLOAT3(0, 0, 2);
-		initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
-		initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
-		initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
-		initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
-
-		transitioner.Initialize(initialstate);
-
 		//meshdisplaymode = MeshDisplayMode::Solid;
 		//SetDisplayMode(DisplayMode::FloatingSlice);
 		//slice_orientation = Anatomic_Orientation::Default;

@@ -16,7 +16,7 @@ bool RegularGrid_SpatialModel::UpdateSpatialBuffer(ID3D11DeviceContext * deviceC
 	//TRM_utils::debug("Updating spatial buffer.");
 	if (update_transform_buffer)
 	{
-		TRM_utils::debug("Updating transform buffer.");
+		//TRM_utils::debug("Updating transform buffer.");
 		deviceContext->UpdateSubresource(m_modelworldtransformbuffer, 0, nullptr, &dtransforms, 0, 0);
 		update_transform_buffer = false;
 	}
@@ -36,17 +36,28 @@ void RegularGrid_SpatialModel::ReleaseResources()
 	}
 }
 
-void RegularGrid_SpatialModel::Initialize(ID3D11Device * device, RegularGridSpatialParameters spatial_parameters)
+void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, RegularGridSpatialParameters spatial_parameters)
 {
+	//Store spatial_parameters and create transform matrices
 	this->spatial_parameters = spatial_parameters;
 	ConfigureTransforms(); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
+	//Initialize transitioner
+	Transform_Transition::TransformState initialstate;
+	initialstate.time = 0;
+	initialstate.transform.position = XMFLOAT3(0, 0, 2);
+	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
+	transitioner.Initialize(initialstate);
+
+	//Create the model-world transform buffer
 	if (m_modelworldtransformbuffer != nullptr)
 	{
 		m_modelworldtransformbuffer->Release();
 		m_modelworldtransformbuffer = nullptr;
 	}
-	//World transform buffer
 	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
 	HRESULT h1 = device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_modelworldtransformbuffer);
 
@@ -55,12 +66,12 @@ void RegularGrid_SpatialModel::Initialize(ID3D11Device * device, RegularGridSpat
 		TRM_utils::debug("Model world transform buffer creation error.");
 	}
 
+	//Create and initialize the immutable model-texture transform buffer
 	if (m_modeltexturetransformbuffer != nullptr)
 	{
 		m_modeltexturetransformbuffer->Release();
 		m_modeltexturetransformbuffer = nullptr;
 	}
-	//Create texture transformbuffer
 	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
 	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
 	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
@@ -302,6 +313,11 @@ void RegularGrid_SpatialModel::SetTransform(Transform_Transition::TransformParam
 	TRM_utils::debug("Set transform called.");
 	transitioner.StartTransform(currenttime, transitiontime, new_transform);
 	UpdateModelTransform(currenttime);
+}
+
+Transform_Transition::TransformState RegularGrid_SpatialModel::GetCurrentTransform(long long currenttime)
+{
+	return transitioner.CurrentTransform(currenttime);
 }
 
 void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)

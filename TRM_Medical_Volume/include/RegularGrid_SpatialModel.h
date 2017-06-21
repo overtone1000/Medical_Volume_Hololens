@@ -15,9 +15,6 @@ public:
 	~RegularGrid_SpatialModel();
 
 protected:
-	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext);
-	void ReleaseResources();
-
 	struct RegularGridSpatialParameters
 	{
 		unsigned int model_voxelcounts[3];
@@ -29,22 +26,37 @@ protected:
 		bool texturespace_is_righthanded;
 	};
 
-	void Initialize(ID3D11Device* device, RegularGridSpatialParameters spatial_parameters);
+	//These mandatory functions MUST be called from the child class for spatialmodel functionality
+	void InitializeSpatialModel(ID3D11Device* device, RegularGridSpatialParameters spatial_parameters); //call this in the child's initialization function
+	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
+	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
+	void ReleaseResources();
 
+	//These functions are available only to the child class and expose the buffers for binding to shaders
+	ID3D11Buffer** ModelTextureTransformBuffer();
+	ID3D11Buffer** ModelWorldTransformBuffer();
+	
 public:
+	//These functions are publicly available from the child class
+
+	//Transform functions
 	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);
 	XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector);
 	XMFLOAT3 Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector);
 	XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector); //Needs to be done?
-
+	//Spatial functions
 	XMFLOAT3 Modelspace_Center();
-
 	bool Texturespace_Modelspace_Handedness_IsOpposite();
-
-	ID3D11Buffer** ModelTextureTransformBuffer();
-	ID3D11Buffer** ModelWorldTransformBuffer();
+	//Transitioner functions
+	void SetPosition(DirectX::XMFLOAT3 position, long long time);
+	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
+	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime);
+	Transform_Transition::TransformState GetCurrentTransform(long long currenttime);
+	XMFLOAT3 GetNextPosition();
 
 private:
+	Transform_Transition transitioner;	
+
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct TransformData
 	{
@@ -74,8 +86,6 @@ private:
 	bool update_transform_buffer = true;
 	ID3D11Buffer* m_modelworldtransformbuffer;
 
-private:
-
 	void ConfigureTransforms();
 
 	XMFLOAT3 modelspace_model_center = XMFLOAT3();
@@ -103,15 +113,4 @@ private:
 	XMFLOAT3 texturespace_dimensions();
 
 	RegularGridSpatialParameters spatial_parameters;
-
-
-public:
-	void SetPosition(DirectX::XMFLOAT3 position, long long time);
-	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
-	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime);
-
-protected:
-	Transform_Transition transitioner;
-	XMFLOAT3 GetNextPosition();
-	void UpdateModelTransform(long long  currenttime);
 };

@@ -63,13 +63,15 @@ protected:
 
 	Medical_Texture3D* t3D = nullptr;
 	
-
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct positionsdata
 	{
 		XMFLOAT3 modelcenter;
 		float padding;
 		//16 bute boundary
 	};
+	static_assert((sizeof(positionsdata) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
+
 	bool update_positions = true;
 	ID3D11Buffer* m_positions;
 

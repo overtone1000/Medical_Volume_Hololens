@@ -234,7 +234,7 @@ void Medical_Volume::OrientSliceTowardCamera(long long currenttime)
 	}
 
 	//Now rotate to face camera, first with the model rotation, then invert the camera transform...just like the model is done in the "UpdateModelTransform" function
-	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
+	Transform_Transition::TransformState current_state = GetCurrentTransform(currenttime);
 
 	XMVECTOR focus = XMLoadFloat3(&current_state.transform.orientation.forward);
 	XMVECTOR up = XMLoadFloat3(&current_state.transform.orientation.up);
@@ -999,7 +999,7 @@ void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, b
 	spatial_parameters.scale_ratio = scale;
 	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
 	spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
-	RegularGrid_SpatialModel::Initialize(device, spatial_parameters);
+	RegularGrid_SpatialModel::InitializeSpatialModel(device, spatial_parameters);
 	update_positions = true; 
 }
 
