@@ -63,7 +63,9 @@ private:
 	bool continue_building = false;
 	std::thread build_thread;
 	//Concurrency::task<void> build_task;
-	ID3D11Device* dev; Medical_Volume* mv;  float isosurface_value;
+	ID3D11Device* dev; 
+	Medical_Volume* mv;  
+	float isosurface_value;
 	void Build_Background();
 	void Build_Background_Fancy(unsigned int time_constant);
 	void Join_Thread();

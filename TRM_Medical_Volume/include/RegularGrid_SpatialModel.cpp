@@ -29,11 +29,14 @@ void RegularGrid_SpatialModel::ReleaseResources()
 
 	if (m_modelworldtransformbuffer) {
 		m_modelworldtransformbuffer->Release();
+		m_modelworldtransformbuffer = nullptr;
 	}
 
 	if (m_modeltexturetransformbuffer) {
 		m_modeltexturetransformbuffer->Release();
+		m_modeltexturetransformbuffer = nullptr;
 	}
+
 }
 
 void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, RegularGridSpatialParameters spatial_parameters)

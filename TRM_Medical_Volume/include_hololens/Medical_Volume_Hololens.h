@@ -50,7 +50,6 @@ using namespace Windows::UI::Input::Spatial;
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
-using namespace Windows::Foundation::Numerics;
 using namespace WindowsHolographicCodeSamples;
 
 class Medical_Volume_Hololens :	public Medical_Volume
@@ -61,13 +60,12 @@ protected:
 public:
 	Medical_Volume_Hololens();
 	~Medical_Volume_Hololens();
-	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator);
+	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
 	
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
 	
-
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
 
@@ -129,11 +127,7 @@ private:
 	
 	MV_UI* user_interface;
 	
-	Windows::Perception::Spatial::SpatialStationaryFrameOfReference^ m_referenceFrame;
 	
-	ViewProjectionConstantBuffer viewProjectionConstantBufferData; //this needs to be updated every frame
-	ID3D11Buffer* m_viewProjectionConstantBuffer;
-
 	bool update_color_buffer = true;
 	ID3D11Buffer* m_PS_colorbuffer;
 
@@ -166,8 +160,6 @@ private:
 	ID3D11BlendState* g_pBlendState;
 
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	
-	D3D11_VIEWPORT m_d3dViewport;
 	
 	ShaderSet_Hololens t_shader_hl;
 	ShaderSet_Hololens c_shader_hl;

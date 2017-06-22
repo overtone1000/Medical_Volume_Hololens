@@ -147,6 +147,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\RegularGrid_SpatialModel.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\ViewProjection.cpp">
+      <Filter>TRM\Hololens</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -256,6 +259,9 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\RegularGrid_SpatialModel.h">
       <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\ViewProjection.h">
+      <Filter>TRM\Hololens</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

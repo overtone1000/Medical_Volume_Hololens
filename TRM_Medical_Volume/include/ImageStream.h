@@ -22,6 +22,8 @@ public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
 private:
+
+	void InitializeSpatialModel(ID3D11Device* device);
 	//Initialization flag. Render and update should return without action if false.
 	bool initialized = false;
 	std::thread initialization_thread;
@@ -33,7 +35,7 @@ private:
 		XMFLOAT3 position;
 		XMFLOAT3 texture;
 	};
-	void CreateStaticBuffers(ID3D11Device* device);
+	
 	Mesh<VertexType_tex> mesh_image; //= Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	
 	//Default and dynamic buffers

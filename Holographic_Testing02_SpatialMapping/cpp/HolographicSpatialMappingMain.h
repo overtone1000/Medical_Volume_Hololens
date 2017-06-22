@@ -29,6 +29,7 @@
 #endif
 
 #include "Medical_Volume_Hololens.h"
+#include "ViewProjection.h"
 
 // Updates, renders, and presents holographic content using Direct3D.
 namespace HolographicSpatialMapping
@@ -62,6 +63,7 @@ namespace HolographicSpatialMapping
 
     private:
 		//TRM Content
+		std::unique_ptr<ViewProjection> view_projection;
 		std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
 		
 

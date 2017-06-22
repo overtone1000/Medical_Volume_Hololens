@@ -24,14 +24,16 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 }
 */
 
-void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator)
+void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
 {
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
-	Concurrency::create_task([this, device, deviceContext, textureFilename, devicesupportsVPRT, locator]()
+	Concurrency::create_task([this, device, deviceContext, textureFilename, devicesupportsVPRT, view_projection]()
 	{
+		this->view_projection = view_projection;
+
 		sampler = CreateSamplerState(device);
 
 		std::string filename_str = GetVolumeFileName();
@@ -62,18 +64,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 		InitializeShaders(device, devicesupportsVPRT);
 
 		TRM_utils::debug("Medical Volume initialized.");
-
-		// Create the projection buffer, if needed.
-
-		// Create a constant buffer to store view and projection matrices for the camera.
-		const CD3D11_BUFFER_DESC constantBufferDesc_projection(sizeof(viewProjectionConstantBufferData), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_projection,
-				nullptr,
-				&m_viewProjectionConstantBuffer
-			)
-		);
 
 		// Create a constant buffer to set the mesh color
 		const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(old.color), D3D11_BIND_CONSTANT_BUFFER);
@@ -134,7 +124,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 			device->CreateBlendState(&BlendState, &g_pBlendState)
 		);
 		
-		m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
+		
 
 		//meshdisplaymode = MeshDisplayMode::Solid;
 		//SetDisplayMode(DisplayMode::FloatingSlice);
@@ -675,92 +665,6 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		return false;
 	}
 
-	m_d3dViewport = CD3D11_VIEWPORT(
-		cameraPose->Viewport.Left,
-		cameraPose->Viewport.Top,
-		cameraPose->Viewport.Width,
-		cameraPose->Viewport.Height
-	);
-
-	// The projection transform for each frame is provided by the HolographicCameraPose.
-	HolographicStereoTransform cameraProjectionTransform = cameraPose->ProjectionTransform;
-
-	// Get a container object with the view and projection matrices for the given
-	// pose in the given coordinate system.
-	Platform::IBox<HolographicStereoTransform>^ viewTransformContainer = cameraPose->TryGetViewTransform(m_referenceFrame->CoordinateSystem); //Use the static coordinate system so the object stays put
-
-	// If TryGetViewTransform returns a null pointer, that means the pose and coordinate
-	// system cannot be understood relative to one another; content cannot be rendered
-	// in this coordinate system for the duration of the current frame.
-	// This usually means that positional tracking is not active for the current frame, in
-	// which case it is possible to use a SpatialLocatorAttachedFrameOfReference to render
-	// content that is not world-locked instead.
-
-	/*
-	XMfloat4   cameraPositions[2];
-	XMFLOAT4  lightPosition;
-	XMFLOAT4X4 viewProjection[2];
-	*/
-
-	bool viewTransformAcquired = viewTransformContainer != nullptr;
-	if (viewTransformAcquired)
-	{
-		// Otherwise, the set of view transforms can be retrieved.
-		HolographicStereoTransform viewCoordinateSystemTransform = viewTransformContainer->Value;
-
-		// Update the view matrices. Holographic cameras (such as Microsoft HoloLens) are
-		// constantly moving relative to the world. The view matrices need to be updated
-		// every frame.
-		XMStoreFloat4x4(
-			&viewProjectionConstantBufferData.viewProjection[0],
-			XMMatrixTranspose(XMLoadFloat4x4(&viewCoordinateSystemTransform.Left) * XMLoadFloat4x4(&cameraProjectionTransform.Left))
-		);
-		XMStoreFloat4x4(
-			&viewProjectionConstantBufferData.viewProjection[1],
-			XMMatrixTranspose(XMLoadFloat4x4(&viewCoordinateSystemTransform.Right) * XMLoadFloat4x4(&cameraProjectionTransform.Right))
-		);
-
-		float4x4 viewInverse;
-		bool left_invertible = Windows::Foundation::Numerics::invert(viewCoordinateSystemTransform.Left, &viewInverse);
-		if (left_invertible)
-		{
-			// For the purposes of this sample, use the camera position as a light source.
-			float4 cameraPosition = float4(viewInverse.m41, viewInverse.m42, viewInverse.m43, 0.f);
-			float4 lightPosition = cameraPosition + float4(0.f, 0.25f, 0.f, 0.f);
-
-			//cameraPosition = float4(0, 0, 0, 0);
-			//lightPosition = float4(0, 0, 0, 0);
-			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
-			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[0], DirectX::XMLoadFloat4(&cameraPosition));
-			XMStoreFloat4(&viewProjectionConstantBufferData.lightPosition, DirectX::XMLoadFloat4(&lightPosition));
-		}
-		bool right_invertible = Windows::Foundation::Numerics::invert(viewCoordinateSystemTransform.Right, &viewInverse);
-		if (right_invertible)
-		{
-			// For the purposes of this sample, use the camera position as a light source.
-			float4 cameraPosition = float4(viewInverse.m41, viewInverse.m42, viewInverse.m43, 0.f);
-			float4 lightPosition = cameraPosition + float4(0.f, 0.25f, 0.f, 0.f);
-
-			//cameraPosition = float4(0, 0, 0, 0);
-			//lightPosition = float4(0, 0, 0, 0);
-			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
-			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[1], DirectX::XMLoadFloat4(&cameraPosition));
-		}
-	}
-
-	// Loading is asynchronous. Resources must be created before they can be updated.
-	if (deviceContext != nullptr && m_viewProjectionConstantBuffer != nullptr && viewTransformAcquired) {
-		// Update the view and projection matrices.
-		deviceContext->UpdateSubresource(
-			m_viewProjectionConstantBuffer,
-			0,
-			nullptr,
-			&viewProjectionConstantBufferData,
-			0,
-			0
-		);
-	}
-
 	// Loading is asynchronous. Resources must be created before they can be updated.
 	if (deviceContext != nullptr && m_PS_colorbuffer != nullptr && update_color_buffer) {
 		//Update the mesh color buffer
@@ -855,14 +759,14 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	//Load window buffers
 	t_shader_hl.PushToContext(deviceContext);
 	// Set the viewport for this camera.
-	deviceContext->RSSetViewports(1, &m_d3dViewport);
+	deviceContext->RSSetViewports(1, view_projection->Viewport());
 	
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
+	deviceContext->VSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
 
 	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
+	deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
 	deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
 	deviceContext->PSSetShaderResources(0, 1, t3D->get_textureview_pp());
@@ -902,7 +806,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Rendering raycasting.");
 		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
 		deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-		deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
+		deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
 		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
 
 		raycast_shader_hl.PushToContext(deviceContext);
@@ -934,15 +838,15 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		focuspoint.z = focuspointXM.z;
 		//TRM_utils::debug("Focus point: " + TRM_utils::tostring(focuspoint.x) + "," + TRM_utils::tostring(focuspoint.y) + "," + TRM_utils::tostring(focuspoint.z));
 
-		if (m_referenceFrame != nullptr)
+		if (view_projection->ReferenceFrame() != nullptr)
 		{
-			renderingParameters->SetFocusPoint(m_referenceFrame->CoordinateSystem, focuspoint);
+			renderingParameters->SetFocusPoint(view_projection->ReferenceFrame()->CoordinateSystem, focuspoint);
 		}
 	}
 
-	user_interface->Update(holographicFrame, m_referenceFrame->CoordinateSystem, pointerState);
+	user_interface->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState);
 
-	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(m_referenceFrame->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
+	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
 	Transform_Transition::View camview;
 	if (spp != nullptr)
 	{
@@ -1002,8 +906,7 @@ void Medical_Volume_Hololens::ReleaseResources()
 	this->m_loadingComplete = false;
 	Medical_Volume::ReleaseResources();
 
-	// Release camera-specific resources.
-	if (m_viewProjectionConstantBuffer) { m_viewProjectionConstantBuffer->Release(); m_viewProjectionConstantBuffer = nullptr; }
+
 	if (m_PS_colorbuffer) { m_PS_colorbuffer->Release(); m_PS_colorbuffer = nullptr; }
 
 	user_interface->Release();
@@ -1011,7 +914,7 @@ void Medical_Volume_Hololens::ReleaseResources()
 
 SpatialCoordinateSystem ^ Medical_Volume_Hololens::GetCoordinateSystem()
 {
-	return m_referenceFrame->CoordinateSystem;
+	return view_projection->ReferenceFrame()->CoordinateSystem;
 }
 
 MV_UI::MeshDisplayMode Medical_Volume_Hololens::GetMeshDisplayMode()

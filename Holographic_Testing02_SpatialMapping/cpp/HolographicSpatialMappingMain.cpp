@@ -109,8 +109,10 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
     //   occurred.
 
 	//TRM code
+	view_projection = std::make_unique<ViewProjection>();
+	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
 	m_med_vol = std::make_unique<Medical_Volume_Hololens>();
-	m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), m_locator);
+	m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(),"meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 }
 
 void HolographicSpatialMappingMain::UnregisterHolographicEventHandlers()
@@ -401,6 +403,8 @@ bool HolographicSpatialMappingMain::Render(
             // Only render world-locked content when positional tracking is active.
             if (cameraActive)
             {
+				view_projection->Update(m_deviceResources->GetD3DDeviceContext(), cameraPose);
+
 				switch (m_med_vol->GetMeshDisplayMode())
 				{
 				case MV_UI::MeshDisplayMode::DepthOnly:
@@ -456,7 +460,8 @@ void HolographicSpatialMappingMain::OnDeviceRestored()
 #ifdef DRAW_SAMPLE_CONTENT
     m_meshRenderer->CreateDeviceDependentResources();
 #endif
-	m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(),m_locator);
+	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
+	m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 }
 
 void HolographicSpatialMappingMain::OnPositionalTrackingDeactivating(

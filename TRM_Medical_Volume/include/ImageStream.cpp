@@ -34,6 +34,8 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 
 	sampler = CreateSamplerState(device);
 
+	InitializeSpatialModel(device);
+
 	TRM_utils::debug("Initializing shaders");
 	InitializeShaders(device, devicesupportsVPRT);
 
@@ -47,8 +49,6 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 		)
 	);
 	
-	CreateStaticBuffers(device);
-
 	//Create the blend state for depth buffering
 	D3D11_BLEND_DESC BlendState;
 	ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
@@ -108,10 +108,10 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	deviceContext->RSSetViewports(1, &m_d3dViewport);
 
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, &(ModelWorldTransformBuffer()));
+	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 
-	deviceContext->PSSetConstantBuffers(0, 1, &m_modelworldtransformbuffer);
+	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
 	
 	deviceContext->PSSetShaderResources(0, 1, srv);
@@ -120,35 +120,39 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	mesh_image.Render(deviceContext, 2);
 }
 
-void ImageStream::CreateStaticBuffers(ID3D11Device * device)
+void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
 {
-	if (m_modeltexturetransformbuffer != nullptr)
+	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+}
+
+void ImageStream::InitializeSpatialModel(ID3D11Device * device)
+{
+	RegularGridSpatialParameters sp;
+	sp.modelspace_is_righthanded = true;
+	sp.texturespace_is_righthanded = true;
+	sp.model_directions[0] = XMFLOAT3(1, 0, 0);
+	sp.model_directions[1] = XMFLOAT3(0, 1, 0);
+	sp.model_directions[2] = XMFLOAT3(0, 0, 1);
+	sp.model_origin = XMFLOAT3(0.5, 0.5, 0);
+	sp.model_voxelcounts[0] = 1;
+	sp.model_voxelcounts[1] = 1;
+	sp.model_voxelcounts[2] = 1;
+	sp.model_voxeldimensions = XMFLOAT3(1, 1, 0);
+	sp.scale_ratio = 1.0;
+	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
+}
+
+bool ImageStream::UpdateBuffers(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
+{
+	if (!UpdateSpatialBuffer(deviceContext))
 	{
-		m_modeltexturetransformbuffer->Release();
-		m_modeltexturetransformbuffer = nullptr;
+		return false;
 	}
-	//Create model transformbuffer
-	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
-	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
-	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
-	constantBufferDesc_transformbuffer.CPUAccessFlags = 0;// D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
-	constantBufferDesc_transformbuffer.MiscFlags = 0;
-	TransformData td;
-	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
-	td.textureToModelspace_normal = XMMatrixTranspose(Texturespace_to_Modelspace_Transform_Normal);
-	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
-	td.modelToTexturespace_normal = XMMatrixTranspose(Modelspace_to_Texturespace_Transform_Normal);
-	td.model_dimensions[0] = this->GetTexture()->volumedata.width;
-	td.model_dimensions[1] = this->GetTexture()->volumedata.height;
-	td.model_dimensions[2] = this->GetTexture()->volumedata.depth;
-	D3D11_SUBRESOURCE_DATA transformbufferinit;
-	transformbufferinit.pSysMem = &td;
-	DX::ThrowIfFailed(
-		device->CreateBuffer(
-			&constantBufferDesc_transformbuffer,
-			&transformbufferinit,
-			&m_modeltexturetransformbuffer
-		)
-	);
+
+	return true;
+}
+
+void ImageStream::ReleaseResources()
+{
+	RegularGrid_SpatialModel::ReleaseResources();
 }

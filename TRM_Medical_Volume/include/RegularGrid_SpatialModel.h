@@ -4,6 +4,7 @@
 #include <DirectXMath.h>
 #include <DXMathHelper.h>
 #include <Transform_Transition.h>
+#include <ViewProjection.h>
 
 using namespace DirectX;
 
@@ -15,6 +16,9 @@ public:
 	~RegularGrid_SpatialModel();
 
 protected:
+
+	ViewProjection* view_projection;
+
 	struct RegularGridSpatialParameters
 	{
 		unsigned int model_voxelcounts[3];
@@ -55,6 +59,7 @@ public:
 	XMFLOAT3 GetNextPosition();
 
 private:
+		
 	Transform_Transition transitioner;	
 
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
