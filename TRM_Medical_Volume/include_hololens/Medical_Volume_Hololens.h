@@ -7,11 +7,10 @@
 #include "ShaderSet.h"
 #include "ShaderSet_Hololens.h"
 #include "TextureFileOperations.h"
-#include "MV_UI.h"
 
 /*
 To incorporate this class in a sample Hololens project:
-1. Add a reference to the main header:
+1. Add a reference in the Main class header:
 std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
 
 2. Initialize the instance in the Main class initialization function and load the data file
@@ -69,9 +68,6 @@ public:
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
 
-	MV_UI::MeshDisplayMode GetMeshDisplayMode();
-	
-	void SetMeshDisplayMode(MV_UI::MeshDisplayMode new_mode);
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime);
 	//void ReorientSlice(long long currenttime);
 	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ head);
@@ -121,12 +117,9 @@ public:
 
 private:
 	bool showslice = true;
-	MV_UI::MeshDisplayMode meshdisplaymode= MV_UI::MeshDisplayMode::Solid;
+	
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
-	
-	MV_UI* user_interface;
-	
 	
 	bool update_color_buffer = true;
 	ID3D11Buffer* m_PS_colorbuffer;

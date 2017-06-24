@@ -8,12 +8,10 @@ const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
-	user_interface = new MV_UI(this);
 }
 
 Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
-	delete user_interface;
 }
 
 /*
@@ -844,8 +842,6 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	user_interface->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState);
-
 	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
 	Transform_Transition::View camview;
 	if (spp != nullptr)
@@ -908,23 +904,11 @@ void Medical_Volume_Hololens::ReleaseResources()
 
 
 	if (m_PS_colorbuffer) { m_PS_colorbuffer->Release(); m_PS_colorbuffer = nullptr; }
-
-	user_interface->Release();
 }
 
 SpatialCoordinateSystem ^ Medical_Volume_Hololens::GetCoordinateSystem()
 {
 	return view_projection->ReferenceFrame()->CoordinateSystem;
-}
-
-MV_UI::MeshDisplayMode Medical_Volume_Hololens::GetMeshDisplayMode()
-{
-	return meshdisplaymode;
-}
-
-void Medical_Volume_Hololens::SetMeshDisplayMode(MV_UI::MeshDisplayMode new_mode)
-{
-	this->meshdisplaymode = new_mode;
 }
 
 void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT)

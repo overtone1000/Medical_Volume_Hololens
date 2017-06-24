@@ -29,6 +29,8 @@
 #endif
 
 #include "Medical_Volume_Hololens.h"
+#include "ImageStream.h"
+#include "MV_UI.h"
 #include "ViewProjection.h"
 
 // Updates, renders, and presents holographic content using Direct3D.
@@ -65,7 +67,8 @@ namespace HolographicSpatialMapping
 		//TRM Content
 		std::unique_ptr<ViewProjection> view_projection;
 		std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
-		
+		std::unique_ptr<ImageStream> image_stream;
+		std::unique_ptr<MV_UI> mvui;
 
         // Asynchronously creates resources for new holographic cameras.
         void OnCameraAdded(

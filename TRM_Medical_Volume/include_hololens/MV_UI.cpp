@@ -2,9 +2,10 @@
 #include "MV_UI.h"
 #include "Medical_Volume_Hololens.h" //include here to avoid the circular reference problem
 
-MV_UI::MV_UI(Medical_Volume_Hololens* const eventhandler)
+MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream)
 {
-	this->handler = eventhandler;
+	this->med_vol = medical_volume;
+	this->image_stream = image_stream;
 
 	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationY | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
@@ -168,62 +169,63 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 2: //Axial orientation
 			{TRM_utils::debug("Verbal request for axial orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 3: //Sagittal orientation
 			{TRM_utils::debug("Verbal request for sagittal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 4: //Coronal orientation
 			{TRM_utils::debug("Verbal request for coronal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 5: //Default orientation
 			{TRM_utils::debug("Verbal request for default orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 6: //Bottom orientation
 			{TRM_utils::debug("Verbal request for bottom orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 7: //Side orientation
 			{TRM_utils::debug("Verbal request for side orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 8: //Meshdisplaymodenone
 			{
 				TRM_utils::debug("Verbal request for no mesh received.");
-				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::None);
+				this->meshdisplaymode=MV_UI::MeshDisplayMode::None;
 			}
 			break;
 			case 9: //Meshdisplaymodedepth
 			{
 				TRM_utils::debug("Verbal request for depth mesh received.");
-				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::DepthOnly);
+				this->meshdisplaymode=
+				this->meshdisplaymode=MV_UI::MeshDisplayMode::DepthOnly;
 			}
 			break;
 			case 10: //Meshdisplaymodewire
 			{
 				TRM_utils::debug("Verbal request for wire mesh received.");
-				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::Wire);
+				this->meshdisplaymode=MV_UI::MeshDisplayMode::Wire;
 			}
 			break;
 			case 11: //Meshdisplaymodesolid
 			{
 				TRM_utils::debug("Verbal request for solid mesh received.");
-				handler->SetMeshDisplayMode(MV_UI::MeshDisplayMode::Solid);
+				this->meshdisplaymode=MV_UI::MeshDisplayMode::Solid;
 			}
 			break;
 			case 12: //FloatingSlice
 			{
 				TRM_utils::debug("Verbal request for floating slice received.");
 				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-				handler->SetDisplayMode(Medical_Structs::DisplayMode::FloatingSlice);
+				med_vol->SetDisplayMode(Medical_Structs::DisplayMode::FloatingSlice);
 				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
 			}
 			break;
@@ -231,58 +233,58 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			{
 				TRM_utils::debug("Verbal request for locked slice received.");
 				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-				handler->SetDisplayMode(Medical_Structs::DisplayMode::LockedSlice);
+				med_vol->SetDisplayMode(Medical_Structs::DisplayMode::LockedSlice);
 				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
 			}
 			break;
 			case 14: //Default windows
 			{
 				TRM_utils::debug("Verbal request for default windows received.");
-				handler->SetDefaultWindows();
+				med_vol->SetDefaultWindows();
 			}
 			break;
 			case 15: //Soft tissue windows
 			{
 				TRM_utils::debug("Verbal request for soft tissue windows received.");
-				handler->SetWindows(50, 250);
+				med_vol->SetWindows(50, 250);
 			}
 			break;
 			case 16: //Bone windows
 			{
 				TRM_utils::debug("Verbal request for bone windows received.");
-				handler->SetWindows(400, 1800);
+				med_vol->SetWindows(400, 1800);
 			}
 			break;
 			case 17: //Lung windows
 			{
 				TRM_utils::debug("Verbal request for lung windows received.");
-				handler->SetWindows(-550, 1600);
+				med_vol->SetWindows(-550, 1600);
 			}
 			break;
 			case 18://Show slice
 			{
 				TRM_utils::debug("Verbal request to show slice received.");
-				handler->SetSliceDisplay(true);
+				med_vol->SetSliceDisplay(true);
 			}
 			break;
 			case 19://Hide slice
 			{
 				TRM_utils::debug("Verbal request to hide slice received.");
-				handler->SetSliceDisplay(false);
+				med_vol->SetSliceDisplay(false);
 			}
 			break;
 			case 20://Show threshold
 			{
 				TRM_utils::debug("Verbal request to show threshold received.");
-				handler->SetSliceDisplay(true);
-				handler->SetOverlay(true);
+				med_vol->SetSliceDisplay(true);
+				med_vol->SetOverlay(true);
 			}
 			break;
 			case 21://Hide threshold
 			{
 				TRM_utils::debug("Verbal request to hide threshold received.");
 				//handler->SetSliceDisplay(false);
-				handler->SetOverlay(false);
+				med_vol->SetOverlay(false);
 			}
 			break;
 			case 22://interaction mode slice position
@@ -295,7 +297,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			{
 				TRM_utils::debug("Verbal request for threshold mode recieved.");
 				imode = InteractionMode::Threshold;
-				handler->SetOverlay(true);
+				med_vol->SetOverlay(true);
 			}
 			break;
 			case 24://interaction mode rotation
@@ -307,7 +309,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 25://build marchingcubes
 			{
 				TRM_utils::debug("Verbal request to build marching cubes recieved.");
-				handler->RunMC();
+				med_vol->RunMC();
 			}
 			break;
 			default:
@@ -324,14 +326,14 @@ void MV_UI::ChangePosition(SpatialPointerPose^ spp)
 {
 	
 	TRM_utils::debug("Changing position.");
-	handler->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+	med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 }
 
 void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
 {
 	TRM_utils::debug("Interaction detected");
-	if (!this->handler) { return; }
-	if (this->handler->Initialized())
+	if (!this->med_vol) { return; }
+	if (this->med_vol->Initialized())
 	{
 		m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
 	}
@@ -346,21 +348,21 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		//Sets position two meters ahead
 		TRM_utils::debug("Getting SPP");
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
 	if(args->TapCount == 2)
 	{ 
 		//Double tap is a good place for debug stuff
 		
-		handler->SetSliceDisplay(false);
+		med_vol->SetSliceDisplay(false);
 		imode = Threshold;
 
 		//handler->StartRayCastingTest1();
 		
-		handler->StartRayCastingTest2();
+		med_vol->StartRayCastingTest2();
 		
 
-		handler->SetRaycastDisplay(true);
+		med_vol->SetRaycastDisplay(true);
 
 		
 		
@@ -397,10 +399,10 @@ void MV_UI::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigati
 	switch (imode)
 	{
 	case InteractionMode::SlicePosition:
-		handler->TexturespaceDistanceDelta(delta);
+		med_vol->TexturespaceDistanceDelta(delta);
 		break;
 	case InteractionMode::Threshold:
-		handler->OverlayThresholdDelta(delta*200.0);
+		med_vol->OverlayThresholdDelta(delta*200.0);
 		break;
 	case InteractionMode::Rotation:
 		break;
@@ -443,4 +445,9 @@ void MV_UI::Release()
 	if (m_speechCommandList) {
 		//m_speechCommandList->Dispose();
 	}
+}
+
+MV_UI::MeshDisplayMode MV_UI::GetMeshDisplayMode()
+{
+	return meshdisplaymode;
 }

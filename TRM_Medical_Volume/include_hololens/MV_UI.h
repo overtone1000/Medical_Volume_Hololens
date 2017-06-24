@@ -4,6 +4,7 @@
 #include "TRM_utils.h"
 #include "ProjectIncludes.h"
 class Medical_Volume_Hololens; //forward declare and then reference the header only in the cpp to avoid circular reference
+class ImageStream;
 
 using namespace Platform;
 using namespace Platform::Collections;
@@ -27,11 +28,11 @@ public:
 		Solid
 	};
 
-	MV_UI(Medical_Volume_Hololens* const eventhandler);
+	MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream);
 	~MV_UI();
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
-
+	MV_UI::MeshDisplayMode GetMeshDisplayMode();
 
 private:
 	enum InteractionMode
@@ -42,7 +43,10 @@ private:
 	};
 	InteractionMode imode = InteractionMode::SlicePosition;
 
-	Medical_Volume_Hololens* handler;
+	MeshDisplayMode meshdisplaymode = MV_UI::MeshDisplayMode::Solid;
+
+	Medical_Volume_Hololens* med_vol;
+	ImageStream* image_stream;
 
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
 	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);

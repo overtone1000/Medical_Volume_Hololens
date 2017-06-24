@@ -111,8 +111,14 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	//TRM code
 	view_projection = std::make_unique<ViewProjection>();
 	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
+
 	m_med_vol = std::make_unique<Medical_Volume_Hololens>();
 	m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(),"meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+
+	image_stream = std::make_unique<ImageStream>();
+	image_stream->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
+
+	mvui = std::make_unique<MV_UI>(m_med_vol.get(), image_stream.get());
 }
 
 void HolographicSpatialMappingMain::UnregisterHolographicEventHandlers()
@@ -338,6 +344,7 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 #endif
     });
 
+	mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState);
 	m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
 
     // This sample uses default image stabilization settings, and does not set the focus point.
@@ -405,7 +412,7 @@ bool HolographicSpatialMappingMain::Render(
             {
 				view_projection->Update(m_deviceResources->GetD3DDeviceContext(), cameraPose);
 
-				switch (m_med_vol->GetMeshDisplayMode())
+				switch (mvui->GetMeshDisplayMode())
 				{
 				case MV_UI::MeshDisplayMode::DepthOnly:
 					context->OMSetRenderTargets(0, nullptr, depthStencilView);
@@ -450,6 +457,7 @@ void HolographicSpatialMappingMain::OnDeviceLost()
 #ifdef DRAW_SAMPLE_CONTENT
     m_meshRenderer->ReleaseDeviceDependentResources();
 #endif
+	view_projection->ReleaseResources();
 	m_med_vol->ReleaseResources();
 }
 
