@@ -345,9 +345,9 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	if (args->TapCount == 1)
 	{
 		//Sets position two meters ahead
-		TRM_utils::debug("Getting SPP");
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		image_stream->SetPosition(two_meters_ahead(spp), this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
 	if(args->TapCount == 2)
 	{ 
@@ -357,7 +357,8 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		imode = Threshold;
 
 		//handler->StartRayCastingTest1();
-		
+		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		med_vol->StartRayCastingTest2();
 		
 

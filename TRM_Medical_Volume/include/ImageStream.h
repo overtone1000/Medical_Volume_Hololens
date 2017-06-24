@@ -12,7 +12,7 @@ using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
 
-class ImageStream:RegularGrid_SpatialModel
+class ImageStream:public RegularGrid_SpatialModel
 {
 public:
 	ImageStream();
@@ -22,11 +22,16 @@ public:
 	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
+	//Gets rid of all created resources
+	void ReleaseResources();
 
 private:
+	D3D11_TEXTURE2D_DESC pDesc;
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+
 	void SetImageParameters(ID3D11Device* device, int columns, int rows, float width, float height);
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
-	std::vector<float> imagedata;
+	std::vector<XMFLOAT3> imagedata;
 
 	ViewProjection* view_projection;
 
@@ -70,7 +75,4 @@ private:
 	ID3D11SamplerState* GetSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* CreateSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* sampler = nullptr;
-
-	//Gets rid of all created resources
-	void ReleaseResources();
 };

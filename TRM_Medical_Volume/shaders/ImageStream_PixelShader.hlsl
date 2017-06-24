@@ -1,5 +1,5 @@
-Texture2D shaderTexture;
-SamplerState SampleType;
+Texture2D shaderTexture : register(t0);
+SamplerState SampleType : register(s0);
 
 cbuffer ModelConstantBuffer : register(b0)
 {
@@ -25,9 +25,11 @@ struct PixelInputType
 
 float4 main(PixelInputType input) : SV_TARGET
 {
+	//float color = shaderTexture.Sample(SampleType, input.tex);
+	//color = 1.0; //This works...
+	//float4 textureColor = float4(color, color, color, 1.0f);
+
 	float3 color = shaderTexture.Sample(SampleType, input.tex);
-
 	float4 textureColor = float4(color, 1.0f);
-
 	return textureColor;
 }

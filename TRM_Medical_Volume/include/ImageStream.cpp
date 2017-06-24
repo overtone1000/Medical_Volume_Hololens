@@ -69,15 +69,8 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
 
 	TRM_utils::debug("Creating dummy image.");
-	SetImageParameters(device, 5, 5, 0.5f, 0.5f);
-	imagedata.clear();
-	imagedata.resize(5 * 5);
-	for (int n = 0; n < 5; n++)
-	{
-		imagedata[n * 5 + 2] = 1.0f;
-		imagedata[2 * 5 + n] = 0.5f;
-	}
-
+	SetImageParameters(device, 50, 50, 0.5f, 0.5f);
+	
 	TRM_utils::debug("Image Stream initialization complete.");
 	initialized = true;
 }
@@ -127,6 +120,13 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
 {
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+
+	// Create the shader resource view for the texture.
+	HRESULT res = device->CreateShaderResourceView(tex, &srvDesc, &srv);
+	if (res != S_OK)
+	{
+		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+	}
 }
 
 void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows, float width, float height)
@@ -138,7 +138,7 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	std::vector<VertexType_col> frame_vertices;
 
 	VertexType_col frame_vert;
-	frame_vert.color = XMFLOAT4(1, 0, 0, 1);
+	frame_vert.color = XMFLOAT4(1, 1, 1, 1);
 	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
 	frame_vertices.push_back(frame_vert);
 	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
@@ -150,24 +150,31 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 
 	frame_indices.push_back(0);
 	frame_indices.push_back(1);
+	frame_indices.push_back(1);
+	frame_indices.push_back(3);
 	frame_indices.push_back(3);
 	frame_indices.push_back(2);
+	frame_indices.push_back(2);
+	frame_indices.push_back(0);
 
 	mesh_frame.Clear();
 	mesh_frame.Update(device, frame_vertices, frame_indices);
 
 	//Image mesh
 	std::vector<unsigned long> image_indices;
-	std::vector<VertexType_col> image_vertices;
+	std::vector<VertexType_tex> image_vertices;
 
-	VertexType_col image_vert;
-	image_vert.color = XMFLOAT4(1, 0, 0, 1);
+	VertexType_tex image_vert;
+	image_vert.texture = XMFLOAT2(0, 1);
 	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
 	image_vertices.push_back(image_vert);
+	image_vert.texture = XMFLOAT2(1, 1);
 	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
 	image_vertices.push_back(image_vert);
+	image_vert.texture = XMFLOAT2(0, 0);
 	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, height/2.0f, 0.5f));
 	image_vertices.push_back(image_vert);
+	image_vert.texture = XMFLOAT2(1, 0);
 	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width / 2.0f, height / 2.0f, 0.5f));
 	image_vertices.push_back(image_vert);
 
@@ -178,15 +185,15 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	image_indices.push_back(1);
 	image_indices.push_back(3);
 
-	mesh_frame.Clear();
-	mesh_frame.Update(device, image_vertices, image_indices);
+	mesh_image.Clear();
+	mesh_image.Update(device, image_vertices, image_indices);
 
 	//Create Texture2D (dynamic buffer)
-	D3D11_TEXTURE2D_DESC pDesc;
+	
 	pDesc.Width = columns;
 	pDesc.Height = rows;
 	pDesc.MipLevels = 1;
-	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32_FLOAT;
+	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT;
 	pDesc.Usage = D3D11_USAGE_DYNAMIC;
 	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 	pDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
@@ -194,7 +201,26 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	pDesc.ArraySize = 1;
 	pDesc.SampleDesc.Count = 1;
 	pDesc.SampleDesc.Quality = 0;
+	
+	//Initialize image data
+	imagedata.clear();
+	imagedata.resize(columns * rows);
+	for (int n = 0; n < columns; n++)
+	{
+		imagedata[n * columns + columns / 2] = XMFLOAT3(1.0,0.0,0.0);
+	}
 
+	for (int n = 0; n < rows; n++)
+	{
+		imagedata[rows * columns / 2 + n] = XMFLOAT3(0.0,1.0,1.0);
+	}
+
+	/*
+	D3D11_SUBRESOURCE_DATA pInitialData;
+	pInitialData.SysMemPitch = sizeof(float)*columns;
+	pInitialData.SysMemSlicePitch = sizeof(float)*rows*columns;
+	pInitialData.pSysMem = imagedata.data();
+	*/
 	if (tex)
 	{
 		tex->Release();
@@ -207,39 +233,32 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	}
 
 	// Setup the shader resource view description.
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+	
 	srvDesc.Format = pDesc.Format;
 	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
 	srvDesc.Texture3D.MostDetailedMip = 0;
 	srvDesc.Texture3D.MipLevels = -1;
 
 	// Create the shader resource view for the texture.
-	TRM_utils::debug("Creating Texture3D resource view");
+	TRM_utils::debug("Creating Texture2D resource view");
 	res = device->CreateShaderResourceView(tex, &srvDesc, &srv);
 	if (res != S_OK)
 	{
-		TRM_utils::debug("Error: Problem with texture 3D resource view creation");
+		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
 	}
-
+	
 	image_params_initialized = true;
 }
 
 void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 {
-	/*
-	HRESULT Map(
-  [in]            ID3D11Resource           *pResource,
-  [in]            UINT                     Subresource,
-  [in]            D3D11_MAP                MapType,
-  [in]            UINT                     MapFlags,
-  [out, optional] D3D11_MAPPED_SUBRESOURCE *pMappedResource
-);
-*/
 	if (deviceContext != nullptr && tex != nullptr) {
 		D3D11_MAPPED_SUBRESOURCE mapped;
-		deviceContext->Map(tex,0,D3D11_MAP_WRITE,0,&mapped);
+		deviceContext->Map(tex,0,D3D11_MAP_WRITE_DISCARD,0,&mapped);
 
-		mapped.pData = imagedata.data();
+		mapped.RowPitch = sizeof(imagedata[0])*pDesc.Width;
+		mapped.DepthPitch = sizeof(imagedata[0])*pDesc.Height*pDesc.Width;
+		memcpy(mapped.pData, imagedata.data(), imagedata.size() * sizeof(imagedata[0]));
 
 		deviceContext->Unmap(tex, 0);
 	}
@@ -268,6 +287,8 @@ bool ImageStream::UpdateBuffers(ID3D11DeviceContext * deviceContext, Holographic
 	{
 		return false;
 	}
+
+	UpdateTexture(deviceContext);
 
 	return true;
 }
