@@ -3,8 +3,8 @@
 #include <Collection.h>
 #include "TRM_utils.h"
 #include "ProjectIncludes.h"
-class Medical_Volume_Hololens; //forward declare and then reference the header only in the cpp to avoid circular reference
-class ImageStream;
+#include "Medical_Volume_Hololens.h"
+#include "ImageStream.h"
 
 using namespace Platform;
 using namespace Platform::Collections;

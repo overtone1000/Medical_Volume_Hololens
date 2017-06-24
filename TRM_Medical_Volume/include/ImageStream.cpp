@@ -2,7 +2,8 @@
 #include "ImageStream.h"
 
 ImageStream::ImageStream():
-	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK)
+	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
+	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_BACK)
 {
 }
 
@@ -11,7 +12,7 @@ ImageStream::~ImageStream()
 	ReleaseResources();
 }
 
-void ImageStream::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator ^ locator)
+void ImageStream::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator ^ locator, ViewProjection* view_projection)
 {
 	if (initialization_thread.joinable())
 	{
@@ -22,13 +23,17 @@ void ImageStream::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceCo
 		initialization_thread.detach();
 	}
 	
-	initialization_thread = std::thread(&ImageStream::Initialize,this,device,deviceContext, devicesupportsVPRT,locator); //This is how a non-static member function of an instance must be called
+	initialization_thread = std::thread(&ImageStream::Initialize,this,device,deviceContext, devicesupportsVPRT,locator, view_projection); //This is how a non-static member function of an instance must be called
 }
 
-void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator)
+void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection)
 {
 	initialized = false;
 	context_initialized = false;
+
+	ReleaseResources();
+
+	this->view_projection = view_projection;
 
 	TRM_utils::debug("Initializing Image Stream");
 
@@ -38,16 +43,6 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 
 	TRM_utils::debug("Initializing shaders");
 	InitializeShaders(device, devicesupportsVPRT);
-
-	// Create a constant buffer to store view and projection matrices for the camera.
-	const CD3D11_BUFFER_DESC constantBufferDesc_projection(sizeof(viewProjectionConstantBufferData), D3D11_BIND_CONSTANT_BUFFER);
-	DX::ThrowIfFailed(
-		device->CreateBuffer(
-			&constantBufferDesc_projection,
-			nullptr,
-			&m_viewProjectionConstantBuffer
-		)
-	);
 	
 	//Create the blend state for depth buffering
 	D3D11_BLEND_DESC BlendState;
@@ -65,8 +60,6 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	}
 	DX::ThrowIfFailed(device->CreateBlendState(&BlendState, &g_pBlendState));
 
-	m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
-
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
 	initialstate.transform.position = XMFLOAT3(0, 0, 2);
@@ -75,8 +68,17 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
 
-	TRM_utils::debug("Image Stream initialization complete.");
+	TRM_utils::debug("Creating dummy image.");
+	SetImageParameters(device, 5, 5, 0.5f, 0.5f);
+	imagedata.clear();
+	imagedata.resize(5 * 5);
+	for (int n = 0; n < 5; n++)
+	{
+		imagedata[n * 5 + 2] = 1.0f;
+		imagedata[2 * 5 + n] = 0.5f;
+	}
 
+	TRM_utils::debug("Image Stream initialization complete.");
 	initialized = true;
 }
 
@@ -102,27 +104,145 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		context_initialized = true;
 	}
 
-	//Load window buffers
-	t_shader_hl.PushToContext(deviceContext);
 	// Set the viewport for this camera.
-	deviceContext->RSSetViewports(1, &m_d3dViewport);
+	deviceContext->RSSetViewports(1, view_projection->Viewport());
 
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->VSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
+	deviceContext->VSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
 
 	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->PSSetConstantBuffers(1, 1, &m_viewProjectionConstantBuffer);
+	deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
 	
-	deviceContext->PSSetShaderResources(0, 1, srv);
+	deviceContext->PSSetShaderResources(0, 1, &srv);
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
+	c_shader_hl.PushToContext(deviceContext);
+	mesh_frame.Render(deviceContext, 2);
+
+	t_shader_hl.PushToContext(deviceContext);
 	mesh_image.Render(deviceContext, 2);
 }
 
 void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
 {
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+}
+
+void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows, float width, float height)
+{
+	image_params_initialized = false;
+	
+	//Frame mesh
+	std::vector<unsigned long> frame_indices;
+	std::vector<VertexType_col> frame_vertices;
+
+	VertexType_col frame_vert;
+	frame_vert.color = XMFLOAT4(1, 0, 0, 1);
+	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
+	frame_vertices.push_back(frame_vert);
+	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
+	frame_vertices.push_back(frame_vert);
+	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, height/2.0f, 0.5f));
+	frame_vertices.push_back(frame_vert);
+	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width / 2.0f, height / 2.0f, 0.5f));
+	frame_vertices.push_back(frame_vert);
+
+	frame_indices.push_back(0);
+	frame_indices.push_back(1);
+	frame_indices.push_back(3);
+	frame_indices.push_back(2);
+
+	mesh_frame.Clear();
+	mesh_frame.Update(device, frame_vertices, frame_indices);
+
+	//Image mesh
+	std::vector<unsigned long> image_indices;
+	std::vector<VertexType_col> image_vertices;
+
+	VertexType_col image_vert;
+	image_vert.color = XMFLOAT4(1, 0, 0, 1);
+	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
+	image_vertices.push_back(image_vert);
+	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
+	image_vertices.push_back(image_vert);
+	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, height/2.0f, 0.5f));
+	image_vertices.push_back(image_vert);
+	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width / 2.0f, height / 2.0f, 0.5f));
+	image_vertices.push_back(image_vert);
+
+	image_indices.push_back(0);
+	image_indices.push_back(1);
+	image_indices.push_back(2);
+	image_indices.push_back(2);
+	image_indices.push_back(1);
+	image_indices.push_back(3);
+
+	mesh_frame.Clear();
+	mesh_frame.Update(device, image_vertices, image_indices);
+
+	//Create Texture2D (dynamic buffer)
+	D3D11_TEXTURE2D_DESC pDesc;
+	pDesc.Width = columns;
+	pDesc.Height = rows;
+	pDesc.MipLevels = 1;
+	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32_FLOAT;
+	pDesc.Usage = D3D11_USAGE_DYNAMIC;
+	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	pDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	pDesc.MiscFlags = 0; //was 0 in old program
+	pDesc.ArraySize = 1;
+	pDesc.SampleDesc.Count = 1;
+	pDesc.SampleDesc.Quality = 0;
+
+	if (tex)
+	{
+		tex->Release();
+		tex = nullptr;
+	}
+	HRESULT res = device->CreateTexture2D(&pDesc, nullptr, &tex);
+	if (res != S_OK)
+	{
+		TRM_utils::debug("Error: Problem with texture 2D creation");
+	}
+
+	// Setup the shader resource view description.
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+	srvDesc.Format = pDesc.Format;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture3D.MostDetailedMip = 0;
+	srvDesc.Texture3D.MipLevels = -1;
+
+	// Create the shader resource view for the texture.
+	TRM_utils::debug("Creating Texture3D resource view");
+	res = device->CreateShaderResourceView(tex, &srvDesc, &srv);
+	if (res != S_OK)
+	{
+		TRM_utils::debug("Error: Problem with texture 3D resource view creation");
+	}
+
+	image_params_initialized = true;
+}
+
+void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
+{
+	/*
+	HRESULT Map(
+  [in]            ID3D11Resource           *pResource,
+  [in]            UINT                     Subresource,
+  [in]            D3D11_MAP                MapType,
+  [in]            UINT                     MapFlags,
+  [out, optional] D3D11_MAPPED_SUBRESOURCE *pMappedResource
+);
+*/
+	if (deviceContext != nullptr && tex != nullptr) {
+		D3D11_MAPPED_SUBRESOURCE mapped;
+		deviceContext->Map(tex,0,D3D11_MAP_WRITE,0,&mapped);
+
+		mapped.pData = imagedata.data();
+
+		deviceContext->Unmap(tex, 0);
+	}
 }
 
 void ImageStream::InitializeSpatialModel(ID3D11Device * device)
@@ -152,7 +272,86 @@ bool ImageStream::UpdateBuffers(ID3D11DeviceContext * deviceContext, Holographic
 	return true;
 }
 
+void ImageStream::InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT)
+{
+	// On devices that do support the D3D11_FEATURE_D3D11_OPTIONS3::
+	// VPAndRTArrayIndexFromAnyShaderFeedingRasterizer optional feature
+	// we can avoid using a pass-through geometry shader to set the render
+	// target array index, thus avoiding any overhead that would be 
+	// incurred by setting the geometry shader stage.
+	//std::wstring vertexShaderFileName = m_usingVprtShaders ? L"ms-appx:///VprtVertexShader.cso" : L"ms-appx:///VertexShader.cso";
+
+	//New shaders and textureinputelements are needed here...
+	std::wstring vertexShaderFileName_texture = devicesupportsVPRT ? L"ms-appx:///ImageStream_VPRTVertexShader.cso" : L"ms-appx:///ImageStream_VertexShader.cso";
+	std::wstring pixelShaderFileName_texture = L"ms-appx:///ImageStream_PixelShader.cso";
+	std::wstring geometryShaderFileName_texture = L"ms-appx:///ImageStream_GeometryShader.cso";
+
+	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
+	vertex_input_description.SemanticName = "POSITION";
+	vertex_input_description.SemanticIndex = 0;
+	vertex_input_description.Format = DXGI_FORMAT_R32G32B32_FLOAT;
+	vertex_input_description.InputSlot = 0;
+	vertex_input_description.AlignedByteOffset = 0;
+	vertex_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	vertex_input_description.InstanceDataStepRate = 0;
+
+	D3D11_INPUT_ELEMENT_DESC texture_input_description;
+	texture_input_description.SemanticName = "TEXCOORD";
+	texture_input_description.SemanticIndex = 0;
+	texture_input_description.Format = DXGI_FORMAT_R32G32_FLOAT;
+	texture_input_description.InputSlot = 0;
+	texture_input_description.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+	texture_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	texture_input_description.InstanceDataStepRate = 0;
+
+	static const D3D11_INPUT_ELEMENT_DESC textureinputelements[] =
+	{
+		vertex_input_description,
+		texture_input_description
+	};
+
+	t_shader_hl.InitializeAsynchronously(device, textureinputelements, ARRAYSIZE(textureinputelements), vertexShaderFileName_texture, geometryShaderFileName_texture, pixelShaderFileName_texture, devicesupportsVPRT);
+
+	std::wstring vertexShaderFileName_color = devicesupportsVPRT ? L"ms-appx:///VPRTVertexShader.cso" : L"ms-appx:///VertexShader.cso";
+	std::wstring pixelShaderFileName_color = L"ms-appx:///PixelShader.cso";
+	std::wstring geometryShaderFileName_color = L"ms-appx:///GeometryShader.cso";
+	static const D3D11_INPUT_ELEMENT_DESC colorinputelements[] =
+	{
+		Medical_Texture3D::vertex_input_description(),
+		Medical_Texture3D::color_input_description()
+	};
+	c_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
+}
+
+ID3D11SamplerState * ImageStream::GetSamplerState(ID3D11Device * dev)
+{
+	return sampler;
+}
+
+ID3D11SamplerState * ImageStream::CreateSamplerState(ID3D11Device * dev)
+{
+	D3D11_SAMPLER_DESC samplerDesc;
+	samplerDesc.Filter = D3D11_FILTER::D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_CLAMP;
+	samplerDesc.MipLODBias = 0.0f;
+	samplerDesc.MaxAnisotropy = 1;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+	samplerDesc.BorderColor[0] = 0;
+	samplerDesc.BorderColor[1] = 0;
+	samplerDesc.BorderColor[2] = 0;
+	samplerDesc.BorderColor[3] = 0;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = 0; //D3D11_FLOAT32_MAX;
+
+	ID3D11SamplerState* retval;
+	dev->CreateSamplerState(&samplerDesc, &retval);
+	return retval;
+}
+
 void ImageStream::ReleaseResources()
 {
 	RegularGrid_SpatialModel::ReleaseResources();
 }
+

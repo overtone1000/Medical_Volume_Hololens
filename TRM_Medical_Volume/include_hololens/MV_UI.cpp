@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "MV_UI.h"
-#include "Medical_Volume_Hololens.h" //include here to avoid the circular reference problem
 
 MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream)
 {
