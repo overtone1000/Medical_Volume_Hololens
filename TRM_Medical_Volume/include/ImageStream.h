@@ -7,6 +7,10 @@
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
 #include <thread>
+#include "winsock2.h"
+#include "ws2tcpip.h"
+
+#pragma comment(lib, "Ws2_32.lib")
 
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
@@ -25,17 +29,23 @@ public:
 	//Gets rid of all created resources
 	void ReleaseResources();
 
+	void SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose^ head, long long currenttime);
+
 private:
+	void StartTCPListener();
+	void LoopTCPListener(SOCKET ListenSocket);
+	bool continue_tcp_listening;
+	std::thread tcp_listener_thread;
+
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 
-	void SetImageParameters(ID3D11Device* device, int columns, int rows, float width, float height);
+	void SetImageParameters(ID3D11Device* device, int columns, int rows, float width);
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
 	std::vector<XMFLOAT3> imagedata;
 
 	ViewProjection* view_projection;
 
-	void InitializeSpatialModel(ID3D11Device* device);
 	//Initialization flag. Render and update should return without action if false.
 	bool initialized = false;
 	std::thread initialization_thread;

@@ -18,10 +18,6 @@ void ImageStream::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceCo
 	{
 		initialization_thread.join();
 	}
-	else
-	{
-		initialization_thread.detach();
-	}
 	
 	initialization_thread = std::thread(&ImageStream::Initialize,this,device,deviceContext, devicesupportsVPRT,locator, view_projection); //This is how a non-static member function of an instance must be called
 }
@@ -38,8 +34,6 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	TRM_utils::debug("Initializing Image Stream");
 
 	sampler = CreateSamplerState(device);
-
-	InitializeSpatialModel(device);
 
 	TRM_utils::debug("Initializing shaders");
 	InitializeShaders(device, devicesupportsVPRT);
@@ -69,9 +63,12 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
 
 	TRM_utils::debug("Creating dummy image.");
-	SetImageParameters(device, 50, 50, 0.5f, 0.5f);
+	SetImageParameters(device, 50, 50, 0.5f);
 	
+	StartTCPListener();
+
 	TRM_utils::debug("Image Stream initialization complete.");
+
 	initialized = true;
 }
 
@@ -129,9 +126,11 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 	}
 }
 
-void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows, float width, float height)
+void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows, float width)
 {
 	image_params_initialized = false;
+
+	float height = width / columns*rows;
 	
 	//Frame mesh
 	std::vector<unsigned long> frame_indices;
@@ -139,13 +138,13 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 
 	VertexType_col frame_vert;
 	frame_vert.color = XMFLOAT4(1, 1, 1, 1);
-	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
+	frame_vert.position = XMFLOAT3(0, 0, 0);
 	frame_vertices.push_back(frame_vert);
-	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
+	frame_vert.position = XMFLOAT3(width, 0, 0);
 	frame_vertices.push_back(frame_vert);
-	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, height/2.0f, 0.5f));
+	frame_vert.position = XMFLOAT3(0, height, 0);
 	frame_vertices.push_back(frame_vert);
-	frame_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width / 2.0f, height / 2.0f, 0.5f));
+	frame_vert.position = XMFLOAT3(width, height, 0);
 	frame_vertices.push_back(frame_vert);
 
 	frame_indices.push_back(0);
@@ -166,23 +165,23 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 
 	VertexType_tex image_vert;
 	image_vert.texture = XMFLOAT2(0, 1);
-	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0.5f));
+	image_vert.position = XMFLOAT3(0,0,0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(1, 1);
-	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width/2.0f, 0, 0.5f));
+	image_vert.position = XMFLOAT3(width, 0,0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(0, 0);
-	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, height/2.0f, 0.5f));
+	image_vert.position = XMFLOAT3(0, height,0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(1, 0);
-	image_vert.position = Texturespace_to_Modelspace(XMFLOAT3(width / 2.0f, height / 2.0f, 0.5f));
+	image_vert.position = XMFLOAT3(width, height, 0);
 	image_vertices.push_back(image_vert);
 
 	image_indices.push_back(0);
-	image_indices.push_back(1);
-	image_indices.push_back(2);
 	image_indices.push_back(2);
 	image_indices.push_back(1);
+	image_indices.push_back(1);
+	image_indices.push_back(2);
 	image_indices.push_back(3);
 
 	mesh_image.Clear();
@@ -205,14 +204,24 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	//Initialize image data
 	imagedata.clear();
 	imagedata.resize(columns * rows);
-	for (int n = 0; n < columns; n++)
+	for (int n = 0; n < columns/2; n++)
 	{
-		imagedata[n * columns + columns / 2] = XMFLOAT3(1.0,0.0,0.0);
+		for (int m = 0; m < rows/2; m++)
+		{
+			imagedata[m * columns + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
+		}
+		for (int m = rows / 2 + 1; m < rows; m++)
+		{
+			imagedata[m * columns + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
+		}
 	}
 
-	for (int n = 0; n < rows; n++)
+	for (int n = columns/2+1; n < columns; n++)
 	{
-		imagedata[rows * columns / 2 + n] = XMFLOAT3(0.0,1.0,1.0);
+		for (int m = 0; m < rows; m++)
+		{
+			imagedata[m * columns + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
+		}
 	}
 
 	/*
@@ -246,6 +255,21 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	{
 		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
 	}
+
+	//Initialize the image transform
+	RegularGridSpatialParameters sp;
+	sp.modelspace_is_righthanded = true;
+	sp.texturespace_is_righthanded = true;
+	sp.model_directions[0] = XMFLOAT3(1, 0, 0);
+	sp.model_directions[1] = XMFLOAT3(0, 1, 0);
+	sp.model_directions[2] = XMFLOAT3(0, 0, 1);
+	sp.model_origin = XMFLOAT3(0, 0, 0);
+	sp.model_voxelcounts[0] = columns;
+	sp.model_voxelcounts[1] = rows;
+	sp.model_voxelcounts[2] = 1;
+	sp.model_voxeldimensions = XMFLOAT3(width/(float)columns, height/(float)rows, 0);
+	sp.scale_ratio = 1.0;
+	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
 	
 	image_params_initialized = true;
 }
@@ -262,23 +286,6 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 
 		deviceContext->Unmap(tex, 0);
 	}
-}
-
-void ImageStream::InitializeSpatialModel(ID3D11Device * device)
-{
-	RegularGridSpatialParameters sp;
-	sp.modelspace_is_righthanded = true;
-	sp.texturespace_is_righthanded = true;
-	sp.model_directions[0] = XMFLOAT3(1, 0, 0);
-	sp.model_directions[1] = XMFLOAT3(0, 1, 0);
-	sp.model_directions[2] = XMFLOAT3(0, 0, 1);
-	sp.model_origin = XMFLOAT3(0.5, 0.5, 0);
-	sp.model_voxelcounts[0] = 1;
-	sp.model_voxelcounts[1] = 1;
-	sp.model_voxelcounts[2] = 1;
-	sp.model_voxeldimensions = XMFLOAT3(1, 1, 0);
-	sp.scale_ratio = 1.0;
-	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
 }
 
 bool ImageStream::UpdateBuffers(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
@@ -374,5 +381,167 @@ ID3D11SamplerState * ImageStream::CreateSamplerState(ID3D11Device * dev)
 void ImageStream::ReleaseResources()
 {
 	RegularGrid_SpatialModel::ReleaseResources();
+}
+
+void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose ^ head, long long currenttime)
+{
+	TRM_utils::debug("Setting orientation.");
+	float3 f = head->ForwardDirection;
+	DirectX::XMFLOAT3 cam_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
+	float3 u = head->UpDirection;
+	DirectX::XMFLOAT3 cam_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
+
+	Transform_Transition::View orientation_view;
+	orientation_view.forward = XMFLOAT3(0, 0, -1); //This needs to be negative so that the correct side of the texture faces the opposite direction of the camera.
+	orientation_view.up = XMFLOAT3(0, 1, 0);
+	TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
+	TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.up));
+
+	Transform_Transition::TransformParameters transform;
+	transform.position = new_position;
+	transform.camera.forward = cam_forward;
+	transform.camera.up = cam_up;
+	transform.orientation.forward = orientation_view.forward;
+	transform.orientation.up = orientation_view.up;
+	SetTransform(transform, currenttime, 10000000);
+}
+
+void ImageStream::StartTCPListener()
+{
+	continue_tcp_listening = false;
+	if (tcp_listener_thread.joinable())
+	{
+		tcp_listener_thread.join();
+	}
+
+	WSADATA wsaData;
+
+	int iResult;
+
+	// Initialize Winsock
+	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
+	if (iResult != 0) {
+		TRM_utils::debug("WSAStartup failed: %d\n" + TRM_utils::tostring(iResult));
+		return;
+	}
+
+#define DEFAULT_PORT "27015"
+
+	struct addrinfo *result = NULL, *ptr = NULL, hints;
+
+	ZeroMemory(&hints, sizeof(hints));
+	hints.ai_family = AF_INET;
+	hints.ai_socktype = SOCK_STREAM;
+	hints.ai_protocol = IPPROTO_TCP;
+	hints.ai_flags = AI_PASSIVE;
+
+	// Resolve the local address and port to be used by the server
+	iResult = getaddrinfo(NULL, DEFAULT_PORT, &hints, &result);
+	if (iResult != 0) {
+		TRM_utils::debug("getaddrinfo failed: %d\n" + TRM_utils::tostring(iResult));
+		WSACleanup();
+		return;
+	}
+
+	SOCKET ListenSocket = INVALID_SOCKET;
+
+	// Create a SOCKET for the server to listen for client connections
+	ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
+
+	if (ListenSocket == INVALID_SOCKET) {
+		TRM_utils::debug("Error at socket(): %ld\n" + TRM_utils::tostring(WSAGetLastError()));
+		freeaddrinfo(result);
+		WSACleanup();
+		return;
+	}
+
+	// Setup the TCP listening socket
+	iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
+	if (iResult == SOCKET_ERROR) {
+		TRM_utils::debug("bind failed with error: %d\n" + TRM_utils::tostring(WSAGetLastError()));
+		freeaddrinfo(result);
+		closesocket(ListenSocket);
+		WSACleanup();
+		return;
+	}
+
+	freeaddrinfo(result);
+
+	continue_tcp_listening = true;
+	
+	tcp_listener_thread = std::thread(&ImageStream::LoopTCPListener, this, ListenSocket); //This is how a non-static member function of an instance must be called
+}
+
+void ImageStream::LoopTCPListener(SOCKET ListenSocket)
+{
+	TRM_utils::debug("Starting TCP loop.");
+	while (continue_tcp_listening)
+	{
+		if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR) {
+			TRM_utils::debug("Listen failed with error: %ld\n" + TRM_utils::tostring(WSAGetLastError()));
+			closesocket(ListenSocket);
+			WSACleanup();
+			return;
+		}
+
+		if (ListenSocket != NULL)
+		{
+			SOCKET ClientSocket;
+
+			ClientSocket = INVALID_SOCKET;
+
+			// Accept a client socket
+			ClientSocket = accept(ListenSocket, NULL, NULL);
+			if (ClientSocket == INVALID_SOCKET) {
+				TRM_utils::debug("accept failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
+				closesocket(ListenSocket);
+				WSACleanup();
+				return;
+			}
+			else
+			{
+				//Successfully gets here with telnet. Spawn another thread to handle traffic?
+				TRM_utils::debug("Client socket is " + TRM_utils::tostring(ClientSocket));
+
+				bool keep_connection = true;
+
+#define DEFAULT_BUFLEN 512
+
+				char recvbuf[DEFAULT_BUFLEN];
+				int iResult, iSendResult;
+				int recvbuflen = DEFAULT_BUFLEN;
+
+				// Receive until the peer shuts down the connection
+				while(keep_connection)
+				{
+
+					iResult = recv(ClientSocket, recvbuf, recvbuflen, 0);
+					if (iResult > 0) {
+						TRM_utils::debug("Bytes received: %d\n" + TRM_utils::tostring(iResult));
+
+						// Echo the buffer back to the sender
+						iSendResult = send(ClientSocket, recvbuf, iResult, 0);
+						if (iSendResult == SOCKET_ERROR) {
+							TRM_utils::debug("send failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
+							closesocket(ClientSocket);
+							WSACleanup();
+							return;
+						}
+						TRM_utils::debug("Bytes sent: %d\n" + TRM_utils::tostring(iSendResult));
+					}
+					else if (iResult == 0)
+						//This really does only happen when telnet closes the connection.
+						keep_connection = false;
+					else {
+						TRM_utils::debug("recv failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
+						closesocket(ClientSocket);
+						WSACleanup();
+						return;
+					}
+
+				}
+			}
+		}
+	}
 }
 
