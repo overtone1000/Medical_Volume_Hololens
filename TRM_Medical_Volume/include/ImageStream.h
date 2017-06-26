@@ -7,16 +7,14 @@
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
 #include <thread>
-#include "winsock2.h"
-#include "ws2tcpip.h"
-
-#pragma comment(lib, "Ws2_32.lib")
+#include "TCP.h"
+#include "ImageStream_TCPConstants.h"
 
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
 
-class ImageStream:public RegularGrid_SpatialModel
+class ImageStream:public RegularGrid_SpatialModel, protected TCP
 {
 public:
 	ImageStream();
@@ -32,15 +30,16 @@ public:
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose^ head, long long currenttime);
 
 private:
-	void StartTCPListener();
-	void LoopTCPListener(SOCKET ListenSocket);
-	bool continue_tcp_listening;
-	std::thread tcp_listener_thread;
+
+	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 
-	void SetImageParameters(ID3D11Device* device, int columns, int rows, float width);
+	bool set_image_parameters_flag = false;
+
+	void SetImageParameters(ID3D11Device* device, float width);
+
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
 	std::vector<XMFLOAT3> imagedata;
 

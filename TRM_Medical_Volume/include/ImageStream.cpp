@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "ImageStream.h"
 
-ImageStream::ImageStream():
+ImageStream::ImageStream() :
 	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
 	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_BACK)
 {
@@ -30,7 +30,7 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	ReleaseResources();
 
 	this->view_projection = view_projection;
-
+	
 	TRM_utils::debug("Initializing Image Stream");
 
 	sampler = CreateSamplerState(device);
@@ -63,9 +63,11 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
 
 	TRM_utils::debug("Creating dummy image.");
-	SetImageParameters(device, 50, 50, 0.5f);
+	pDesc.Width = 50;
+	pDesc.Height = 50;
+	SetImageParameters(device, 0.5f);
 	
-	StartTCPListener();
+	StartTCPServer(ImageStream_TCPConstants::port);
 
 	TRM_utils::debug("Image Stream initialization complete.");
 
@@ -116,6 +118,12 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
 {
+	if (set_image_parameters_flag)
+	{
+		SetImageParameters(device, 0.5f);
+		set_image_parameters_flag = false;
+	}
+
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 
 	// Create the shader resource view for the texture.
@@ -126,12 +134,12 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 	}
 }
 
-void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows, float width)
+void ImageStream::SetImageParameters(ID3D11Device* device, float width)
 {
 	image_params_initialized = false;
 
-	float height = width / columns*rows;
-	
+	float height = width / pDesc.Width*pDesc.Height;
+
 	//Frame mesh
 	std::vector<unsigned long> frame_indices;
 	std::vector<VertexType_col> frame_vertices;
@@ -165,13 +173,13 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 
 	VertexType_tex image_vert;
 	image_vert.texture = XMFLOAT2(0, 1);
-	image_vert.position = XMFLOAT3(0,0,0);
+	image_vert.position = XMFLOAT3(0, 0, 0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(1, 1);
-	image_vert.position = XMFLOAT3(width, 0,0);
+	image_vert.position = XMFLOAT3(width, 0, 0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(0, 0);
-	image_vert.position = XMFLOAT3(0, height,0);
+	image_vert.position = XMFLOAT3(0, height, 0);
 	image_vertices.push_back(image_vert);
 	image_vert.texture = XMFLOAT2(1, 0);
 	image_vert.position = XMFLOAT3(width, height, 0);
@@ -188,9 +196,10 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	mesh_image.Update(device, image_vertices, image_indices);
 
 	//Create Texture2D (dynamic buffer)
-	
-	pDesc.Width = columns;
-	pDesc.Height = rows;
+
+	//Update these values outside the function.
+	//pDesc.Width = columns; 
+	//pDesc.Height = rows;
 	pDesc.MipLevels = 1;
 	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT;
 	pDesc.Usage = D3D11_USAGE_DYNAMIC;
@@ -200,27 +209,27 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	pDesc.ArraySize = 1;
 	pDesc.SampleDesc.Count = 1;
 	pDesc.SampleDesc.Quality = 0;
-	
+
 	//Initialize image data
 	imagedata.clear();
-	imagedata.resize(columns * rows);
-	for (int n = 0; n < columns/2; n++)
+	imagedata.resize(pDesc.Width*pDesc.Height);
+	for (int n = 0; n < pDesc.Width / 2; n++)
 	{
-		for (int m = 0; m < rows/2; m++)
+		for (int m = 0; m < pDesc.Height / 2; m++)
 		{
-			imagedata[m * columns + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
 		}
-		for (int m = rows / 2 + 1; m < rows; m++)
+		for (int m = pDesc.Height / 2 + 1; m < pDesc.Height; m++)
 		{
-			imagedata[m * columns + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
 		}
 	}
 
-	for (int n = columns/2+1; n < columns; n++)
+	for (int n = pDesc.Width / 2 + 1; n < pDesc.Width; n++)
 	{
-		for (int m = 0; m < rows; m++)
+		for (int m = 0; m < pDesc.Height; m++)
 		{
-			imagedata[m * columns + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
 		}
 	}
 
@@ -264,10 +273,10 @@ void ImageStream::SetImageParameters(ID3D11Device* device, int columns, int rows
 	sp.model_directions[1] = XMFLOAT3(0, 1, 0);
 	sp.model_directions[2] = XMFLOAT3(0, 0, 1);
 	sp.model_origin = XMFLOAT3(0, 0, 0);
-	sp.model_voxelcounts[0] = columns;
-	sp.model_voxelcounts[1] = rows;
+	sp.model_voxelcounts[0] = pDesc.Width;
+	sp.model_voxelcounts[1] = pDesc.Height;
 	sp.model_voxelcounts[2] = 1;
-	sp.model_voxeldimensions = XMFLOAT3(width/(float)columns, height/(float)rows, 0);
+	sp.model_voxeldimensions = XMFLOAT3(width/(float)pDesc.Width, height/(float)pDesc.Height, 0);
 	sp.scale_ratio = 1.0;
 	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
 	
@@ -285,6 +294,8 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 		memcpy(mapped.pData, imagedata.data(), imagedata.size() * sizeof(imagedata[0]));
 
 		deviceContext->Unmap(tex, 0);
+
+		//TRM_utils::debug("Texture updated.");
 	}
 }
 
@@ -406,142 +417,32 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	SetTransform(transform, currenttime, 10000000);
 }
 
-void ImageStream::StartTCPListener()
+void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
 {
-	continue_tcp_listening = false;
-	if (tcp_listener_thread.joinable())
+	int len;
+	int* data_as_ints;
+	const XMFLOAT3* data_as_xmfloat3;
+
+	switch (command)
 	{
-		tcp_listener_thread.join();
-	}
-
-	WSADATA wsaData;
-
-	int iResult;
-
-	// Initialize Winsock
-	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
-	if (iResult != 0) {
-		TRM_utils::debug("WSAStartup failed: %d\n" + TRM_utils::tostring(iResult));
-		return;
-	}
-
-#define DEFAULT_PORT "27015"
-
-	struct addrinfo *result = NULL, *ptr = NULL, hints;
-
-	ZeroMemory(&hints, sizeof(hints));
-	hints.ai_family = AF_INET;
-	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_protocol = IPPROTO_TCP;
-	hints.ai_flags = AI_PASSIVE;
-
-	// Resolve the local address and port to be used by the server
-	iResult = getaddrinfo(NULL, DEFAULT_PORT, &hints, &result);
-	if (iResult != 0) {
-		TRM_utils::debug("getaddrinfo failed: %d\n" + TRM_utils::tostring(iResult));
-		WSACleanup();
-		return;
-	}
-
-	SOCKET ListenSocket = INVALID_SOCKET;
-
-	// Create a SOCKET for the server to listen for client connections
-	ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
-
-	if (ListenSocket == INVALID_SOCKET) {
-		TRM_utils::debug("Error at socket(): %ld\n" + TRM_utils::tostring(WSAGetLastError()));
-		freeaddrinfo(result);
-		WSACleanup();
-		return;
-	}
-
-	// Setup the TCP listening socket
-	iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
-	if (iResult == SOCKET_ERROR) {
-		TRM_utils::debug("bind failed with error: %d\n" + TRM_utils::tostring(WSAGetLastError()));
-		freeaddrinfo(result);
-		closesocket(ListenSocket);
-		WSACleanup();
-		return;
-	}
-
-	freeaddrinfo(result);
-
-	continue_tcp_listening = true;
-	
-	tcp_listener_thread = std::thread(&ImageStream::LoopTCPListener, this, ListenSocket); //This is how a non-static member function of an instance must be called
-}
-
-void ImageStream::LoopTCPListener(SOCKET ListenSocket)
-{
-	TRM_utils::debug("Starting TCP loop.");
-	while (continue_tcp_listening)
-	{
-		if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR) {
-			TRM_utils::debug("Listen failed with error: %ld\n" + TRM_utils::tostring(WSAGetLastError()));
-			closesocket(ListenSocket);
-			WSACleanup();
-			return;
-		}
-
-		if (ListenSocket != NULL)
+	case ImageStream_TCPConstants::Commands::set_image_parameters:
+		len = data.size() / sizeof(int);
+		data_as_ints = (int*)data.data();
+		pDesc.Width = data_as_ints[0];
+		pDesc.Height = data_as_ints[1];
+		set_image_parameters_flag = true;
+		break;
+	case ImageStream_TCPConstants::Commands::update_image_data:
+		if (!set_image_parameters_flag) //can't do anything until image parameters have been updated
 		{
-			SOCKET ClientSocket;
-
-			ClientSocket = INVALID_SOCKET;
-
-			// Accept a client socket
-			ClientSocket = accept(ListenSocket, NULL, NULL);
-			if (ClientSocket == INVALID_SOCKET) {
-				TRM_utils::debug("accept failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
-				closesocket(ListenSocket);
-				WSACleanup();
-				return;
-			}
-			else
-			{
-				//Successfully gets here with telnet. Spawn another thread to handle traffic?
-				TRM_utils::debug("Client socket is " + TRM_utils::tostring(ClientSocket));
-
-				bool keep_connection = true;
-
-#define DEFAULT_BUFLEN 512
-
-				char recvbuf[DEFAULT_BUFLEN];
-				int iResult, iSendResult;
-				int recvbuflen = DEFAULT_BUFLEN;
-
-				// Receive until the peer shuts down the connection
-				while(keep_connection)
-				{
-
-					iResult = recv(ClientSocket, recvbuf, recvbuflen, 0);
-					if (iResult > 0) {
-						TRM_utils::debug("Bytes received: %d\n" + TRM_utils::tostring(iResult));
-
-						// Echo the buffer back to the sender
-						iSendResult = send(ClientSocket, recvbuf, iResult, 0);
-						if (iSendResult == SOCKET_ERROR) {
-							TRM_utils::debug("send failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
-							closesocket(ClientSocket);
-							WSACleanup();
-							return;
-						}
-						TRM_utils::debug("Bytes sent: %d\n" + TRM_utils::tostring(iSendResult));
-					}
-					else if (iResult == 0)
-						//This really does only happen when telnet closes the connection.
-						keep_connection = false;
-					else {
-						TRM_utils::debug("recv failed: %d\n" + TRM_utils::tostring(WSAGetLastError()));
-						closesocket(ClientSocket);
-						WSACleanup();
-						return;
-					}
-
-				}
-			}
+			len = data.size() / sizeof(XMFLOAT3);
+			data_as_xmfloat3 = (XMFLOAT3*)data.data();
+			imagedata.assign(data_as_xmfloat3, data_as_xmfloat3 + len);
+			//TRM_utils::debug("Image data updated.");
 		}
+		break;
+	default:
+		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
+		break;
 	}
 }
-

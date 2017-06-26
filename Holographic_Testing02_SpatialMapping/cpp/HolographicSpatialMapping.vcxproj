@@ -93,6 +93,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream_TCPConstants.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCalculator.h" />
@@ -110,6 +111,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
@@ -155,6 +157,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />

@@ -1,0 +1,11 @@
+#pragma once
+
+namespace ImageStream_TCPConstants
+{
+	static const int port = 21828;
+	enum Commands
+	{
+		set_image_parameters,
+		update_image_data
+	};
+};
