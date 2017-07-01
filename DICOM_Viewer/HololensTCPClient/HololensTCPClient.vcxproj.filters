@@ -39,6 +39,18 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
       <Filter>TRM_Reusable</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\DS_Grabber.h">
+      <Filter>TRM_Reusable</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SampleGrabber.h">
+      <Filter>TRM_Reusable</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SampleGrabberCallback.h">
+      <Filter>TRM_Reusable</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Grabber.h">
+      <Filter>TRM_Reusable</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -51,6 +63,15 @@
       <Filter>TRM_Reusable</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
+      <Filter>TRM_Reusable</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\DS_Grabber.cpp">
+      <Filter>TRM_Reusable</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SampleGrabberCallback.cpp">
+      <Filter>TRM_Reusable</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Grabber.cpp">
       <Filter>TRM_Reusable</Filter>
     </ClCompile>
   </ItemGroup>

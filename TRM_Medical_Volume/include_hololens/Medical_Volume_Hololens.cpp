@@ -733,6 +733,10 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose)
 {
+	if (!rendering_enabled)
+	{
+		return;
+	}
 	// Loading is asynchronous. Resources must be created before drawing can occur.
 	if (!m_loadingComplete)
 	{
@@ -817,6 +821,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState)
 {
+	if (!rendering_enabled)
+	{
+		return;
+	}
 	if (!m_loadingComplete)
 	{
 		return;

@@ -1,7 +1,13 @@
 // HololensTCPClient.cpp : Defines the entry point for the console application.
 
+
 #include "stdafx.h"
+#include <iostream>
 #include "DXMathHelper.h"
+#include "MF_Grabber.h"
+#include "DS_Grabber.h"
+#include "SampleGrabberCallback.h"
+
 
 int main(int argc, char* argv[])
 {
@@ -20,7 +26,36 @@ int main(int argc, char* argv[])
 		TRM_utils::console("Please supply only the Hololens IP address.");
 		return EXIT_FAILURE;
 	}
-	
+
+	MF_Grabber mfgrabber;
+	if (!mfgrabber.FindDevices())
+	{
+		return EXIT_FAILURE;
+	}
+	mfgrabber.EnumerateVideoDevicesToConsole();
+
+	int device_index;
+	std::cout << "Select a video source: ";
+	std::cin >> device_index;
+
+	if (!mfgrabber.InitializeDevice(device_index))
+	{
+		return EXIT_FAILURE;
+	}
+
+	mfgrabber.EnumerateDeviceStreamsToConsole();
+
+	int stream_index;
+	std::cout << "Select a device stream: ";
+	std::cin >> stream_index;
+
+	if (!mfgrabber.InitializeStream(stream_index))
+	{
+		return EXIT_FAILURE;
+	}
+
+	std::vector<XMFLOAT3> imagedata;
+		
 	TCP tcp_client;
 
 	tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port);
@@ -32,21 +67,22 @@ int main(int argc, char* argv[])
 	ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
 	std::vector<int> param_data(2);
 	ch.command_length = sizeof(int)*param_data.size();
-	param_data[0] = width;
-	param_data[1] = height;
+	param_data[0] = mfgrabber.GetImageWidth();
+	param_data[1] = mfgrabber.GetImageHeight();
 
 	tcp_client.SendToServer(ch, (char*)param_data.data());
 
 	ch.command = ImageStream_TCPConstants::Commands::update_image_data;
-	std::vector<XMFLOAT3> image_data(width*height);
-	ch.command_length = sizeof(XMFLOAT3)*image_data.size();
+	//std::vector<XMFLOAT3> image_data(width*height);
+	ch.command_length = sizeof(XMFLOAT3)*mfgrabber.GetImagePixelCount();
 
 	int current_n=0;
 	int current_color=0;
 
 	bool continue_loop = true;
+	bool image_grab_successful;
 
-	int millis_between_frames = 1000 / 60; //60 fps
+	int millis_between_frames = 1000 / mfgrabber.GetMaxFrameRate();
 	TRM_utils::stopwatch sw;
 	sw.start();
 
@@ -54,33 +90,14 @@ int main(int argc, char* argv[])
 	{
 		if (sw.elapsed() >= millis_between_frames)
 		{
-			image_data[current_n] = XMFLOAT3();
-			switch (current_color)
+			image_grab_successful = mfgrabber.GetImage(&imagedata);
+			if (image_grab_successful)
 			{
-			case 0:
-				image_data[current_n].x = 1.0;
-				break;
-			case 1:
-				image_data[current_n].y = 1.0;
-				break;
-			case 2:
-				image_data[current_n].z = 1.0;
-				break;
+				continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data());
+				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(sw.elapsed()) + " (target " + TRM_utils::tostring(millis_between_frames) + ")");
+				sw.reset();
+				sw.start();
 			}
-
-			current_n++;
-			if (current_n == image_data.size())
-			{
-				current_n = 0;
-				current_color++;
-				if (current_color >= 3)
-				{
-					current_color = 0;
-				}
-			}
-			tcp_client.SendToServer(ch, (char*)image_data.data());
-			sw.reset();
-			sw.start();
 		}
 	}
 		

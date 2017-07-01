@@ -344,6 +344,8 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
+		med_vol->DisableRendering();
+
 		//Sets position two meters ahead
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);

@@ -65,9 +65,11 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	TRM_utils::debug("Creating dummy image.");
 	pDesc.Width = 50;
 	pDesc.Height = 50;
-	SetImageParameters(device, 0.5f);
+	CreateImageDataBuffer();
+	SetTextureParameters(device, 0.5f);
 	
 	StartTCPServer(ImageStream_TCPConstants::port);
+	Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
 
 	TRM_utils::debug("Image Stream initialization complete.");
 
@@ -76,6 +78,11 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 
 void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
 {
+	if (!rendering_enabled)
+	{
+		return;
+	}
+
 	// Loading is asynchronous. Resources must be created before drawing can occur.
 	if (!initialized)
 	{
@@ -118,10 +125,15 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
 {
-	if (set_image_parameters_flag)
+	if (!rendering_enabled)
 	{
-		SetImageParameters(device, 0.5f);
-		set_image_parameters_flag = false;
+		return;
+	}
+
+	if (set_texture_parameters_flag)
+	{
+		SetTextureParameters(device, 0.5f);
+		set_texture_parameters_flag = false;
 	}
 
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
@@ -134,10 +146,41 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 	}
 }
 
-void ImageStream::SetImageParameters(ID3D11Device* device, float width)
+void ImageStream::CreateImageDataBuffer()
+{
+	image_data_buffer_mutex.lock();
+	//Initialize image data
+	if (imagedata)
+	{
+		delete[] imagedata;
+	}
+	imagedata = new XMFLOAT3[pDesc.Width*pDesc.Height];
+	for (int n = 0; n < pDesc.Width / 2; n++)
+	{
+		for (int m = 0; m < pDesc.Height / 2; m++)
+		{
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
+		}
+		for (int m = pDesc.Height / 2 + 1; m < pDesc.Height; m++)
+		{
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
+		}
+	}
+
+	for (int n = pDesc.Width / 2 + 1; n < pDesc.Width; n++)
+	{
+		for (int m = 0; m < pDesc.Height; m++)
+		{
+			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
+		}
+	}
+	image_data_buffer_mutex.unlock();
+}
+
+void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 {
 	image_params_initialized = false;
-
+	
 	float height = width / pDesc.Width*pDesc.Height;
 
 	//Frame mesh
@@ -196,6 +239,7 @@ void ImageStream::SetImageParameters(ID3D11Device* device, float width)
 	mesh_image.Update(device, image_vertices, image_indices);
 
 	//Create Texture2D (dynamic buffer)
+	//texture_parameters_mutex.lock();
 
 	//Update these values outside the function.
 	//pDesc.Width = columns; 
@@ -210,35 +254,13 @@ void ImageStream::SetImageParameters(ID3D11Device* device, float width)
 	pDesc.SampleDesc.Count = 1;
 	pDesc.SampleDesc.Quality = 0;
 
-	//Initialize image data
-	imagedata.clear();
-	imagedata.resize(pDesc.Width*pDesc.Height);
-	for (int n = 0; n < pDesc.Width / 2; n++)
-	{
-		for (int m = 0; m < pDesc.Height / 2; m++)
-		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
-		}
-		for (int m = pDesc.Height / 2 + 1; m < pDesc.Height; m++)
-		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
-		}
-	}
-
-	for (int n = pDesc.Width / 2 + 1; n < pDesc.Width; n++)
-	{
-		for (int m = 0; m < pDesc.Height; m++)
-		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
-		}
-	}
-
 	/*
 	D3D11_SUBRESOURCE_DATA pInitialData;
 	pInitialData.SysMemPitch = sizeof(float)*columns;
 	pInitialData.SysMemSlicePitch = sizeof(float)*rows*columns;
 	pInitialData.pSysMem = imagedata.data();
 	*/
+
 	if (tex)
 	{
 		tex->Release();
@@ -281,20 +303,25 @@ void ImageStream::SetImageParameters(ID3D11Device* device, float width)
 	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
 	
 	image_params_initialized = true;
+
+	//texture_parameters_mutex.unlock();
 }
 
 void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 {
-	if (deviceContext != nullptr && tex != nullptr) {
+	if (deviceContext != nullptr && tex != nullptr && !set_texture_parameters_flag) {
+		//texture_parameters_mutex.lock();
+		image_data_buffer_mutex.lock();
 		D3D11_MAPPED_SUBRESOURCE mapped;
 		deviceContext->Map(tex,0,D3D11_MAP_WRITE_DISCARD,0,&mapped);
 
 		mapped.RowPitch = sizeof(imagedata[0])*pDesc.Width;
 		mapped.DepthPitch = sizeof(imagedata[0])*pDesc.Height*pDesc.Width;
-		memcpy(mapped.pData, imagedata.data(), imagedata.size() * sizeof(imagedata[0]));
+		memcpy(mapped.pData, imagedata, pDesc.Width*pDesc.Height * sizeof(imagedata[0]));
 
 		deviceContext->Unmap(tex, 0);
-
+		image_data_buffer_mutex.unlock();
+		//texture_parameters_mutex.unlock();
 		//TRM_utils::debug("Texture updated.");
 	}
 }
@@ -392,6 +419,10 @@ ID3D11SamplerState * ImageStream::CreateSamplerState(ID3D11Device * dev)
 void ImageStream::ReleaseResources()
 {
 	RegularGrid_SpatialModel::ReleaseResources();
+	if (imagedata)
+	{
+		delete[] imagedata;
+	}
 }
 
 void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose ^ head, long long currenttime)
@@ -430,9 +461,12 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		data_as_ints = (int*)data.data();
 		pDesc.Width = data_as_ints[0];
 		pDesc.Height = data_as_ints[1];
-		set_image_parameters_flag = true;
+		set_texture_parameters_flag = true;
+		CreateImageDataBuffer(); //This needs to be done on the TCP thread to avoid an update_image_data command writing into a buffer the wrong size
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_data:
+		//The new method of registering command-specific buffers with the parent TCP class should take care of this without the burden of an additional memcpy.
+		/*
 		if (!set_image_parameters_flag) //can't do anything until image parameters have been updated
 		{
 			len = data.size() / sizeof(XMFLOAT3);
@@ -440,6 +474,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 			imagedata.assign(data_as_xmfloat3, data_as_xmfloat3 + len);
 			//TRM_utils::debug("Image data updated.");
 		}
+		*/
 		break;
 	default:
 		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));

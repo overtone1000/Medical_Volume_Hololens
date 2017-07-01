@@ -26,6 +26,9 @@ namespace TRM_utils
 	void currentdirectory();
 	long millis();
 	std::vector<std::string> files_in_directory(std::string directory);
+	
+	// Convert a wide Unicode string to an UTF8 string
+	std::string utf8_encode(const std::wstring &wstr);
 
 	class stopwatch
 	{

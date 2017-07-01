@@ -10,6 +10,16 @@ RegularGrid_SpatialModel::~RegularGrid_SpatialModel()
 	ReleaseResources();
 }
 
+void RegularGrid_SpatialModel::EnableRendering()
+{
+	rendering_enabled = true;
+}
+
+void RegularGrid_SpatialModel::DisableRendering()
+{
+	rendering_enabled = false;
+}
+
 bool RegularGrid_SpatialModel::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 {
 	//Load the current position_transform into the buffer

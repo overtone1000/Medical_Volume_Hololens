@@ -5,6 +5,7 @@
 #include "ws2tcpip.h"
 #include <thread>
 #include <mutex>
+#include <map>
 
 #include "TRM_utils.h"
 
@@ -24,8 +25,9 @@ public:
 
 	void StartTCPServer(int port);
 	void StartTCPClient(std::string IP_address, int port);
-	void Send(SOCKET socket_to_send, CommandHeader c, const char* command_data);
-	void SendToServer(CommandHeader c, const char* command_data);
+	bool Send(SOCKET socket_to_send, CommandHeader c, const char* command_data);
+	bool SendToServer(CommandHeader c, const char* command_data);
+	void Register_Command_Buffer(int command, const char** bufferptr);
 	void CloseConnections();
 private:
 	void ServerLoop(SOCKET Socket_To_Loop, bool* breakbool);
@@ -42,8 +44,9 @@ private:
 	std::thread tcp_client_thread;
 	bool continue_client_thread = true;
 	
-
 	std::thread restart_thread;
+
+	std::map<int, const char**> command_buffer_registry;
 
 	//child class must implement this method
 	virtual void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)

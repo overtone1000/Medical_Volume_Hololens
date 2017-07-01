@@ -171,7 +171,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	tcp_client_thread = std::thread(&TCP::ClientLoop, this, ConnectSocket, &continue_client_thread); //This is how a non-static member function of an instance must be called
 }
 
-void TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
+bool TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 {
 	int iSendResult;
 
@@ -183,7 +183,7 @@ void TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 		TRM_utils::console("Command header send failed with error " + TRM_utils::tostring(WSAGetLastError()));
 		closesocket(socket_to_send);
 		WSACleanup();
-		return;
+		return false;
 	}
 	total += iSendResult;
 	
@@ -192,16 +192,22 @@ void TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 		TRM_utils::console("Command data send failed with error " + TRM_utils::tostring(WSAGetLastError()));
 		closesocket(socket_to_send);
 		WSACleanup();
-		return;
+		return false;
 	}
 	total += iSendResult;
 
-	//TRM_utils::console("Command " + TRM_utils::tostring(c.command) + " of length " + TRM_utils::tostring(c.command_length) + " sent. Total data length sent = " + TRM_utils::tostring(total));
+	//TRM_utils::debug("Command " + TRM_utils::tostring(c.command) + " of length " + TRM_utils::tostring(c.command_length) + " sent. Total data length sent = " + TRM_utils::tostring(total));
+	return true;
 }
 
-void TCP::SendToServer(CommandHeader c, const char* command_data)
+bool TCP::SendToServer(CommandHeader c, const char* command_data)
 {
-	Send(server_socket, c, command_data);
+	return Send(server_socket, c, command_data);
+}
+
+void TCP::Register_Command_Buffer(int command, const char ** bufferptr)
+{
+	command_buffer_registry[command] = bufferptr;
 }
 
 void TCP::CloseConnections()
@@ -340,7 +346,14 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 							//If data is expected, resize the vector.
 							command_data.resize(command_header.command_length);
 							//Set current_pointer and expected_length_remaining
-							current_pointer = command_data.data();
+							if (command_buffer_registry.count(command_header.command)>0)
+							{
+								current_pointer = (char*)*(command_buffer_registry[command_header.command]);
+							}
+							else
+							{
+								current_pointer = command_data.data();
+							}
 							expected_length_remaining = command_data.size();
 						}
 						else

@@ -36,12 +36,15 @@ private:
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 
-	bool set_image_parameters_flag = false;
+	bool set_texture_parameters_flag = false;
+	//std::mutex texture_parameters_mutex;
+	std::mutex image_data_buffer_mutex;
 
-	void SetImageParameters(ID3D11Device* device, float width);
+	void CreateImageDataBuffer();
+	void SetTextureParameters(ID3D11Device* device, float width);
 
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
-	std::vector<XMFLOAT3> imagedata;
+	XMFLOAT3* imagedata;
 
 	ViewProjection* view_projection;
 

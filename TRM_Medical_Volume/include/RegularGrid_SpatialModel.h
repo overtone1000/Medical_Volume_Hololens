@@ -15,7 +15,12 @@ public:
 	RegularGrid_SpatialModel();
 	~RegularGrid_SpatialModel();
 
+	void EnableRendering();
+	void DisableRendering();
+
 protected:
+
+	bool rendering_enabled = true;
 
 	ViewProjection* view_projection;
 
