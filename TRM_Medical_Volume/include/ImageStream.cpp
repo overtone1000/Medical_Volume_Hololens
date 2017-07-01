@@ -154,16 +154,16 @@ void ImageStream::CreateImageDataBuffer()
 	{
 		delete[] imagedata;
 	}
-	imagedata = new XMFLOAT3[pDesc.Width*pDesc.Height];
+	imagedata = new ImageStream_TCPConstants::pixel_b8g8r8a8[pDesc.Width*pDesc.Height];
 	for (int n = 0; n < pDesc.Width / 2; n++)
 	{
 		for (int m = 0; m < pDesc.Height / 2; m++)
 		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(1.0, 0.0, 0.0); //red in the top left
+			imagedata[m * pDesc.Width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(255, 0, 0); //red in the top left
 		}
 		for (int m = pDesc.Height / 2 + 1; m < pDesc.Height; m++)
 		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 1.0, 0.0); //green in the bottom left
+			imagedata[m * pDesc.Width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(0.0, 255, 0.0); //green in the bottom left
 		}
 	}
 
@@ -171,7 +171,7 @@ void ImageStream::CreateImageDataBuffer()
 	{
 		for (int m = 0; m < pDesc.Height; m++)
 		{
-			imagedata[m * pDesc.Width + n] = XMFLOAT3(0.0, 0.0, 1.0); //blue on the right
+			imagedata[m * pDesc.Width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(0.0, 0.0, 255); //blue on the right
 		}
 	}
 	image_data_buffer_mutex.unlock();
@@ -245,7 +245,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	//pDesc.Width = columns; 
 	//pDesc.Height = rows;
 	pDesc.MipLevels = 1;
-	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_R32G32B32_FLOAT;
+	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM;
 	pDesc.Usage = D3D11_USAGE_DYNAMIC;
 	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 	pDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;

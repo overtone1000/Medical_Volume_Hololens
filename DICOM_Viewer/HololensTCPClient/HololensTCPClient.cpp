@@ -54,7 +54,7 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 	}
 
-	std::vector<XMFLOAT3> imagedata;
+	std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8> imagedata;
 		
 	TCP tcp_client;
 
@@ -74,7 +74,7 @@ int main(int argc, char* argv[])
 
 	ch.command = ImageStream_TCPConstants::Commands::update_image_data;
 	//std::vector<XMFLOAT3> image_data(width*height);
-	ch.command_length = sizeof(XMFLOAT3)*mfgrabber.GetImagePixelCount();
+	ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
 
 	int current_n=0;
 	int current_color=0;
@@ -86,15 +86,21 @@ int main(int argc, char* argv[])
 	TRM_utils::stopwatch sw;
 	sw.start();
 
+	TRM_utils::stopwatch sw_image_grab;
+
 	while (continue_loop)
 	{
 		if (sw.elapsed() >= millis_between_frames)
 		{
+			sw_image_grab.start();
 			image_grab_successful = mfgrabber.GetImage(&imagedata);
+			sw_image_grab.stop();
 			if (image_grab_successful)
 			{
 				continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data());
 				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(sw.elapsed()) + " (target " + TRM_utils::tostring(millis_between_frames) + ")");
+				TRM_utils::console("Image grab time = " + TRM_utils::tostring(sw_image_grab.elapsed()));
+				sw_image_grab.reset();
 				sw.reset();
 				sw.start();
 			}

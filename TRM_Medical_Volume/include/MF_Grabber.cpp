@@ -210,9 +210,9 @@ bool MF_Grabber::CreateSourceReader()
 
 }
 
-bool MF_Grabber::decode(std::vector<XMFLOAT3>* databuffer, IMF2DBuffer2 * p2DBuffer)
+bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMF2DBuffer2 * p2DBuffer)
 {
-
+	sw_decode.start();
 	BYTE* rawbuffer;
 	BYTE* rawbufferdummy;
 	LONG rbpitch;
@@ -227,44 +227,48 @@ bool MF_Grabber::decode(std::vector<XMFLOAT3>* databuffer, IMF2DBuffer2 * p2DBuf
 
 	GUID mt;
 	hr = streams[stream_index].mediatype->GetGUID(MF_MT_SUBTYPE, &mt);
+	
 	if (mt == MFVideoFormat_RGB24)
 	{
 		float maxbyte = (float)UINT8_MAX;
 		BYTE* raw;
 		int dbi;
 		int rbi_y;
+		ImageStream_TCPConstants::pixel_b8g8r8a8 color;
+		color.a = 1.0;
+		/*
+		sw_testcompare.start();
+		for (int n = 0; n < GetImagePixelCount(); n++)
+		{
+
+		}
+		sw_testcompare.stop();
+		*/
+		sw_iteration.start();
 		for (int y = 0; y < GetImageHeight(); y++)
 		{
 			rbi_y = y*rbpitch;
 			for (int x = 0; x < GetImageWidth(); x++)
 			{
-				
 				dbi = x + y*GetImageWidth();
 				raw = rawbuffer + rbi_y + x * 3;
-				(*databuffer)[dbi].z = (float)(*raw) / maxbyte;
-				(*databuffer)[dbi].y = (float)(*(raw+1)) / maxbyte;
-				(*databuffer)[dbi].x = (float)(*(raw+2)) / maxbyte;
 
-				//Black and white, probably just one channel.
-				/*
-				raw = rawbuffer + rbi_y + x * 3;
-				proc.blue = (*((UINT32*)raw))<<8;
-				raw += 3;
-				proc.green = (*((UINT32*)raw)) << 8;
-				raw += 3;
-				proc.red = (*((UINT32*)raw)) << 8;
-				(*databuffer)[dbi].x = (float)proc.red / maxuint;
-				(*databuffer)[dbi].y = (float)proc.green / maxuint;
-				(*databuffer)[dbi].z = (float)proc.blue / maxuint;
-				*/
+				color.b = *raw;
+				color.g = *(raw + 1);
+				color.r = *(raw + 2);
+				(*databuffer)[dbi] = color;
 			}
 		}
+		sw_iteration.stop();
 	}
 	else
 	{
 		TRM_utils::console("No decoding function defined for this data subtype.");
 		return false;
 	}
+	
+
+	sw_decode.stop();
 	return true;
 }
 
@@ -511,8 +515,9 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	return retval;
 }
 
-bool MF_Grabber::GetImage(std::vector<XMFLOAT3>* databuffer)
+bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer)
 {
+	sw_grab.start();
 	bool retval = true;
 
 	DWORD streamIndex, flags;
@@ -617,6 +622,18 @@ bool MF_Grabber::GetImage(std::vector<XMFLOAT3>* databuffer)
 		pBuffer->Release();
 		p2DBuffer->Release();
 	}
+	sw_grab.stop();
+
+	TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
+		+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
+		+ ") Iterations(" + TRM_utils::tostring(sw_iteration.elapsed())
+		+ ") TestCompare(" + TRM_utils::tostring(sw_testcompare.elapsed())
+		+ ")");
+
+	sw_grab.reset();
+	sw_decode.reset();
+	sw_iteration.reset();
+	sw_testcompare.reset();
 	return retval;
 }
 

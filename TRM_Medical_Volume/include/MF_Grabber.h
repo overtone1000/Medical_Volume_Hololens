@@ -8,6 +8,7 @@
 #include "Mfreadwrite.h"
 #include "Mferror.h"
 #include "DXMathHelper.h"
+#include "ImageStream_TCPConstants.h"
 
 #pragma comment(lib, "Mfuuid.lib")
 #pragma comment(lib, "Mfplat.lib")
@@ -28,7 +29,7 @@ public:
 	void EnumerateDeviceStreamsToConsole();
 	bool InitializeStream(int stream_index);
 
-	bool GetImage(std::vector<XMFLOAT3>* databuffer);
+	bool GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer);
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
 	unsigned int GetImagePixelCount();
@@ -60,10 +61,15 @@ private:
 	};
 
 	
-	bool decode(std::vector<XMFLOAT3>* databuffer, IMF2DBuffer2* p2DBuffer);
+	bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMF2DBuffer2* p2DBuffer);
 
 	int stream_index;
 	std::vector<Stream> streams;
 
 	bool FindDeviceStreams();
+
+	TRM_utils::stopwatch sw_grab;
+	TRM_utils::stopwatch sw_decode;
+	TRM_utils::stopwatch sw_iteration;
+	TRM_utils::stopwatch sw_testcompare;
 };

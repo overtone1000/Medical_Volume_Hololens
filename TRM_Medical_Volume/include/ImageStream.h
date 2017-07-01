@@ -44,7 +44,8 @@ private:
 	void SetTextureParameters(ID3D11Device* device, float width);
 
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
-	XMFLOAT3* imagedata;
+	
+	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata;
 
 	ViewProjection* view_projection;
 
