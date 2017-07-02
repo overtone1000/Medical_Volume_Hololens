@@ -8,7 +8,6 @@
 #include "DS_Grabber.h"
 #include "SampleGrabberCallback.h"
 
-
 int main(int argc, char* argv[])
 {
 	//argv[0] is always the program name
@@ -83,6 +82,10 @@ int main(int argc, char* argv[])
 	bool image_grab_successful;
 
 	int millis_between_frames = 1000 / mfgrabber.GetMaxFrameRate();
+	if (millis_between_frames > 100)
+	{
+		millis_between_frames = 100;
+	}
 	TRM_utils::stopwatch sw;
 	sw.start();
 

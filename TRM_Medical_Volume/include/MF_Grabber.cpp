@@ -45,12 +45,6 @@ void MF_Grabber::ReleaseResources()
 	}
 	streams.clear();
 
-	if (pSample)
-	{
-		pSample->Release();
-		pSample = nullptr;
-	}
-
 	MFShutdown();
 }
 
@@ -210,25 +204,48 @@ bool MF_Grabber::CreateSourceReader()
 
 }
 
-bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMF2DBuffer2 * p2DBuffer)
+bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format)
 {
 	sw_decode.start();
+	
+	HRESULT hr;
+	bool retval=true;
+
+	IMFMediaBuffer* pBuffer = nullptr;
+
+	hr = pSample->ConvertToContiguousBuffer(&pBuffer);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Contiguous buffer conversion failed.");
+		retval = false;
+	}
+	
+	IMF2DBuffer2 * p2DBuffer;
+	hr = pBuffer->QueryInterface<IMF2DBuffer2>(&p2DBuffer);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Interface query failed.");
+		retval = false;
+	}
+
+	if (databuffer->size() != GetImagePixelCount())
+	{
+		databuffer->resize(GetImagePixelCount());
+	}
+
 	BYTE* rawbuffer;
 	BYTE* rawbufferdummy;
 	LONG rbpitch;
 	DWORD length;
 	//hr = p2DBuffer->Lock2D(&rawbuffer, &rbpitch);
-	HRESULT hr = p2DBuffer->Lock2DSize(MF2DBuffer_LockFlags::MF2DBuffer_LockFlags_Read, &rawbuffer, &rbpitch, &rawbufferdummy, &length);
+	hr = p2DBuffer->Lock2DSize(MF2DBuffer_LockFlags::MF2DBuffer_LockFlags_Read, &rawbuffer, &rbpitch, &rawbufferdummy, &length);
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Couldn't lock p2DBuffer");
-		return false;
+		retval=false;
 	}
 
-	GUID mt;
-	hr = streams[stream_index].mediatype->GetGUID(MF_MT_SUBTYPE, &mt);
-	
-	if (mt == MFVideoFormat_RGB24)
+	if (sample_format == MFVideoFormat_RGB24)
 	{
 		float maxbyte = (float)UINT8_MAX;
 		BYTE* raw;
@@ -253,23 +270,69 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 				dbi = x + y*GetImageWidth();
 				raw = rawbuffer + rbi_y + x * 3;
 
-				color.b = *raw;
-				color.g = *(raw + 1);
-				color.r = *(raw + 2);
+				memcpy(&color, raw, 3);
 				(*databuffer)[dbi] = color;
 			}
 		}
 		sw_iteration.stop();
 	}
+	else if (sample_format == MFVideoFormat_RGB32)
+	{
+		sw_iteration.start();
+
+		void* pDest;
+		void* pSource;
+
+		for (int y = 0; y < GetImageHeight(); y++)
+		{			
+			pDest = &((*databuffer)[y*GetImageWidth()]);
+			pSource = rawbuffer + y*rbpitch;
+			memcpy(pDest, pSource, GetImageWidth() * 4);
+		}
+		sw_iteration.stop();
+
+		//Works but very slow!
+		/*
+		float maxbyte = (float)UINT8_MAX;
+		BYTE* raw;
+		int dbi;
+		int rbi_y;
+		ImageStream_TCPConstants::pixel_b8g8r8a8 color;
+		color.a = 1.0;
+		
+		sw_iteration.start();
+		for (int y = 0; y < GetImageHeight(); y++)
+		{
+			rbi_y = y*rbpitch;
+			for (int x = 0; x < GetImageWidth(); x++)
+			{
+				dbi = x + y*GetImageWidth();
+				raw = rawbuffer + rbi_y + x * 4;
+
+				memcpy(&color, raw, 3);
+				(*databuffer)[dbi] = color;
+			}
+		}
+		sw_iteration.stop();
+		*/
+	}
 	else
 	{
 		TRM_utils::console("No decoding function defined for this data subtype.");
-		return false;
+		retval= false;
 	}
 	
+	if (pBuffer)
+	{
+		pBuffer->Release();
+	}
+	if (p2DBuffer)
+	{
+		p2DBuffer->Release();
+	}
 
 	sw_decode.stop();
-	return true;
+	return retval;
 }
 
 bool MF_Grabber::FindDeviceStreams()
@@ -434,6 +497,8 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	hr = pReader->SetCurrentMediaType(streams[stream_index].index, NULL, streams[stream_index].mediatype);
 
 	IMFMediaType* pType;
+	/*
+	
 	// Define the output type.
 	hr = MFCreateMediaType(&pType);
 	if (FAILED(hr))
@@ -442,7 +507,6 @@ bool MF_Grabber::InitializeStream(int stream_index)
 		retval = false;
 	}
 
-	/*
 	//hr = streams[stream_index].mediatype->CopyAllItems(pType);
 	if (FAILED(hr))
 	{
@@ -504,7 +568,29 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	pTypeResult = nullptr;
 	}
 
+	
+
 	*/
+
+	//DSP input MediaType
+	/*
+	hr = MFCreateMediaType(&m_pInputMediaType);
+	hr = m_pInputMediaType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = m_pInputMediaType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+	hr = m_pInputMediaType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
+	hr = MFSetAttributeSize(m_pInputMediaType, MF_MT_FRAME_SIZE, m_pStreamParams->StreamWidth, m_pStreamParams->StreamHeight);
+	hr = MFSetAttributeRatio(m_pInputMediaType, MF_MT_FRAME_RATE, m_pStreamParams->StreamFramerate, 1);
+	hr = MFSetAttributeRatio(m_pInputMediaType, MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
+	*/
+	//DSP output MediaType
+	hr = MFCreateMediaType(&pType);
+	streams[stream_index].mediatype->CopyAllItems(pType);
+	hr = pType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+
+	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_pColorDSP));
+	hr = m_pColorDSP->SetInputType(0, streams[stream_index].mediatype, 0);
+	hr = m_pColorDSP->SetOutputType(0, pType, 0);
 
 	if (pType)
 	{
@@ -522,19 +608,17 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 
 	DWORD streamIndex, flags;
 	LONGLONG llTimeStamp;
-
-	if (pSample)
-	{
-		pSample->Release();
-		pSample = nullptr;
-	}
-
+	
+	IMFSample* pconvertedsample=nullptr;
+	IMFMediaBuffer* pmedbuf = nullptr;
+	IMFSample* pSample;
+	
 	HRESULT hr = pReader->ReadSample(
 		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
 		0,                              // Flags.
 		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
 		&flags,                         // Receives status flags.
-		&llTimeStamp,                   // Receives the time stamp.
+		&llTimeStamp,                   // Receives the time stamp
 		&pSample                        // Receives the sample or NULL.
 	);
 
@@ -582,27 +666,6 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 	}
 	else
 	{
-		IMFMediaBuffer* pBuffer = nullptr;
-
-		hr = pSample->ConvertToContiguousBuffer(&pBuffer);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Contiguous buffer conversion failed.");
-			retval = false;
-		}
-		IMF2DBuffer2 * p2DBuffer;
-		hr = pBuffer->QueryInterface<IMF2DBuffer2>(&p2DBuffer);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Interface query failed.");
-			retval = false;
-		}
-
-		if (databuffer->size() != GetImagePixelCount())
-		{
-			databuffer->resize(GetImagePixelCount());
-		}
-
 		/*
 		DWORD len;
 		p2DBuffer->GetContiguousLength(&len);
@@ -613,15 +676,75 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 		}
 		*/
 
-		if (!decode(databuffer, p2DBuffer))
+		
+		hr = MFCreateSample(&pconvertedsample);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+		
+		hr=MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_RGB32.Data1, true, &pmedbuf);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		hr = pconvertedsample->AddBuffer(pmedbuf);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		MFT_OUTPUT_DATA_BUFFER pRGB32data;
+		pRGB32data.dwStreamID = 0;
+		pRGB32data.dwStatus = 0;
+		pRGB32data.pEvents = NULL;
+		pRGB32data.pSample = pconvertedsample;
+		
+		DWORD dwDSPStatus = 0;
+		//IMFSample* pIYUVSample = NULL;
+		MFT_INPUT_STREAM_INFO info;
+		hr = m_pColorDSP->GetInputStreamInfo(0, &info);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		hr = m_pColorDSP->ProcessInput(0, pSample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+		
+		hr = m_pColorDSP->ProcessOutput(0, 1, &pRGB32data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24)) //this works, but is slow
+		if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32)) //YES this works!!
 		{
 			TRM_utils::console("Contiguous buffer copy failed.");
 			retval = false;
 		}
-	
-		pBuffer->Release();
-		p2DBuffer->Release();
 	}
+
+	
+	if (pSample)
+	{
+		pSample->Release();
+		pSample = nullptr;
+	}
+	if (pconvertedsample)
+	{
+		pconvertedsample->Release();
+	}
+	if (pmedbuf)
+	{
+		pmedbuf->Release();
+	}
+
 	sw_grab.stop();
 
 	TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())

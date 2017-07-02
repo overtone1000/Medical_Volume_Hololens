@@ -10,6 +10,9 @@
 #include "DXMathHelper.h"
 #include "ImageStream_TCPConstants.h"
 
+#include <wmcodecdsp.h>
+#pragma comment(lib, "wmcodecdspuuid.lib")
+
 #pragma comment(lib, "Mfuuid.lib")
 #pragma comment(lib, "Mfplat.lib")
 #pragma comment(lib, "Mf.lib")
@@ -40,7 +43,7 @@ private:
 	IMFSourceReader *pReader;
 	IMFMediaSource *ppSource = nullptr;
 	IMFActivate **ppDevices = nullptr;
-	IMFSample* pSample;
+	IMFTransform* m_pColorDSP;
 	
 	unsigned int devicecount=0;
 
@@ -61,7 +64,7 @@ private:
 	};
 
 	
-	bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMF2DBuffer2* p2DBuffer);
+	bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format);
 
 	int stream_index;
 	std::vector<Stream> streams;
