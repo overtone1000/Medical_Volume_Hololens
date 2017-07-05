@@ -54,6 +54,12 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_speechCommandList->Append(StringReference(L"InteractionModeRotation"));
 	m_speechCommandList->Append(StringReference(L"BuildMarchingCubes"));
 
+	m_speechCommandList->Append(StringReference(L"ShowVolume"));
+	m_speechCommandList->Append(StringReference(L"HideVolume"));
+	m_speechCommandList->Append(StringReference(L"ShowStream"));
+	m_speechCommandList->Append(StringReference(L"HideStream"));
+
+
 	spConstraint = ref new SpeechRecognitionListConstraint(m_speechCommandList);
 	m_speechRecognizer->Constraints->Clear();
 	m_speechRecognizer->Constraints->Append(spConstraint);
@@ -204,7 +210,6 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 9: //Meshdisplaymodedepth
 			{
 				TRM_utils::debug("Verbal request for depth mesh received.");
-				this->meshdisplaymode=
 				this->meshdisplaymode=MV_UI::MeshDisplayMode::DepthOnly;
 			}
 			break;
@@ -311,6 +316,30 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 				med_vol->RunMC();
 			}
 			break;
+			case 26://Show volume
+			{
+				TRM_utils::debug("Show volume request recieved.");
+				med_vol->EnableRendering();
+			}
+			break;
+			case 27://Hide volume
+			{
+				TRM_utils::debug("Hide volume request recieved.");
+				med_vol->DisableRendering();
+			}
+			break;
+			case 28://Show stream
+			{
+				TRM_utils::debug("Show stream request recieved.");
+				image_stream->EnableRendering();
+			}
+			break;
+			case 29://Hide stream
+			{
+				TRM_utils::debug("Hide volume request recieved.");
+				image_stream->DisableRendering();
+			}
+			break;
 			default:
 			{
 				TRM_utils::debug("Recognized verbal request, but no corresponding defined action.");
@@ -344,17 +373,19 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
+		
+	}
+	if(args->TapCount == 2)
+	{ 
+		//Double tap is a good place for debug stuff
 		med_vol->DisableRendering();
 
 		//Sets position two meters ahead
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-	}
-	if(args->TapCount == 2)
-	{ 
-		//Double tap is a good place for debug stuff
-		
+		/*
+			
 		med_vol->SetSliceDisplay(false);
 		imode = Threshold;
 
@@ -370,6 +401,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		
 		//handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
 		//handler->StartMarchingCubesTest();
+		*/
 	}
 }
 
