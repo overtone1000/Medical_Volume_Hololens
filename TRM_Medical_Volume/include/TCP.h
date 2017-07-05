@@ -55,11 +55,4 @@ private:
 		TRM_utils::debug("Command: " + TRM_utils::tostring(command));
 		return;
 	}
-
-	CommandHeader command_header;
-	char* current_pointer=(char*)&command_header;
-	int expected_length_remaining = sizeof(CommandHeader);
-	std::vector<char> command_data;
-
-	bool command_header_received = false;
 };

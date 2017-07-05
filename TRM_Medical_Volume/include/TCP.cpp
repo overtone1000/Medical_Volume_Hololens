@@ -12,11 +12,14 @@ TCP::~TCP()
 
 void TCP::StartTCPServer(int port)
 {
+	TRM_utils::debug("Starting TCP server.");
 	continue_server_thread = false;
 
 	if (tcp_server_thread.joinable())
 	{
+		TRM_utils::debug("Joining previous server thread.");
 		tcp_server_thread.join();
+		TRM_utils::debug("Previous thread joined.");
 	}
 
 	WSADATA wsaData;
@@ -247,7 +250,9 @@ void TCP::ServerLoop(SOCKET Socket_To_Loop, bool* breakbool)
 	TRM_utils::console("Restarting server.");
 	if (restart_thread.joinable())
 	{
+		TRM_utils::debug("Joining restart thread.");
 		restart_thread.join();
+		TRM_utils::debug("Restart thread joined.");
 	}
 	restart_thread = std::thread(&TCP::StartTCPServer, this, server_port); //This is how a non-static member function of an instance must be called
 }
@@ -270,7 +275,7 @@ void TCP::ClientLoop(SOCKET Socket_To_Loop, bool* breakbool)
 
 void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 {
-	TRM_utils::console("Starting TCP loop.");
+	TRM_utils::console("Starting TCP poll loop.");
 
 	bool continue_loop = true;
 	
@@ -284,6 +289,7 @@ void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 			ClientSocket = INVALID_SOCKET;
 
 			// Accept a client socket
+			TRM_utils::console("Awaiting client TCP connection.");
 			ClientSocket = accept(Socket_To_Loop, NULL, NULL);
 			if (ClientSocket == INVALID_SOCKET) {
 				TRM_utils::console("accept failed with error " + TRM_utils::tostring(WSAGetLastError()));
@@ -297,11 +303,23 @@ void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 			}
 		}
 	}
+
+	TRM_utils::debug("Poll loop finished.");
 }
 
 void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 {
 	//If here, the connection has been made
+
+	TRM_utils::debug("Starting connected socket loop.");
+
+	CommandHeader command_header;
+	char* current_pointer = (char*)&command_header;
+	int expected_length_remaining = sizeof(CommandHeader);
+	std::vector<char> command_data;
+
+	bool command_header_received = false;
+
 	TRM_utils::console("Client socket is " + TRM_utils::tostring(Socket_To_Loop));
 
 	int iResult;
@@ -327,11 +345,16 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 			TRM_utils::console("Select failed with error " + TRM_utils::tostring(WSAGetLastError()));
 			keep_connection = false;
 		}
+		//else if (selectres == 0)
+		//{
+			//TRM_utils::console("No sockets requiring debuffering.");
+		//}
 		else if (selectres >= 0)
 		{
 			iResult = recv(Socket_To_Loop, current_pointer, expected_length_remaining, 0);
 
 			if (iResult > 0) {
+				
 				current_pointer += iResult;
 				expected_length_remaining -= iResult;
 				if (expected_length_remaining <= 0)
@@ -383,12 +406,18 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 			else
 			{
 				keep_connection = false;
-				if (iResult != 0) //iResult==0 when the client closes the connection. If this isn't the case, write a debug message before closing socket.
+				if (iResult == 0) 
+				{ 
+					TRM_utils::debug("Client closed connection."); 
+				}
+				else
 				{
 					TRM_utils::console("recv failed with error " + TRM_utils::tostring(WSAGetLastError()));
 				}
 			}
 		}
 	}
+	TRM_utils::debug("Leaving connected socket loop.");
+
 }
 
