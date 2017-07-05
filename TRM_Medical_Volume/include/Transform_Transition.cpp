@@ -4,6 +4,16 @@
 
 Transform_Transition::Transform_Transition()
 {
+	Transform_Transition::TransformState initialstate;
+	initialstate.time = 0;
+	initialstate.transform.position = XMFLOAT3(0,0,0);
+	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
+
+	this->start = initialstate;
+	this->stop = initialstate;
 }
 
 void Transform_Transition::Initialize(TransformState state)

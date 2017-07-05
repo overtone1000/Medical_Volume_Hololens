@@ -53,7 +53,7 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 		BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
 	}
 	DX::ThrowIfFailed(device->CreateBlendState(&BlendState, &g_pBlendState));
-
+	/*
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
 	initialstate.transform.position = XMFLOAT3(0, 0, 2);
@@ -61,7 +61,7 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
 	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
-
+	*/
 	TRM_utils::debug("Creating dummy image.");
 	pDesc.Width = 50;
 	pDesc.Height = 50;

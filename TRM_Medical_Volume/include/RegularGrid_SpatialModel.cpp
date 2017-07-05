@@ -55,16 +55,6 @@ void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, Reg
 	this->spatial_parameters = spatial_parameters;
 	ConfigureTransforms(); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
-	//Initialize transitioner
-	Transform_Transition::TransformState initialstate;
-	initialstate.time = 0;
-	initialstate.transform.position = XMFLOAT3(0, 0, 2);
-	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
-	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
-	transitioner.Initialize(initialstate);
-
 	//Create the model-world transform buffer
 	if (m_modelworldtransformbuffer != nullptr)
 	{
@@ -108,7 +98,9 @@ void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, Reg
 		TRM_utils::debug("Model texture transform buffer creation error.");
 	}
 
-
+	//Initialize transitioner to whatever it's previous final state was
+	transitioner.Initialize(transitioner.FinalState());
+	UpdateModelTransform(transitioner.FinalState());
 }
 
 XMFLOAT3 RegularGrid_SpatialModel::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
@@ -333,17 +325,11 @@ Transform_Transition::TransformState RegularGrid_SpatialModel::GetCurrentTransfo
 	return transitioner.CurrentTransform(currenttime);
 }
 
-void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
+void RegularGrid_SpatialModel::UpdateModelTransform(Transform_Transition::TransformState state)
 {
-	if (transitioner.TransitionFinished())
-	{
-		return;
-	}
 	//TRM_utils::debug("Updating transform.");
 
-	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
-
-	if (!Transform_Transition::ParametersValid(current_state.transform))
+	if (!Transform_Transition::ParametersValid(state.transform))
 	{
 		TRM_utils::debug("Invalid transform.");
 		return;
@@ -357,7 +343,7 @@ void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
 	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(modelspace_model_center, -1.0f);
 
 	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
-	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_state.transform.position)));
+	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(state.transform.position)));
 
 
 	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
@@ -370,13 +356,13 @@ void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
 
 	XMFLOAT3 testvec;
 	float result;
-	DXMathHelper::xmfloat3_cross(current_state.transform.orientation.forward, current_state.transform.orientation.up, &testvec);
+	DXMathHelper::xmfloat3_cross(state.transform.orientation.forward, state.transform.orientation.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&current_state.transform.orientation.forward);
-		XMVECTOR up = XMLoadFloat3(&current_state.transform.orientation.up);
+		XMVECTOR focus = XMLoadFloat3(&state.transform.orientation.forward);
+		XMVECTOR up = XMLoadFloat3(&state.transform.orientation.up);
 
 		modelRotation = XMMatrixLookAtRH(eye, focus, up);
 		//TRM_utils::debug("Successful orientation lookat.");
@@ -387,13 +373,13 @@ void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
 		modelRotation = XMMatrixIdentity();
 	}
 
-	DXMathHelper::xmfloat3_cross(current_state.transform.camera.forward, current_state.transform.camera.up, &testvec);
+	DXMathHelper::xmfloat3_cross(state.transform.camera.forward, state.transform.camera.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&current_state.transform.camera.forward);
-		XMVECTOR up = XMLoadFloat3(&current_state.transform.camera.up);
+		XMVECTOR focus = XMLoadFloat3(&state.transform.camera.forward);
+		XMVECTOR up = XMLoadFloat3(&state.transform.camera.up);
 		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
 		//TRM_utils::debug("Successful camera lookat.");
 		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
@@ -418,5 +404,15 @@ void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
 	dtransforms.modelToWorld_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, normalTransform));
 
 	update_transform_buffer = true;
+}
+
+void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
+{
+	if (transitioner.TransitionFinished())
+	{
+		return;
+	}
+	
+	UpdateModelTransform(transitioner.CurrentTransform(currenttime));
 }
 

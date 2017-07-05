@@ -85,6 +85,10 @@ void TCP::StartTCPServer(int port)
 	continue_server_thread = true;
 	
 	tcp_server_thread = std::thread(&TCP::ServerLoop, this, ListenSocket, &continue_server_thread); //This is how a non-static member function of an instance must be called
+	if (!SetThreadPriority(tcp_server_thread.native_handle(), THREAD_PRIORITY_ABOVE_NORMAL))
+	{
+		TRM_utils::debug("Could not set thread priority.");
+	}
 }
 
 void TCP::StartTCPClient(std::string IP_address, int port)

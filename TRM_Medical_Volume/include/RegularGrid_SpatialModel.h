@@ -44,6 +44,9 @@ protected:
 	//These functions are available only to the child class and expose the buffers for binding to shaders
 	ID3D11Buffer** ModelTextureTransformBuffer();
 	ID3D11Buffer** ModelWorldTransformBuffer();
+
+private:
+	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
 	
 public:
 	//These functions are publicly available from the child class

@@ -5,8 +5,6 @@
 #include <iostream>
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
-#include "DS_Grabber.h"
-#include "SampleGrabberCallback.h"
 
 int main(int argc, char* argv[])
 {
