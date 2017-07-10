@@ -6,6 +6,8 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 
+const bool enable_TCP = true;
+
 int main(int argc, char* argv[])
 {
 	//argv[0] is always the program name
@@ -46,7 +48,13 @@ int main(int argc, char* argv[])
 	std::cout << "Select a device stream: ";
 	std::cin >> stream_index;
 
-	if (!mfgrabber.InitializeStream(stream_index))
+	int scale_ratio;
+	std::cout << "\nEnter an integral scale factor.\nThe resolution will be decreased by this factor along each dimension.\nEnter \"1\" for no scaling.\n";
+	std::cin >> scale_ratio;
+
+	mfgrabber.SetScaleRatio(scale_ratio);
+
+	if (!mfgrabber.InitializeStream(stream_index)) //This needs to be called after ScaleRatio
 	{
 		return EXIT_FAILURE;
 	}
@@ -55,8 +63,8 @@ int main(int argc, char* argv[])
 		
 	TCP tcp_client;
 
-	tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port);
-
+	if (enable_TCP) { tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port); }
+	else { TRM_utils::console("\n\n\nTCP Disabled.\n\n\n"); }
 	int width = 50;
 	int height = 100;
 
@@ -64,14 +72,17 @@ int main(int argc, char* argv[])
 	ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
 	std::vector<int> param_data(2);
 	ch.command_length = sizeof(int)*param_data.size();
-	param_data[0] = mfgrabber.GetImageWidth();
-	param_data[1] = mfgrabber.GetImageHeight();
+	//param_data[0] = mfgrabber.GetImageWidth();
+	//param_data[1] = mfgrabber.GetImageHeight();
+	param_data[0] = mfgrabber.GetResizedImageWidth();
+	param_data[1] = mfgrabber.GetResizedImageHeight();
 
-	tcp_client.SendToServer(ch, (char*)param_data.data());
+	if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
 
 	ch.command = ImageStream_TCPConstants::Commands::update_image_data;
 	//std::vector<XMFLOAT3> image_data(width*height);
-	ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
+	//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
+	ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetResizedImagePixelCount();
 
 	int current_n=0;
 	int current_color=0;
@@ -98,12 +109,16 @@ int main(int argc, char* argv[])
 			sw_image_grab.stop();
 			if (image_grab_successful)
 			{
-				continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data());
+				if (enable_TCP) { continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data()); }
 				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(sw.elapsed()) + " (target " + TRM_utils::tostring(millis_between_frames) + ")");
 				TRM_utils::console("Image grab time = " + TRM_utils::tostring(sw_image_grab.elapsed()));
 				sw_image_grab.reset();
 				sw.reset();
 				sw.start();
+			}
+			else
+			{
+				TRM_utils::console("Image grab failed.");
 			}
 		}
 	}

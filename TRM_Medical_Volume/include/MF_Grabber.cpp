@@ -204,10 +204,8 @@ bool MF_Grabber::CreateSourceReader()
 
 }
 
-bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format)
-{
-	sw_decode.start();
-	
+bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height)
+{	
 	HRESULT hr;
 	bool retval=true;
 
@@ -228,9 +226,9 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 		retval = false;
 	}
 
-	if (databuffer->size() != GetImagePixelCount())
+	if (databuffer->size() != width*height)
 	{
-		databuffer->resize(GetImagePixelCount());
+		databuffer->resize(width*height);
 	}
 
 	BYTE* rawbuffer;
@@ -239,6 +237,7 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 	DWORD length;
 	//hr = p2DBuffer->Lock2D(&rawbuffer, &rbpitch);
 	hr = p2DBuffer->Lock2DSize(MF2DBuffer_LockFlags::MF2DBuffer_LockFlags_Read, &rawbuffer, &rbpitch, &rawbufferdummy, &length);
+
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Couldn't lock p2DBuffer");
@@ -247,49 +246,62 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 
 	if (sample_format == MFVideoFormat_RGB24)
 	{
-		float maxbyte = (float)UINT8_MAX;
-		BYTE* raw;
+		uint32_t* pDest = (uint32_t*)(*databuffer).data();
+		BYTE* pSrcArr = new BYTE[width*height*3];
+		uint32_t* pSrc = (uint32_t*)pSrcArr;
+
+		for (int y = 0; y < height; y++)
+		{
+			memcpy(pSrcArr + y*width*3, rawbuffer + y*rbpitch, width * 3);
+		}
+
 		int dbi;
 		int rbi_y;
-		ImageStream_TCPConstants::pixel_b8g8r8a8 color;
-		color.a = 1.0;
-		/*
-		sw_testcompare.start();
-		for (int n = 0; n < GetImagePixelCount(); n++)
-		{
 
+		for (int n = 0; n < width*height; n+=4)
+		{
+			uint32_t sa = pSrc[0];
+			uint32_t sb = pSrc[1];
+			uint32_t sc = pSrc[2];
+
+			pDest[n + 0] = sa;
+			pDest[n + 1] = (sa >> 24) | (sb << 8);
+			pDest[n + 2] = (sb >> 16) | (sc << 16);
+			pDest[n + 3] = sc >> 8;
+
+			pSrc += 3;
 		}
-		sw_testcompare.stop();
-		*/
-		sw_iteration.start();
-		for (int y = 0; y < GetImageHeight(); y++)
+
+		delete[] pSrcArr;
+		
+		/*
+		for (int y = 0; y < height; y++)
 		{
 			rbi_y = y*rbpitch;
-			for (int x = 0; x < GetImageWidth(); x++)
+			dbi = y*width;
+			for (int x = 0; x < width; x++)
 			{
-				dbi = x + y*GetImageWidth();
-				raw = rawbuffer + rbi_y + x * 3;
-
-				memcpy(&color, raw, 3);
-				(*databuffer)[dbi] = color;
+				*(pDest + (dbi + x) * 4) = *(rawbuffer + rbi_y + x * 3);
+				*(pDest + (dbi + x) * 4 + 1) = *(rawbuffer + rbi_y + x * 3 + 1);
+				*(pDest + (dbi + x) * 4 + 2) = *(rawbuffer + rbi_y + x * 3 + 2);
+				*(pDest + (dbi + x) * 4 + 3) = 1.0f;
+				//memcpy(&color, raw, 3);
+				//(*databuffer)[dbi+x] = color;
 			}
 		}
-		sw_iteration.stop();
+		*/
 	}
 	else if (sample_format == MFVideoFormat_RGB32)
 	{
-		sw_iteration.start();
-
 		void* pDest;
 		void* pSource;
 
-		for (int y = 0; y < GetImageHeight(); y++)
+		for (int y = 0; y < height; y++)
 		{			
-			pDest = &((*databuffer)[y*GetImageWidth()]);
+			pDest = &((*databuffer)[y*width]);
 			pSource = rawbuffer + y*rbpitch;
-			memcpy(pDest, pSource, GetImageWidth() * 4);
+			memcpy(pDest, pSource, width * 4);
 		}
-		sw_iteration.stop();
 
 		//Works but very slow!
 		/*
@@ -301,12 +313,12 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 		color.a = 1.0;
 		
 		sw_iteration.start();
-		for (int y = 0; y < GetImageHeight(); y++)
+		for (int y = 0; y < height; y++)
 		{
 			rbi_y = y*rbpitch;
-			for (int x = 0; x < GetImageWidth(); x++)
+			for (int x = 0; x < width; x++)
 			{
-				dbi = x + y*GetImageWidth();
+				dbi = x + y*width;
 				raw = rawbuffer + rbi_y + x * 4;
 
 				memcpy(&color, raw, 3);
@@ -331,7 +343,6 @@ bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* d
 		p2DBuffer->Release();
 	}
 
-	sw_decode.stop();
 	return retval;
 }
 
@@ -496,107 +507,73 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 	hr = pReader->SetCurrentMediaType(streams[stream_index].index, NULL, streams[stream_index].mediatype);
 
-	IMFMediaType* pType;
-	/*
-	
-	// Define the output type.
-	hr = MFCreateMediaType(&pType);
-	if (FAILED(hr))
-	{
-		TRM_utils::console("Failed in creation of output type.");
-		retval = false;
-	}
+	IMFMediaType* pColorDSPOutputType;
+	IMFMediaType* pResizeDSPOutputType;
 
-	//hr = streams[stream_index].mediatype->CopyAllItems(pType);
-	if (FAILED(hr))
-	{
-		TRM_utils::console("Media type copy failed.");
-		retval = false;
-	}
-	
-	hr = pType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	if (FAILED(hr))
-	{
-		TRM_utils::console("Failed in setting output major type.");
-		retval = false;
-	}
-	hr = pType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB8);
-	if (FAILED(hr))
-	{
-		TRM_utils::console("Failed in setting output minor type.");
-		retval = false;
-	}
-
-	hr = pReader->SetCurrentMediaType(streams[stream_index].index, NULL, pType);
-	if (hr != S_OK) 
-	{
-		TRM_utils::console("Couldn't set media type.");
-		retval = false;
-	}
-
-	IMFMediaType* pTypeResult;
-	hr=pReader->GetCurrentMediaType(streams[stream_index].index, &pTypeResult);
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Media type check failed.");
-		retval = false;
-	}
-
-	UINT64 framesize;
-	hr = pTypeResult->GetUINT64(MF_MT_FRAME_SIZE, &framesize);
-	if (hr == S_OK)
-	{
-		UINT32* framesizes = (UINT32*)&framesize;
-		image_width = framesizes[1];
-		image_height = framesizes[0];
-		TRM_utils::console("Frame dimensions = " + TRM_utils::tostring(image_width) + "x" + TRM_utils::tostring(image_height));
-	}
-
-	UINT64 framerate;
-	hr = pTypeResult->GetUINT64(MF_MT_FRAME_SIZE, &framerate);
-	if (hr == S_OK)
-	{
-		UINT32* framerates = (UINT32*)&framerate;
-		max_framerate = (float)framerates[1] / (float)framerates[0];
-		TRM_utils::console("Frame rate = " + TRM_utils::tostring(max_framerate) + " fps");
-	}
-
-
-	if (pTypeResult)
-	{
-	pTypeResult->Release();
-	pTypeResult = nullptr;
-	}
-
-	
-
-	*/
-
-	//DSP input MediaType
-	/*
-	hr = MFCreateMediaType(&m_pInputMediaType);
-	hr = m_pInputMediaType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	hr = m_pInputMediaType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
-	hr = m_pInputMediaType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
-	hr = MFSetAttributeSize(m_pInputMediaType, MF_MT_FRAME_SIZE, m_pStreamParams->StreamWidth, m_pStreamParams->StreamHeight);
-	hr = MFSetAttributeRatio(m_pInputMediaType, MF_MT_FRAME_RATE, m_pStreamParams->StreamFramerate, 1);
-	hr = MFSetAttributeRatio(m_pInputMediaType, MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
-	*/
 	//DSP output MediaType
-	hr = MFCreateMediaType(&pType);
-	streams[stream_index].mediatype->CopyAllItems(pType);
-	hr = pType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	hr = pType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
-
+	hr = MFCreateMediaType(&pColorDSPOutputType);
+	streams[stream_index].mediatype->CopyAllItems(pColorDSPOutputType);
+	hr = pColorDSPOutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pColorDSPOutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+	
 	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_pColorDSP));
 	hr = m_pColorDSP->SetInputType(0, streams[stream_index].mediatype, 0);
-	hr = m_pColorDSP->SetOutputType(0, pType, 0);
+	hr = m_pColorDSP->SetOutputType(0, pColorDSPOutputType, 0);
 
-	if (pType)
+	hr = CoCreateInstance(CLSID_CResizerDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_pSizeDSP));
+	if (hr != S_OK)
 	{
-		pType->Release();
-		pType = nullptr;
+		TRM_utils::console("Failed to create resizer.");
 	}
+	//Configure the resizer
+	IPropertyStore* pResizePS;
+	hr = m_pSizeDSP->QueryInterface<IPropertyStore>(&pResizePS);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Couldn't get property store interface.");
+	}
+	
+	//Resizer output MediaType
+	hr = MFCreateMediaType(&pResizeDSPOutputType);
+	pColorDSPOutputType->CopyAllItems(pResizeDSPOutputType);
+	hr = MFSetAttributeSize(pResizeDSPOutputType, MF_MT_FRAME_SIZE, GetResizedImageWidth(), GetResizedImageHeight());
+
+	PROPVARIANT prop;
+
+	InitPropVariantFromInt32(0, &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_SRC_LEFT, prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_SRC_TOP, prop);
+	InitPropVariantFromInt32(GetImageWidth(), &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_SRC_WIDTH, prop);
+	InitPropVariantFromInt32(GetImageHeight(), &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_SRC_HEIGHT, prop);
+
+	InitPropVariantFromInt32(0, &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_DST_LEFT, prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_DST_TOP, prop);
+	InitPropVariantFromInt32(GetResizedImageWidth(), &prop);
+	//InitPropVariantFromInt32(GetImageWidth(), &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_DST_WIDTH, prop);
+	InitPropVariantFromInt32(GetResizedImageHeight(), &prop);
+	//InitPropVariantFromInt32(GetImageHeight(), &prop);
+	pResizePS->SetValue(MFPKEY_RESIZE_DST_HEIGHT, prop);
+
+	hr = m_pSizeDSP->SetInputType(0, pColorDSPOutputType, 0);
+	hr = m_pSizeDSP->SetOutputType(0, pResizeDSPOutputType, 0);
+
+	if (pColorDSPOutputType)
+	{
+		pColorDSPOutputType->Release();
+		pColorDSPOutputType = nullptr;
+	}
+
+	if (pResizeDSPOutputType)
+	{
+		pResizeDSPOutputType->Release();
+		pResizeDSPOutputType = nullptr;
+	}
+
+
 
 	return retval;
 }
@@ -610,7 +587,9 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 	LONGLONG llTimeStamp;
 	
 	IMFSample* pconvertedsample=nullptr;
+	IMFSample* presizedsample = nullptr;
 	IMFMediaBuffer* pmedbuf = nullptr;
+	IMFMediaBuffer* pmedbuf2 = nullptr;
 	IMFSample* pSample;
 	
 	HRESULT hr = pReader->ReadSample(
@@ -700,7 +679,34 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 		pRGB32data.dwStatus = 0;
 		pRGB32data.pEvents = NULL;
 		pRGB32data.pSample = pconvertedsample;
-		
+
+
+		hr = MFCreateSample(&presizedsample);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		hr = MFCreate2DMediaBuffer(GetResizedImageWidth(), GetResizedImageHeight(), MFVideoFormat_RGB32.Data1, true, &pmedbuf2);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		hr = presizedsample->AddBuffer(pmedbuf2);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+
+		MFT_OUTPUT_DATA_BUFFER presizeddata;
+		presizeddata.dwStreamID = 0;
+		presizeddata.dwStatus = 0;
+		presizeddata.pEvents = NULL;
+		presizeddata.pSample = presizedsample;
+
+
 		DWORD dwDSPStatus = 0;
 		//IMFSample* pIYUVSample = NULL;
 		MFT_INPUT_STREAM_INFO info;
@@ -722,12 +728,27 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 			retval = false;
 		}
 
-		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24)) //this works, but is slow
-		if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32)) //YES this works!!
+		hr = m_pSizeDSP->ProcessInput(0, pRGB32data.pSample, 0);
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+		if (hr != S_OK)
+		{
+			retval = false;
+		}
+
+		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24,GetImageWidth(),GetImageHeight())) //this has been changed but still isn't as fast
+		//if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32,GetImageWidth(),GetImageHeight())) //YES this works!!
+		sw_decode.start();
+		if (!decode(databuffer, presizeddata.pSample, MFVideoFormat_RGB32,GetResizedImageWidth(),GetResizedImageHeight())) //YES this works!!
 		{
 			TRM_utils::console("Contiguous buffer copy failed.");
 			retval = false;
 		}
+		sw_decode.stop();
 	}
 
 	
@@ -739,24 +760,32 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 	if (pconvertedsample)
 	{
 		pconvertedsample->Release();
+		pconvertedsample = nullptr;
+	}
+	if (presizedsample)
+	{
+		presizedsample->Release();
+		presizedsample = nullptr;
 	}
 	if (pmedbuf)
 	{
 		pmedbuf->Release();
+		pmedbuf = nullptr;
+	}
+	if (pmedbuf2)
+	{
+		pmedbuf2->Release();
+		pmedbuf2 = nullptr;
 	}
 
 	sw_grab.stop();
 
 	TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
 		+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
-		+ ") Iterations(" + TRM_utils::tostring(sw_iteration.elapsed())
-		+ ") TestCompare(" + TRM_utils::tostring(sw_testcompare.elapsed())
 		+ ")");
 
 	sw_grab.reset();
 	sw_decode.reset();
-	sw_iteration.reset();
-	sw_testcompare.reset();
 	return retval;
 }
 
@@ -775,7 +804,27 @@ unsigned int MF_Grabber::GetImagePixelCount()
 	return GetImageWidth()*GetImageHeight();
 }
 
+unsigned int MF_Grabber::GetResizedImageWidth()
+{
+	return GetImageWidth()/resize_ratio;
+}
+
+unsigned int MF_Grabber::GetResizedImageHeight()
+{
+	return GetImageHeight()/resize_ratio;
+}
+
+unsigned int MF_Grabber::GetResizedImagePixelCount()
+{
+	return GetImagePixelCount()/resize_ratio/resize_ratio;
+}
+
 float MF_Grabber::GetMaxFrameRate()
 {
 	return streams[stream_index].output_max_framerate;
+}
+
+void MF_Grabber::SetScaleRatio(int ratio)
+{
+	resize_ratio = ratio;
 }

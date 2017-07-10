@@ -33,6 +33,7 @@ private:
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
+	bool update_texture = true;
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 

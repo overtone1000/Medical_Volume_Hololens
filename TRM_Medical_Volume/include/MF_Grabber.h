@@ -9,6 +9,7 @@
 #include "Mferror.h"
 #include "DXMathHelper.h"
 #include "ImageStream_TCPConstants.h"
+#include "Propvarutil.h"
 
 #include <wmcodecdsp.h>
 #pragma comment(lib, "wmcodecdspuuid.lib")
@@ -36,7 +37,12 @@ public:
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
 	unsigned int GetImagePixelCount();
+	unsigned int GetResizedImageWidth();
+	unsigned int GetResizedImageHeight();
+	unsigned int GetResizedImagePixelCount();
 	float GetMaxFrameRate();
+
+	void SetScaleRatio(int ratio);
 private:
 	bool CreateMediaSource(int device_index);
 	bool CreateSourceReader();
@@ -44,6 +50,7 @@ private:
 	IMFMediaSource *ppSource = nullptr;
 	IMFActivate **ppDevices = nullptr;
 	IMFTransform* m_pColorDSP;
+	IMFTransform* m_pSizeDSP;
 	
 	unsigned int devicecount=0;
 
@@ -64,7 +71,7 @@ private:
 	};
 
 	
-	bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format);
+	static bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height);
 
 	int stream_index;
 	std::vector<Stream> streams;
@@ -73,6 +80,5 @@ private:
 
 	TRM_utils::stopwatch sw_grab;
 	TRM_utils::stopwatch sw_decode;
-	TRM_utils::stopwatch sw_iteration;
-	TRM_utils::stopwatch sw_testcompare;
+	LONG resize_ratio = 1;
 };

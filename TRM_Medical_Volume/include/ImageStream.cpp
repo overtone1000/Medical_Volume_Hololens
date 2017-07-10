@@ -69,7 +69,8 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	SetTextureParameters(device, 0.5f);
 	
 	StartTCPServer(ImageStream_TCPConstants::port);
-	Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
+	//Don't do this. Causes a noticeable artifact.
+	//Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
 
 	TRM_utils::debug("Image Stream initialization complete.");
 
@@ -309,7 +310,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 
 void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 {
-	if (deviceContext != nullptr && tex != nullptr && !set_texture_parameters_flag) {
+	if (deviceContext != nullptr && tex != nullptr && !set_texture_parameters_flag && update_texture) {
 		//texture_parameters_mutex.lock();
 		image_data_buffer_mutex.lock();
 		D3D11_MAPPED_SUBRESOURCE mapped;
@@ -323,6 +324,7 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 		image_data_buffer_mutex.unlock();
 		//texture_parameters_mutex.unlock();
 		//TRM_utils::debug("Texture updated.");
+		update_texture = false;
 	}
 }
 
@@ -466,15 +468,21 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_data:
 		//The new method of registering command-specific buffers with the parent TCP class should take care of this without the burden of an additional memcpy.
-		/*
-		if (!set_image_parameters_flag) //can't do anything until image parameters have been updated
+		//However, this caused a notable artifact
+
+		if (!set_texture_parameters_flag) //can't do anything until image parameters have been updated
 		{
-			len = data.size() / sizeof(XMFLOAT3);
-			data_as_xmfloat3 = (XMFLOAT3*)data.data();
-			imagedata.assign(data_as_xmfloat3, data_as_xmfloat3 + len);
+			//len = data.size() / sizeof(XMFLOAT3);
+			//data_as_xmfloat3 = (XMFLOAT3*)data.data();
+			//imagedata.assign(data_as_xmfloat3, data_as_xmfloat3 + len);
+			image_data_buffer_mutex.lock();
+			memcpy(imagedata, data.data(), data.size());
+			image_data_buffer_mutex.unlock();
+			update_texture = true;
 			//TRM_utils::debug("Image data updated.");
 		}
-		*/
+		
+		update_texture = true;
 		break;
 	default:
 		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
