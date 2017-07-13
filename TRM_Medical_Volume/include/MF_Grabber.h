@@ -2,6 +2,7 @@
 
 #include "TRM_utils.h"
 #include "d3d11.h"
+#pragma comment(lib, "D3D11.lib")
 #include "Mfidl.h"
 #include "Mfapi.h"
 #include "Mfplay.h"
@@ -10,6 +11,11 @@
 #include "DXMathHelper.h"
 #include "ImageStream_TCPConstants.h"
 #include "Propvarutil.h"
+#include "map"
+
+//#include "dxgi.h"
+//#include "Dxva2api.h"
+//#pragma comment(lib, "Dxva2.lib")
 
 #include <wmcodecdsp.h>
 #pragma comment(lib, "wmcodecdspuuid.lib")
@@ -44,6 +50,11 @@ public:
 
 	void SetScaleRatio(int ratio);
 private:
+	ID3D11Device* dev;
+	ID3D11DeviceContext* devcontext;
+	//IDirectXVideoProcessorService* p_DXvp;
+
+	bool CreateD3DDevice();
 	bool CreateMediaSource(int device_index);
 	bool CreateSourceReader();
 	IMFSourceReader *pReader;

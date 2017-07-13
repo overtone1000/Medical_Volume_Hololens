@@ -10,12 +10,34 @@
 #include "TCP.h"
 #include "ImageStream_TCPConstants.h"
 
+//Trying MF...not all of these are totally necessary...
+/*
+#include "Mfidl.h"
+#include "Mfapi.h"
+#include "Mfplay.h"
+#include "Mfreadwrite.h"
+#include "Mferror.h"
+#include "Propvarutil.h""
+
+#include <wmcodecdsp.h>
+#pragma comment(lib, "wmcodecdspuuid.lib")
+
+#pragma comment(lib, "Mfuuid.lib")
+#pragma comment(lib, "Mfplat.lib")
+#pragma comment(lib, "Mf.lib")
+#pragma comment(lib, "Mfreadwrite.lib")
+*/
+//Trying MF....
+
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
 
 class ImageStream:public RegularGrid_SpatialModel, protected TCP
 {
+private:
+	ID3D11VideoDevice* p_videodevice;
+
 public:
 	ImageStream();
 	~ImageStream();
@@ -89,4 +111,5 @@ private:
 	ID3D11SamplerState* GetSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* CreateSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* sampler = nullptr;
+
 };

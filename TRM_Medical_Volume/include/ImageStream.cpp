@@ -72,6 +72,13 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	//Don't do this. Causes a noticeable artifact.
 	//Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
 
+	HRESULT hr;
+	hr=device->QueryInterface<ID3D11VideoDevice>(&p_videodevice);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Could not create video devics.");
+	}
+
 	TRM_utils::debug("Image Stream initialization complete.");
 
 	initialized = true;

@@ -13,6 +13,16 @@ MF_Grabber::~MF_Grabber()
 
 void MF_Grabber::ReleaseResources()
 {
+	if (dev)
+	{
+		dev->Release();
+		dev = nullptr;
+	}
+	if (devcontext)
+	{
+		devcontext->Release();
+		devcontext = nullptr;
+	}
 	if (pReader)
 	{
 		pReader->Release();
@@ -120,7 +130,13 @@ bool MF_Grabber::InitializeDevice(int device_index)
 {	
 	if (device_index<0 || device_index>devicecount-1)
 	{
-		TRM_utils::console("Device index provided in invalid. An integer from 0 to " + TRM_utils::tostring(devicecount-1) + " was expected.");
+		TRM_utils::console("Device index provided is invalid. An integer from 0 to " + TRM_utils::tostring(devicecount-1) + " was expected.");
+		return false;
+	}
+
+	if (!CreateD3DDevice())
+	{
+		TRM_utils::console("D3D Device creation failed.");
 		return false;
 	}
 
@@ -451,9 +467,61 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 				{
 					consolestr += "RGB565";
 				}
-				else if (mt == MFVideoFormat_RGB8)
+				else if (mt == MFVideoFormat_RGB555)
 				{
-					consolestr += "RGB8";
+					consolestr += "RGB555";
+				}
+				else if (mt == MFVideoFormat_AYUV)
+				{
+					consolestr += "AYUV";
+				}
+				else if (mt == MFVideoFormat_I420)
+				{
+					consolestr += "I420";
+				}
+				else if (mt == MFVideoFormat_IYUV)
+				{
+					consolestr += "IYUV";
+				}
+				else if (mt == MFVideoFormat_NV11)
+				{
+					consolestr += "NV11";
+				}
+				else if (mt == MFVideoFormat_NV12)
+				{
+					consolestr += "NV12";
+				}
+				else if (mt == MFVideoFormat_UYVY)
+				{
+					consolestr += "UYVY";
+				}
+				else if (mt == MFVideoFormat_Y41P)
+				{
+					consolestr += "Y41P";
+				}
+				else if (mt == MFVideoFormat_Y41T)
+				{
+					consolestr += "Y41T";
+				}
+				else if (mt == MFVideoFormat_Y42T)
+				{
+					consolestr += "Y42T";
+				}
+				else if (mt == MFVideoFormat_YUY2)
+				{
+					consolestr += "YUY2";
+				}
+				else if (mt == MFVideoFormat_YVU9)
+				{
+					consolestr += "YVU9";
+				}
+				else if (mt == MFVideoFormat_YV12)
+				{
+					consolestr += "YV12";
+				}
+				else if (mt == MFVideoFormat_YVYU)
+				{
+					consolestr += "YVYU";
 				}
 				else
 				{
@@ -467,7 +535,6 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 					{
 						consolestr += "Other uncompressed subtype";
 					}
-					break;
 				}
 				consolestr += ": ";
 
@@ -576,6 +643,67 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 
 	return retval;
+}
+
+bool MF_Grabber::CreateD3DDevice()
+{
+	std::map<D3D_FEATURE_LEVEL, std::string> m;
+	m[D3D_FEATURE_LEVEL_11_1] = "11.1";
+	m[D3D_FEATURE_LEVEL_11_0] = "11.0";
+	m[D3D_FEATURE_LEVEL_10_1] = "10.1";
+	m[D3D_FEATURE_LEVEL_10_0] = "10.0";
+	m[D3D_FEATURE_LEVEL_9_3] = "9.3";
+	m[D3D_FEATURE_LEVEL_9_2] = "9.2";
+	m[D3D_FEATURE_LEVEL_9_1] = "9.1";
+
+	D3D_FEATURE_LEVEL MaxSupportedFeatureLevel = D3D_FEATURE_LEVEL_11_0;
+	D3D_FEATURE_LEVEL FeatureLevels[] = {
+		D3D_FEATURE_LEVEL_11_1,
+		D3D_FEATURE_LEVEL_11_0,
+		D3D_FEATURE_LEVEL_10_1,
+		D3D_FEATURE_LEVEL_10_0,
+		D3D_FEATURE_LEVEL_9_3,
+		D3D_FEATURE_LEVEL_9_2,
+		D3D_FEATURE_LEVEL_9_1
+	};
+
+	// Create the swap chain, Direct3D device, and Direct3D device context.
+	HRESULT hr = D3D11CreateDevice(
+		NULL,
+		D3D_DRIVER_TYPE_HARDWARE,
+		NULL,
+		0,
+		FeatureLevels, 
+		ARRAYSIZE(FeatureLevels),
+		D3D11_SDK_VERSION,
+		&dev,
+		&MaxSupportedFeatureLevel, 
+		&devcontext);
+	if (hr!=S_OK)
+	{
+		TRM_utils::console("Device creation failed.");
+		return false;
+	}
+
+	TRM_utils::console("D3D feature level is " + m.at(dev->GetFeatureLevel()));
+
+	if (dev->GetFeatureLevel() < D3D_FEATURE_LEVEL_10_1)
+	{
+		TRM_utils::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing. Streaming will likely fail.");
+	}
+	
+	ID3D11VideoDevice* p_vd=nullptr;
+	const IID vdiid = __uuidof(ID3D11VideoDevice);
+	dev->QueryInterface(vdiid, (void **)&p_vd);
+
+	//hr = DXVA2CreateVideoService(dev, IID_PPV_ARGS(&p_DXvp));
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Video service creation failed.");
+		return false;
+	}
+
+	return true;
 }
 
 bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer)
