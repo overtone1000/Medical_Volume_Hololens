@@ -407,7 +407,7 @@ bool MF_Grabber::FindDeviceStreams()
 			}
 
 			UINT64 framerate;
-			hr = pType->GetUINT64(MF_MT_FRAME_SIZE, &framerate);
+			hr = pType->GetUINT64(MF_MT_FRAME_RATE, &framerate);
 			if (hr == S_OK)
 			{
 				UINT32* framerates = (UINT32*)&framerate;
@@ -539,15 +539,15 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 				consolestr += ": ";
 
 				
-				consolestr += "Framesize=" + TRM_utils::tostring(it->output_dimensions[0]) + "x" + TRM_utils::tostring(it->output_dimensions[1]) + " ";
+				consolestr += TRM_utils::tostring(it->output_dimensions[0]) + "x" + TRM_utils::tostring(it->output_dimensions[1]) + " ";
 				
-				consolestr += "Framerate=" + TRM_utils::tostring(it->output_max_framerate) + "(fps)";
+				consolestr += TRM_utils::tostring(it->output_max_framerate) + "(fps)";
 
 				UINT32 bitrate;
 				hr = it->mediatype->GetUINT32(MF_MT_AVG_BITRATE, &bitrate);
 				if (hr == S_OK)
 				{
-					consolestr += "Bitrate=" + TRM_utils::tostring(bitrate) + "(bps) ";
+					consolestr += TRM_utils::tostring(bitrate) + "(bps) ";
 				}				
 
 				TRM_utils::console(consolestr);
@@ -691,10 +691,11 @@ bool MF_Grabber::CreateD3DDevice()
 	{
 		TRM_utils::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing. Streaming will likely fail.");
 	}
-	
-	ID3D11VideoDevice* p_vd=nullptr;
-	const IID vdiid = __uuidof(ID3D11VideoDevice);
-	dev->QueryInterface(vdiid, (void **)&p_vd);
+	else
+	{
+		ID3D11VideoDevice* p_vd = nullptr;
+		dev->QueryInterface<ID3D11VideoDevice>(&p_vd);
+	}
 
 	//hr = DXVA2CreateVideoService(dev, IID_PPV_ARGS(&p_DXvp));
 	if (hr != S_OK)
@@ -856,16 +857,23 @@ bool MF_Grabber::GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>*
 			retval = false;
 		}
 
-		hr = m_pSizeDSP->ProcessInput(0, pRGB32data.pSample, 0);
-		if (hr != S_OK)
+		if (resize_ratio > 1)
 		{
-			retval = false;
-		}
+			hr = m_pSizeDSP->ProcessInput(0, pRGB32data.pSample, 0);
+			if (hr != S_OK)
+			{
+				retval = false;
+			}
 
-		hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-		if (hr != S_OK)
+			hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+			if (hr != S_OK)
+			{
+				retval = false;
+			}
+		}
+		else
 		{
-			retval = false;
+			presizeddata = pRGB32data;
 		}
 
 		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24,GetImageWidth(),GetImageHeight())) //this has been changed but still isn't as fast

@@ -111,6 +111,7 @@ int main(int argc, char* argv[])
 			{
 				if (enable_TCP) { continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data()); }
 				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(sw.elapsed()) + " (target " + TRM_utils::tostring(millis_between_frames) + ")");
+				TRM_utils::console("Effective framerate is " + TRM_utils::tostring((1000.0f / (float)sw.elapsed())));
 				TRM_utils::console("Image grab time = " + TRM_utils::tostring(sw_image_grab.elapsed()));
 				sw_image_grab.reset();
 				sw.reset();
