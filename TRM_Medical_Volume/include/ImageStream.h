@@ -35,9 +35,6 @@ using namespace WindowsHolographicCodeSamples;
 
 class ImageStream:public RegularGrid_SpatialModel, protected TCP
 {
-private:
-	ID3D11VideoDevice* p_videodevice;
-
 public:
 	ImageStream();
 	~ImageStream();
@@ -52,6 +49,10 @@ public:
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose^ head, long long currenttime);
 
 private:
+
+	ID3D11VideoDevice* p_videodevice;
+	ID3D11VideoContext* p_videocontext;
+	ID3D11VideoDecoder* p_videodecoder;
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 

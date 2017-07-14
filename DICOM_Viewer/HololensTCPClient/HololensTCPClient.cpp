@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 
-const bool enable_TCP = true;
+const bool enable_TCP = false;
 
 int main(int argc, char* argv[])
 {

@@ -13,6 +13,17 @@ MF_Grabber::~MF_Grabber()
 
 void MF_Grabber::ReleaseResources()
 {
+	if (p_activate_H264transform)
+	{
+		p_activate_H264transform->ShutdownObject();
+		p_activate_H264transform->Release();
+		p_activate_H264transform = nullptr;
+	}
+	if (p_H264transform)
+	{
+		p_H264transform->Release();
+		p_H264transform = nullptr;
+	}
 	if (dev)
 	{
 		dev->Release();
@@ -429,6 +440,90 @@ bool MF_Grabber::FindDeviceStreams()
 	return true;
 }
 
+std::string MF_Grabber::VideoSubtype_to_String(GUID subtype)
+{
+	if (subtype == MFVideoFormat_RGB8)
+	{
+		return "RGB8";
+	}
+	else if (subtype == MFVideoFormat_RGB24)
+	{
+		return "RGB24";
+	}
+	else if (subtype == MFVideoFormat_RGB32)
+	{
+		return "RGB32";
+	}
+	else if (subtype == MFVideoFormat_RGB555)
+	{
+		return "RGB5";
+	}
+	else if (subtype == MFVideoFormat_RGB565)
+	{
+		return "RGB565";
+	}
+	else if (subtype == MFVideoFormat_RGB555)
+	{
+		return "RGB555";
+	}
+	else if (subtype == MFVideoFormat_AYUV)
+	{
+		return "AYUV";
+	}
+	else if (subtype == MFVideoFormat_I420)
+	{
+		return "I420";
+	}
+	else if (subtype == MFVideoFormat_IYUV)
+	{
+		return "IYUV";
+	}
+	else if (subtype == MFVideoFormat_NV11)
+	{
+		return "NV11";
+	}
+	else if (subtype == MFVideoFormat_NV12)
+	{
+		return "NV12";
+	}
+	else if (subtype == MFVideoFormat_UYVY)
+	{
+		return "UYVY";
+	}
+	else if (subtype == MFVideoFormat_Y41P)
+	{
+		return "Y41P";
+	}
+	else if (subtype == MFVideoFormat_Y41T)
+	{
+		return "Y41T";
+	}
+	else if (subtype == MFVideoFormat_Y42T)
+	{
+		return "Y42T";
+	}
+	else if (subtype == MFVideoFormat_YUY2)
+	{
+		return "YUY2";
+	}
+	else if (subtype == MFVideoFormat_YVU9)
+	{
+		return "YVU9";
+	}
+	else if (subtype == MFVideoFormat_YV12)
+	{
+		return "YV12";
+	}
+	else if (subtype == MFVideoFormat_YVYU)
+	{
+		return "YVYU";
+	}
+	else
+	{
+		return "Other unrecognized subtype";
+	}
+}
+
 void MF_Grabber::EnumerateDeviceStreamsToConsole()
 {
 	HRESULT hr;
@@ -443,99 +538,20 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 
 			if (hr == S_OK)
 			{
+				it->media_subtype = mt;
+
 				std::string consolestr;
-				consolestr += TRM_utils::tostring(number) + ". " + "Stream=" + TRM_utils::tostring(it->index)+" ";
+				consolestr += TRM_utils::tostring(number) + ". " + "Stream=" + TRM_utils::tostring(it->index) + " ";
 				number++;
 
-				if (mt == MFVideoFormat_RGB8)
+				consolestr += VideoSubtype_to_String(mt);
+				BOOL compressed;
+				it->mediatype->IsCompressedFormat(&compressed);
+				if (compressed)
 				{
-					consolestr += "RGB8";
+					consolestr += "(compressed type)";
 				}
-				else if (mt == MFVideoFormat_RGB24)
-				{
-					consolestr += "RGB24";
-				}
-				else if (mt == MFVideoFormat_RGB32)
-				{
-					consolestr += "RGB32";
-				}
-				else if (mt == MFVideoFormat_RGB555)
-				{
-					consolestr += "RGB5";
-				}
-				else if (mt == MFVideoFormat_RGB565)
-				{
-					consolestr += "RGB565";
-				}
-				else if (mt == MFVideoFormat_RGB555)
-				{
-					consolestr += "RGB555";
-				}
-				else if (mt == MFVideoFormat_AYUV)
-				{
-					consolestr += "AYUV";
-				}
-				else if (mt == MFVideoFormat_I420)
-				{
-					consolestr += "I420";
-				}
-				else if (mt == MFVideoFormat_IYUV)
-				{
-					consolestr += "IYUV";
-				}
-				else if (mt == MFVideoFormat_NV11)
-				{
-					consolestr += "NV11";
-				}
-				else if (mt == MFVideoFormat_NV12)
-				{
-					consolestr += "NV12";
-				}
-				else if (mt == MFVideoFormat_UYVY)
-				{
-					consolestr += "UYVY";
-				}
-				else if (mt == MFVideoFormat_Y41P)
-				{
-					consolestr += "Y41P";
-				}
-				else if (mt == MFVideoFormat_Y41T)
-				{
-					consolestr += "Y41T";
-				}
-				else if (mt == MFVideoFormat_Y42T)
-				{
-					consolestr += "Y42T";
-				}
-				else if (mt == MFVideoFormat_YUY2)
-				{
-					consolestr += "YUY2";
-				}
-				else if (mt == MFVideoFormat_YVU9)
-				{
-					consolestr += "YVU9";
-				}
-				else if (mt == MFVideoFormat_YV12)
-				{
-					consolestr += "YV12";
-				}
-				else if (mt == MFVideoFormat_YVYU)
-				{
-					consolestr += "YVYU";
-				}
-				else
-				{
-					BOOL compressed;
-					it->mediatype->IsCompressedFormat(&compressed);
-					if (compressed)
-					{
-						consolestr += "Other compressed subtype";
-					}
-					else
-					{
-						consolestr += "Other uncompressed subtype";
-					}
-				}
+
 				consolestr += ": ";
 
 				
@@ -640,7 +656,117 @@ bool MF_Grabber::InitializeStream(int stream_index)
 		pResizeDSPOutputType = nullptr;
 	}
 
+	CLSID* pCLSIDs;
+	UINT32 results_count;
+	IMFActivate** results;
+	//Not using right now to see all types...
+	MFT_REGISTER_TYPE_INFO input_encoderInfo;
+	input_encoderInfo.guidMajorType = MFMediaType_Video;
+	input_encoderInfo.guidSubtype = MFVideoFormat_NV12;
+	//Not using right now to see all types...
+	MFT_REGISTER_TYPE_INFO output_encoderInfo;
+	output_encoderInfo.guidMajorType = MFMediaType_Video;
+	output_encoderInfo.guidSubtype = MFVideoFormat_H264;
+	// H.264 Encoder class id is not exposed, so we have to enumerate	
+	//On the Dell, this returns none
+	hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, NULL,&output_encoderInfo, &results, &results_count);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Couldn't enumerate video encoders.");
+	}
+	if (results_count <= 0) {
+		TRM_utils::console("No hardware H.264 encoder found. Trying software.");
+		hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ALL, NULL, &output_encoderInfo, &results, &results_count);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Couldn't enumerate software video encoders.");
+		}
+		if (results_count <= 0)
+		{
+			TRM_utils::console("No software H.264 encoder found.");
+		}
+		else
+		{
+			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
+		}
+	}
+	else
+	{
+		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
+	}
 
+	//Create H.264 Encoder MFT instance
+	if (p_activate_H264transform)
+	{
+		p_activate_H264transform->ShutdownObject();
+		p_activate_H264transform->Release();
+		p_activate_H264transform = nullptr;
+	}
+	if (p_H264transform)
+	{
+		p_H264transform->Release();
+		p_H264transform = nullptr;
+	}
+	IMFActivate* p_activate_H264transform_backup=nullptr;
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		//MFT_REGISTER_TYPE_INFO
+		bool release_this = true;
+		UINT8* inputtypes;
+		UINT32 inputtypes_count;
+		results[n]->GetAllocatedBlob(MFT_INPUT_TYPES_Attributes, &inputtypes, &inputtypes_count);
+		MFT_REGISTER_TYPE_INFO* castinputtypes = (MFT_REGISTER_TYPE_INFO*)(inputtypes);
+		for (int m = 0; m < inputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
+		{
+			//TRM_utils::console(TRM_utils::tostring(n) + "." + TRM_utils::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
+			if (castinputtypes[m].guidSubtype == streams[stream_index].media_subtype)
+			{
+				TRM_utils::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
+				p_activate_H264transform = results[n];
+				release_this = false;
+			}
+			else if (castinputtypes[m].guidSubtype == MFVideoFormat_YV12)
+			{
+				p_activate_H264transform_backup = results[n];
+				release_this = false;
+			}
+		}
+		if (release_this)
+		{
+			results[n]->Release();
+			results[n] = nullptr;
+		}
+		CoTaskMemFree(inputtypes);
+	}
+	CoTaskMemFree(results);
+
+	if (p_activate_H264transform == nullptr)
+	{
+		TRM_utils::console("Match for desired format " + VideoSubtype_to_String(streams[stream_index].media_subtype) + " not found.");
+		if (p_activate_H264transform_backup != nullptr)
+		{
+			TRM_utils::console("Defaulting to YV12 to H.264 encoder.");
+			TRM_utils::console("A pixel representation transform has not yet be written...");
+			p_activate_H264transform = p_activate_H264transform_backup;
+		}
+		else
+		{
+			TRM_utils::console("All detected encoders are incompatible.");
+		}
+	}
+	if (p_activate_H264transform != nullptr)
+	{
+		TRM_utils::console("Creating encoder.");
+		hr=p_activate_H264transform->ActivateObject(IID_PPV_ARGS(&p_H264transform));
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Encoder creation failed.");
+		}
+	}
+	else
+	{
+		TRM_utils::console("No potential encoder found.");
+	}
 
 	return retval;
 }

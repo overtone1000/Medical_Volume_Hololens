@@ -12,6 +12,7 @@
 #include "ImageStream_TCPConstants.h"
 #include "Propvarutil.h"
 #include "map"
+#include "Mfobjects.h"
 
 //#include "dxgi.h"
 //#include "Dxva2api.h"
@@ -62,7 +63,9 @@ private:
 	IMFActivate **ppDevices = nullptr;
 	IMFTransform* m_pColorDSP;
 	IMFTransform* m_pSizeDSP;
-	
+	IMFActivate* p_activate_H264transform; //this needs to be shut down and released...
+	IMFTransform* p_H264transform;
+
 	unsigned int devicecount=0;
 
 	struct Stream
@@ -71,6 +74,7 @@ private:
 		float output_max_framerate;
 		unsigned int output_dimensions[2];
 		IMFMediaType* mediatype;
+		GUID media_subtype;
 		void Release()
 		{
 			if (mediatype)
@@ -92,4 +96,6 @@ private:
 	TRM_utils::stopwatch sw_grab;
 	TRM_utils::stopwatch sw_decode;
 	LONG resize_ratio = 1;
+
+	std::string VideoSubtype_to_String(GUID subtype);
 };
