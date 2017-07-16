@@ -40,7 +40,8 @@ public:
 	void EnumerateDeviceStreamsToConsole();
 	bool InitializeStream(int stream_index);
 
-	bool GetImage(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer);
+	bool GetImage_NV12(std::vector<unsigned char>* databuffer);
+	bool GetImage_B8G8R8X8(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer);
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
 	unsigned int GetImagePixelCount();
@@ -61,7 +62,8 @@ private:
 	IMFSourceReader *pReader;
 	IMFMediaSource *ppSource = nullptr;
 	IMFActivate **ppDevices = nullptr;
-	IMFTransform* m_pColorDSP;
+	IMFTransform* m_p_to_RGB32DSP;
+	IMFTransform* m_p_to_NV12DSP;
 	IMFTransform* m_pSizeDSP;
 	IMFActivate* p_activate_H264transform; //this needs to be shut down and released...
 	IMFTransform* p_H264transform;
@@ -87,6 +89,7 @@ private:
 
 	
 	static bool decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height);
+	static bool decode(std::vector<unsigned char>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height);
 
 	int stream_index;
 	std::vector<Stream> streams;

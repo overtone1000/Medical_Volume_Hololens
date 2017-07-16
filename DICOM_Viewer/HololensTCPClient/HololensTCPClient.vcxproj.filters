@@ -44,9 +44,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="stdafx.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="HololensTCPClient.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -57,6 +54,9 @@
       <Filter>TRM_Reusable</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Grabber.cpp">
+      <Filter>TRM_Reusable</Filter>
+    </ClCompile>
+    <ClCompile Include="stdafx.cpp">
       <Filter>TRM_Reusable</Filter>
     </ClCompile>
   </ItemGroup>

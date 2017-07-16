@@ -53,10 +53,18 @@ private:
 	ID3D11VideoDevice* p_videodevice;
 	ID3D11VideoContext* p_videocontext;
 	ID3D11VideoDecoder* p_videodecoder;
+	ID3D11VideoProcessorEnumerator* p_vpe;
+	ID3D11VideoProcessor* p_NV12toRGB32processor;
+	ID3D11VideoProcessorOutputView* p_vpov;
+	ID3D11VideoProcessorInputView* p_vpiv;
+	ID3D11Texture2D* p_inputtex;
+	ID3D11Texture2D* p_outputtex;
+	ID3D11ShaderResourceView* altsrv = nullptr;
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
-	bool update_texture = true;
+	bool update_texture_B8G8R8X8 = true;
+	bool update_texture_NV12 = true;
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 
@@ -65,11 +73,13 @@ private:
 	std::mutex image_data_buffer_mutex;
 
 	void CreateImageDataBuffer();
+	void CreateVideoProcessor(ID3D11Device* device);
 	void SetTextureParameters(ID3D11Device* device, float width);
 
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
 	
-	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata;
+	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata_B8G8R8X8;
+	std::vector<unsigned char> imagedata_NV12;
 
 	ViewProjection* view_projection;
 

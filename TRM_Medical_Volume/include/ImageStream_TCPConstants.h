@@ -6,7 +6,8 @@ namespace ImageStream_TCPConstants
 	enum Commands
 	{
 		set_image_parameters,
-		update_image_data
+		update_image_dataB8G8R8X8,
+		update_image_dataNV12
 	};
 	struct pixel_b8g8r8a8
 	{

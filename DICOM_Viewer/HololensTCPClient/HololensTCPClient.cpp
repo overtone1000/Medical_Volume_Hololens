@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 
-const bool enable_TCP = false;
+const bool enable_TCP = true;
 
 int main(int argc, char* argv[])
 {
@@ -59,7 +59,8 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 	}
 
-	std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8> imagedata;
+	//std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8> imagedata;
+	std::vector<unsigned char> imagedata;
 		
 	TCP tcp_client;
 
@@ -79,10 +80,10 @@ int main(int argc, char* argv[])
 
 	if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
 
-	ch.command = ImageStream_TCPConstants::Commands::update_image_data;
+	ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
 	//std::vector<XMFLOAT3> image_data(width*height);
 	//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
-	ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetResizedImagePixelCount();
+	ch.command_length = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
 
 	int current_n=0;
 	int current_color=0;
@@ -105,7 +106,7 @@ int main(int argc, char* argv[])
 		if (sw.elapsed() >= millis_between_frames)
 		{
 			sw_image_grab.start();
-			image_grab_successful = mfgrabber.GetImage(&imagedata);
+			image_grab_successful = mfgrabber.GetImage_NV12(&imagedata);
 			sw_image_grab.stop();
 			if (image_grab_successful)
 			{
