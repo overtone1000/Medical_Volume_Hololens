@@ -37,8 +37,9 @@ void ShaderSet_Hololens::InitializeAsynchronously(ID3D11Device * device, const D
 	Concurrency::task<std::vector<byte>> loadPSTask = DX::ReadDataAsync(pixelshaderfilename);
 
 	// After the vertex shader file is loaded, create the shader and input layout.
-	Concurrency::task<void> createVSTask = loadVSTask.then([this, device, input_element_descs, input_element_count](const std::vector<byte>& fileData)
+	Concurrency::task<void> createVSTask = loadVSTask.then([this, vertexshaderfilename, device, input_element_descs, input_element_count](const std::vector<byte>& fileData)
 	{
+		TRM_utils::debug("Creating vertex shader " + TRM_utils::utf8_encode(vertexshaderfilename));
 		DX::ThrowIfFailed(device->CreateVertexShader(&fileData[0], fileData.size(), nullptr, &m_vertexShader));
 		vs_initialized = true;
 		
@@ -47,8 +48,9 @@ void ShaderSet_Hololens::InitializeAsynchronously(ID3D11Device * device, const D
 	});
 
 	// After the pixel shader file is loaded, create the shader and constant buffer.
-	Concurrency::task<void> createPSTask = loadPSTask.then([this, device](const std::vector<byte>& fileData)
+	Concurrency::task<void> createPSTask = loadPSTask.then([this, pixelshaderfilename, device](const std::vector<byte>& fileData)
 	{
+		TRM_utils::debug("Creating pixel shader " + TRM_utils::utf8_encode(pixelshaderfilename));
 		DX::ThrowIfFailed(device->CreatePixelShader(&fileData[0], fileData.size(), nullptr, &m_pixelShader));
 		ps_initialized = true;
 	});

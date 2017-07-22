@@ -155,7 +155,7 @@ private:
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	
 	ShaderSet_Hololens t_shader_hl;
-	ShaderSet_Hololens c_shader_hl;
+	ShaderSet_Hololens cline_shader_hl;
 	ShaderSet_Hololens mc_shader_hl;
 	ShaderSet_Hololens mc_shader_fancy_hl;
 	ShaderSet_Hololens raycast_shader_hl;

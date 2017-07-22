@@ -28,7 +28,7 @@ struct PixelShaderInput
 	float3 worldNorm   : NORMAL0;
 	//float3 color       : COLOR0;
 	float fade_progress : TEXCOORD1;
-	uint        idx         : TEXCOORD0;
+	uint        idx         : SV_RenderTargetArrayIndex;
 };
 
 // The pixel shader applies simplified Blinn-Phong BRDF lighting.

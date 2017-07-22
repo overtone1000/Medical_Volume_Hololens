@@ -24,7 +24,6 @@ struct PixelShaderInput
     min16float3 worldPos    : POSITION0;
     min16float3 worldNorm   : NORMAL0;
     min16float3 color       : COLOR0;
-    uint        idx         : TEXCOORD0;
 };
 
 min16float main(PixelShaderInput input) : SV_DEPTH

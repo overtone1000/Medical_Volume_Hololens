@@ -18,46 +18,45 @@ cbuffer ViewProjectionConstantBuffer : register(b1)
 // Per-vertex data used as input to the vertex shader.
 struct VertexShaderInput
 {
-    float3 pos     : POSITION;
-    float3 color   : COLOR0;
-    uint        instId  : SV_InstanceID;
+	float3 pos     : POSITION;
+	float3 color   : COLOR0;
+	uint        instId  : SV_InstanceID;
 };
 
 // Per-vertex data passed to the geometry shader.
-// Note that the render target array index will be set by the geometry shader
-// using the value of viewId.
+// Note that the render target array index is set here in the vertex shader.
+
 struct VertexShaderOutput
 {
-    float4 pos     : SV_POSITION;
-    float3 color   : COLOR0;
-    uint        viewId  : TEXCOORD0;  // SV_InstanceID % 2
+	float4 pos     : SV_POSITION;
+	float3 color   : COLOR0;
+	uint        rtvId   : TEXCOORD0; // SV_InstanceID % 2
 };
 
 // Simple shader to do vertex processing on the GPU.
 VertexShaderOutput main(VertexShaderInput input)
 {
-    VertexShaderOutput output;
-    float4 pos = float4(input.pos, 1.0f);
-	
-    // Note which view this vertex has been sent to. Used for matrix lookup.
-    // Taking the modulo of the instance ID allows geometry instancing to be used
-    // along with stereo instanced drawing; in that case, two copies of each 
-    // instance would be drawn, one for left and one for right.
-    int idx = input.instId % 2;
+	VertexShaderOutput output;
+	float4 pos = float4(input.pos, 1.0f);
 
-    // Transform the vertex position into world space.
-    pos = mul(pos, modelToWorld);
+	// Note which view this vertex has been sent to. Used for matrix lookup.
+	// Taking the modulo of the instance ID allows geometry instancing to be used
+	// along with stereo instanced drawing; in that case, two copies of each 
+	// instance would be drawn, one for left and one for right.
+	int idx = input.instId % 2;
 
-    // Correct for perspective and project the vertex position onto the screen.
-    pos = mul(pos, viewProjection[idx]);
-    output.pos = (float4)pos;
+	// Transform the vertex position into world space.
+	pos = mul(pos, modelToWorld);
 
-    // Pass the color through without modification.
-    output.color = input.color;
+	// Correct for perspective and project the vertex position onto the screen.
+	pos = mul(pos, viewProjection[idx]);
+	output.pos = (float4)pos;
 
-    // Set the instance ID. The pass-through geometry shader will set the
-    // render target array index to whatever value is set here.
-    output.viewId = idx;
+	// Pass the color through without modification.
+	output.color = input.color;
 
-    return output;
+	// Set the render target array index.
+	output.rtvId = idx;
+
+	return output;
 }

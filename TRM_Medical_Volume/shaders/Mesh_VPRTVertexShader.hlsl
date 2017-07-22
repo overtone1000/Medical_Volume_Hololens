@@ -33,7 +33,7 @@ struct VertexShaderOutput
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
 	//float3 color       : COLOR0;
-	uint        idx         : TEXCOORD0;
+	//uint        idx         : TEXCOORD0;
 	uint        rtvId      : SV_RenderTargetArrayIndex;  // SV_InstanceID % 2
 };
 
@@ -65,7 +65,6 @@ VertexShaderOutput main(VertexShaderInput input)
 	// Set the instance ID. The pass-through geometry shader will set the
 	// render target array index to whatever value is set here.
 	output.rtvId = idx;
-	output.idx = idx;
 
 	// Compute the normal.
 	min16float4 normalVector = min16float4(input.norm, min16float(0.f));

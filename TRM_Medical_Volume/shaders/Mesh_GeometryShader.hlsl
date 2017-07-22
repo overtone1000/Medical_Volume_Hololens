@@ -26,7 +26,7 @@ struct GeometryShaderOutput
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
 	//float3 color       : COLOR0;
-	uint        idx         : TEXCOORD0;
+	//uint        idx         : TEXCOORD0;
 	uint        rtvId       : SV_RenderTargetArrayIndex;
 };
 
@@ -43,7 +43,7 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 		output.worldPos = input[i].worldPos;
 		output.worldNorm = input[i].worldNorm;
 		//output.color = input[i].color;
-		output.idx = input[i].instId;
+		//output.idx = input[i].instId;
 		output.rtvId = input[i].instId;
 		outStream.Append(output);
 	}

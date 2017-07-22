@@ -51,7 +51,7 @@ public:
 private:
 
 	ID3D11VideoDevice* p_videodevice;
-	ID3D11VideoContext* p_videocontext;
+	//ID3D11VideoContext* p_videocontext; //To avoid thread safety, don't keep a reference to this.
 	ID3D11VideoDecoder* p_videodecoder;
 	ID3D11VideoProcessorEnumerator* p_vpe;
 	ID3D11VideoProcessor* p_NV12toRGB32processor;
@@ -60,11 +60,18 @@ private:
 	ID3D11Texture2D* p_inputtex;
 	ID3D11Texture2D* p_outputtex;
 	ID3D11ShaderResourceView* altsrv = nullptr;
+	D3D11_VIDEO_PROCESSOR_STREAM vpstream;
+	int video_stream_index = 0;
+	unsigned long video_processor_index = 0;
+	unsigned int video_stream_count = 0;
+	unsigned int rate_conversion_index = 0;
+	unsigned int output_frame = 0;
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
 	bool update_texture_B8G8R8X8 = true;
 	bool update_texture_NV12 = true;
+	bool perform_blit = false;
 	D3D11_TEXTURE2D_DESC pDesc;
 	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
 
@@ -73,12 +80,13 @@ private:
 	std::mutex image_data_buffer_mutex;
 
 	void CreateImageDataBuffer();
-	void CreateVideoProcessor(ID3D11Device* device);
+	void InitializeVideoProcessor(ID3D11Device* device, ID3D11DeviceContext* devcon);
+	void UpdateVideoProcessor(ID3D11Device* device);
 	void SetTextureParameters(ID3D11Device* device, float width);
 
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
 	
-	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata_B8G8R8X8;
+	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata_B8G8R8X8=nullptr;
 	std::vector<unsigned char> imagedata_NV12;
 
 	ViewProjection* view_projection;
@@ -110,7 +118,7 @@ private:
 
 	//Shaders
 	ShaderSet_Hololens t_shader_hl;
-	ShaderSet_Hololens c_shader_hl;
+	ShaderSet_Hololens cline_shader_hl;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
 
@@ -123,4 +131,5 @@ private:
 	ID3D11SamplerState* CreateSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* sampler = nullptr;
 
+	HRESULT FindBOBProcessorIndex(DWORD* pIndex);
 };

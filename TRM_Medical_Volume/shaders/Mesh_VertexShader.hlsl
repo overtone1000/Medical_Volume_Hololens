@@ -33,6 +33,7 @@ struct VertexShaderOutput
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
 	//float3 color       : COLOR0;
+	//uint        idx         : TEXCOORD0;
 	uint        rtvId      : TEXCOORD0;  // SV_InstanceID % 2
 };
 
@@ -46,9 +47,9 @@ VertexShaderOutput main(VertexShaderInput input)
 	// Taking the modulo of the instance ID allows geometry instancing to be used
 	// along with stereo instanced drawing; in that case, two copies of each
 	// instance would be drawn, one for left and one for right.
-	int idx = input.instId % 2;
+	int idx = input.instId % 2; //correct projection is viewProjection[idx]
 
-	// Transform the vertex position into world space.
+								// Transform the vertex position into world space.
 	pos = mul(pos, modelToWorld);
 
 	// Store the world position.

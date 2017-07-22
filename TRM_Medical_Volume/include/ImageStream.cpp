@@ -27,6 +27,8 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	initialized = false;
 	context_initialized = false;
 
+	return; //for debugging. this initialization was causes the device to be removed on the new laptop emulator.
+
 	ReleaseResources();
 
 	this->view_projection = view_projection;
@@ -66,8 +68,10 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	pDesc.Width = 50;
 	pDesc.Height = 50;
 	CreateImageDataBuffer();
+	InitializeVideoProcessor(device, deviceContext);
+	UpdateVideoProcessor(device);
 	SetTextureParameters(device, 0.5f);
-	CreateVideoProcessor(device);
+	
 	
 	StartTCPServer(ImageStream_TCPConstants::port);
 	//Don't do this. Causes a noticeable artifact.
@@ -105,6 +109,27 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		context_initialized = true;
 	}
 
+	if (perform_blit)
+	{
+		ID3D11Device* dev;
+		deviceContext->GetDevice(&dev);
+		InitializeVideoProcessor(dev, deviceContext); //adding this here causes the background color to work
+		//UpdateVideoProcessor(dev); //putting these here makes it go back to black
+		//UpdateTexture(deviceContext); //putting these here makes it go back to black
+		ID3D11VideoContext* p_videocontext;
+		deviceContext->QueryInterface<ID3D11VideoContext>(&p_videocontext);
+		HRESULT hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
+		if (hr != S_OK)
+		{
+			TRM_utils::debug("Problem with blit.");
+		}
+		else
+		{
+			TRM_utils::debug("Blit reports success.");
+		}
+		perform_blit = false;
+	}
+
 	// Set the viewport for this camera.
 	deviceContext->RSSetViewports(1, view_projection->Viewport());
 
@@ -119,7 +144,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	deviceContext->PSSetShaderResources(0, 1, &altsrv);
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
-	c_shader_hl.PushToContext(deviceContext);
+	cline_shader_hl.PushToContext(deviceContext);
 	mesh_frame.Render(deviceContext, 2);
 
 	t_shader_hl.PushToContext(deviceContext);
@@ -133,14 +158,26 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 		return;
 	}
 
+	if (!initialized)
+	{
+		return;
+	}
+
 	if (set_texture_parameters_flag)
 	{
+		UpdateVideoProcessor(device); //Do this before setting texture parameters
 		SetTextureParameters(device, 0.5f);
-		CreateVideoProcessor(device);
 		set_texture_parameters_flag = false;
 	}
 
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+
+
+	if (srv)
+	{
+		srv->Release();
+		srv = nullptr;
+	}
 
 	// Create the shader resource view for the texture.
 	HRESULT res = device->CreateShaderResourceView(tex, &srvDesc, &srv);
@@ -149,23 +186,44 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
 	}
 
-	if (p_inputtex)
+	if (altsrv)
 	{
-		p_inputtex->Release();
-		p_inputtex = nullptr;
+		altsrv->Release();
+		altsrv = nullptr;
 	}
 
-	D3D11_SHADER_RESOURCE_VIEW_DESC altsrvDesc;
-	altsrvDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-	altsrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	altsrvDesc.Texture3D.MostDetailedMip = 0;
-	altsrvDesc.Texture3D.MipLevels = -1;
-	//TRM_utils::debug("Creating alternate Texture2D resource view, really necessary?");
-	res = device->CreateShaderResourceView(p_outputtex, &altsrvDesc, &altsrv);
-	if (res != S_OK)
+	if(p_outputtex!=nullptr)
 	{
+		D3D11_SHADER_RESOURCE_VIEW_DESC altsrvDesc;
+		altsrvDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+		altsrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+		altsrvDesc.Texture2D.MostDetailedMip = 0;
+		altsrvDesc.Texture2D.MipLevels = 1;
+		//TRM_utils::debug("Creating alternate Texture2D resource view, really necessary?");
+		res = device->CreateShaderResourceView(p_outputtex, &altsrvDesc, &altsrv);
+		if (res != S_OK)
+		{
 		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+		}
 	}
+
+	//Testing whether input texture is populated
+	/*
+	if (p_inputtex != nullptr)
+	{
+		D3D11_SHADER_RESOURCE_VIEW_DESC altsrvDesc;
+		altsrvDesc.Format = DXGI_FORMAT_R8G8_UNORM;
+		altsrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+		altsrvDesc.Texture2D.MostDetailedMip = 0;
+		altsrvDesc.Texture2D.MipLevels = 1;
+		//TRM_utils::debug("Creating alternate Texture2D resource view, really necessary?");
+		res = device->CreateShaderResourceView(p_inputtex, &altsrvDesc, &altsrv);
+		if (res != S_OK)
+		{
+			TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+		}
+	}
+	*/
 }
 
 void ImageStream::CreateImageDataBuffer()
@@ -175,6 +233,7 @@ void ImageStream::CreateImageDataBuffer()
 	if (imagedata_B8G8R8X8)
 	{
 		delete[] imagedata_B8G8R8X8;
+		imagedata_B8G8R8X8 = nullptr;
 	}
 	imagedata_B8G8R8X8 = new ImageStream_TCPConstants::pixel_b8g8r8a8[pDesc.Width*pDesc.Height];
 	for (int n = 0; n < pDesc.Width / 2; n++)
@@ -201,36 +260,14 @@ void ImageStream::CreateImageDataBuffer()
 	int nv12bytes = ceil(pDesc.Width*pDesc.Height*1.5); //12 bits per pixel for NV12
 	imagedata_NV12.resize(nv12bytes);
 	for (int n = 0; n < nv12bytes; n++)
-	{
-		imagedata_NV12[n] = (unsigned char)((rand()/RAND_MAX)*255);
+	{ 
+		imagedata_NV12[n] = (unsigned char)(((float)rand()/(float)RAND_MAX)*255);
 	}
 	image_data_buffer_mutex.unlock();
 }
 
-void ImageStream::CreateVideoProcessor(ID3D11Device* device)
-{
-	
-	if (p_vpe)
-	{
-		p_vpe->Release();
-		p_vpe = nullptr;
-	}
-	if (p_NV12toRGB32processor)
-	{
-		p_NV12toRGB32processor->Release();
-		p_NV12toRGB32processor = nullptr;
-	}
-	if (p_vpov)
-	{
-		p_vpov->Release();
-		p_vpov = nullptr;
-	}
-	if (p_vpiv)
-	{
-		p_vpiv->Release();
-		p_vpiv = nullptr;
-	}
-
+void ImageStream::InitializeVideoProcessor(ID3D11Device* device, ID3D11DeviceContext* devcon)
+{		
 	HRESULT hr;
 	hr = device->QueryInterface<ID3D11VideoDevice>(&p_videodevice);
 	if (hr != S_OK)
@@ -238,32 +275,77 @@ void ImageStream::CreateVideoProcessor(ID3D11Device* device)
 		TRM_utils::debug("Could not create video device.");
 	}
 
-	ID3D11DeviceContext* devcon;
-	device->GetImmediateContext(&devcon);
-
+	ID3D11VideoContext* p_videocontext;
 	hr = devcon->QueryInterface<ID3D11VideoContext>(&p_videocontext);
 	if (hr != S_OK)
 	{
 		TRM_utils::debug("Could not create video context.");
+	}	
+
+	D3D11_VIDEO_COLOR bgcol;
+	bgcol.RGBA.A = 1.0;
+	bgcol.RGBA.R = 0.0;
+	bgcol.RGBA.G = 1.0;
+	bgcol.RGBA.B = 0.0;
+
+	p_videocontext->VideoProcessorSetOutputBackgroundColor(p_NV12toRGB32processor, false, &bgcol);
+
+	RECT targetrect;
+	targetrect.left = 0;
+	targetrect.top = 0;
+	targetrect.right = pDesc.Width;
+	targetrect.bottom = pDesc.Height;
+	p_videocontext->VideoProcessorSetOutputTargetRect(p_NV12toRGB32processor, true, &targetrect);
+
+	//This just fine tunes the color spaces.
+	D3D11_VIDEO_PROCESSOR_COLOR_SPACE cs;
+	cs.YCbCr_xvYCC = 1;
+	p_videocontext->VideoProcessorSetOutputColorSpace(p_NV12toRGB32processor, &cs);
+	p_videocontext->VideoProcessorSetStreamColorSpace(p_NV12toRGB32processor, video_stream_index, &cs); //Again with the stream index...
+
+	p_videocontext->VideoProcessorSetStreamOutputRate(p_NV12toRGB32processor, video_stream_index, D3D11_VIDEO_PROCESSOR_OUTPUT_RATE_NORMAL, TRUE, NULL);
+
+	p_videocontext->VideoProcessorSetStreamSourceRect(p_NV12toRGB32processor, video_stream_index, true, &targetrect); //Again with the stream index...
+
+	p_videocontext->VideoProcessorSetStreamDestRect(p_NV12toRGB32processor, video_stream_index, true, &targetrect); //Again with the stream index...
+
+	p_videocontext->VideoProcessorSetStreamFrameFormat(p_NV12toRGB32processor, video_stream_index, D3D11_VIDEO_FRAME_FORMAT::D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE);
+}
+
+void ImageStream::UpdateVideoProcessor(ID3D11Device * device)
+{
+	TRM_utils::debug("Updating video processor.");
+	
+	if (p_vpe)
+	{
+		p_vpe->Release();
+		p_vpe = nullptr;
 	}
 
+	if (p_NV12toRGB32processor)
+	{
+		p_NV12toRGB32processor->Release();
+		p_NV12toRGB32processor = nullptr;
+	}
 
 	D3D11_VIDEO_PROCESSOR_CONTENT_DESC vpcd;
 	vpcd.InputWidth = pDesc.Width;
 	vpcd.InputHeight = pDesc.Height;
 	vpcd.OutputWidth = vpcd.InputWidth;
 	vpcd.OutputHeight = vpcd.InputHeight;
-	vpcd.InputFrameFormat = D3D11_VIDEO_FRAME_FORMAT::D3D11_VIDEO_FRAME_FORMAT_INTERLACED_BOTTOM_FIELD_FIRST;
-	vpcd.Usage = D3D11_VIDEO_USAGE::D3D11_VIDEO_USAGE_OPTIMAL_SPEED;
-	
-	hr = p_videodevice->CreateVideoProcessorEnumerator(&vpcd, &p_vpe);
+	vpcd.InputFrameFormat = D3D11_VIDEO_FRAME_FORMAT::D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE;
+	vpcd.Usage = D3D11_VIDEO_USAGE::D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;
+
+	HRESULT hr = p_videodevice->CreateVideoProcessorEnumerator(&vpcd, &p_vpe);
 	if (hr != S_OK)
 	{
 		TRM_utils::debug("Could not create video processor enumerator.");
 	}
 
+	FindBOBProcessorIndex(&video_processor_index);
+
 	UINT pflags;
-	p_vpe->CheckVideoProcessorFormat(DXGI_FORMAT::DXGI_FORMAT_NV12,&pflags);
+	p_vpe->CheckVideoProcessorFormat(DXGI_FORMAT::DXGI_FORMAT_NV12, &pflags);
 	TRM_utils::debug("Checking DXGI_FORMAT_NV12 support.");
 	if (pflags & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT)
 	{
@@ -303,75 +385,14 @@ void ImageStream::CreateVideoProcessor(ID3D11Device* device)
 	//D3D11_VIDEO_PROCESSOR_CAPS caps;
 	//p_vpe->GetVideoProcessorCaps(&caps);
 	//TRM_utils::debug("Checking capabilities.");
-	
-	hr = p_videodevice->CreateVideoProcessor(p_vpe, 0, &p_NV12toRGB32processor); //not sure about that second argument...
+
+	hr = p_videodevice->CreateVideoProcessor(p_vpe, video_stream_index, &p_NV12toRGB32processor);
 	if (hr != S_OK)
 	{
 		TRM_utils::debug("Could not create video processor.");
 	}
 
-	D3D11_TEXTURE2D_DESC texdesc;
-	texdesc.Width = pDesc.Width;
-	texdesc.Height = pDesc.Height;
-	texdesc.MipLevels = 1;
-	texdesc.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
-	texdesc.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
-	texdesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
-	texdesc.CPUAccessFlags = 0;
-	texdesc.MiscFlags = 0;
-	texdesc.ArraySize = 1;
-	texdesc.SampleDesc.Count = 1;
-	texdesc.SampleDesc.Quality = 0;
-
-	hr = device->CreateTexture2D(&texdesc, nullptr, &p_inputtex);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Could not create video processor input texture.");
-	}
-
-	texdesc.Format = DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM;
-
-	hr = device->CreateTexture2D(&texdesc, nullptr, &p_outputtex);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Could not create video processor input texture.");
-	}
-
-	D3D11_SHADER_RESOURCE_VIEW_DESC altsrvDesc;
-	altsrvDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-	altsrvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	altsrvDesc.Texture3D.MostDetailedMip = 0;
-	altsrvDesc.Texture3D.MipLevels = -1;
-	TRM_utils::debug("Creating alternate Texture2D resource view");
-	hr = device->CreateShaderResourceView(p_outputtex, &altsrvDesc, &altsrv);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
-	}
-
-	D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC vpivdesc;
-	D3D11_TEX2D_VPIV vpivtex2d;
-	vpivtex2d.MipSlice = 0;
-	vpivtex2d.ArraySlice = 0;
-	vpivdesc.ViewDimension = D3D11_VPIV_DIMENSION::D3D11_VPIV_DIMENSION_TEXTURE2D;
-	vpivdesc.Texture2D = vpivtex2d;
-	vpivdesc.FourCC = 0; //Using zero should automatically use the texture's format.
-	hr = p_videodevice->CreateVideoProcessorInputView(p_inputtex, p_vpe, &vpivdesc, &p_vpiv);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Could not create Video Processor Input View");
-	}
-
-	D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC vpovdesc;
-	D3D11_TEX2D_VPOV vpovtex2d;
-	vpovtex2d.MipSlice = 0;
-	vpovdesc.ViewDimension = D3D11_VPOV_DIMENSION::D3D11_VPOV_DIMENSION_TEXTURE2D;
-	vpovdesc.Texture2D = vpovtex2d;
-	hr = p_videodevice->CreateVideoProcessorOutputView(p_inputtex, p_vpe, &vpovdesc, &p_vpov);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Could not create Video Processor Output View");
-	}
+	TRM_utils::debug("Finished updating video processor.");
 }
 
 void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
@@ -526,12 +547,32 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 		}
 		else if (update_texture_NV12)
 		{
+			TRM_utils::debug("Updating video processor textures.");
+
 			image_data_buffer_mutex.lock();
 
 			if (p_inputtex)
 			{
 				p_inputtex->Release();
 				p_inputtex = nullptr;
+			}
+
+			if (p_outputtex)
+			{
+				p_outputtex->Release();
+				p_outputtex = nullptr;
+			}
+
+			if (p_vpiv)
+			{
+				p_vpiv->Release();
+				p_vpiv = nullptr;
+			}
+
+			if (p_vpov)
+			{
+				p_vpov->Release();
+				p_vpov = nullptr;
 			}
 
 			D3D11_TEXTURE2D_DESC texdesc;
@@ -572,21 +613,54 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 			deviceContext->Unmap(p_inputtex, 0);
 			*/ 
 			image_data_buffer_mutex.unlock();
-			
-			D3D11_VIDEO_PROCESSOR_STREAM strm;
-			strm.Enable = true;
-			strm.OutputIndex = 0;
-			strm.InputFrameOrField = 0;
-			strm.PastFrames = 0;
-			strm.FutureFrames = 0;
-			strm.pInputSurface = p_vpiv;
-			HRESULT hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, 0, 0, &strm); //Again, not sure about the streamcount argument
-			if (hr != S_OK)
+			texdesc.Format = DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM;
+			res = dev->CreateTexture2D(&texdesc, nullptr, &p_outputtex);
+			if (res != S_OK)
 			{
-				TRM_utils::debug("Problem with blit.");
+				TRM_utils::debug("Could not create video processor input texture.");
 			}
 
+
+			D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC vpivdesc;
+			D3D11_TEX2D_VPIV vpivtex2d;
+			vpivtex2d.MipSlice = 0;
+			vpivtex2d.ArraySlice = 0;
+			vpivdesc.ViewDimension = D3D11_VPIV_DIMENSION::D3D11_VPIV_DIMENSION_TEXTURE2D;
+			vpivdesc.Texture2D = vpivtex2d;
+			vpivdesc.FourCC = 0; //Using zero should automatically use the texture's format.
+			HRESULT hr = p_videodevice->CreateVideoProcessorInputView(p_inputtex, p_vpe, &vpivdesc, &p_vpiv);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Could not create Video Processor Input View");
+			}
+
+			D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC vpovdesc;
+			D3D11_TEX2D_VPOV vpovtex2d;
+			vpovtex2d.MipSlice = 0;
+			vpovdesc.ViewDimension = D3D11_VPOV_DIMENSION::D3D11_VPOV_DIMENSION_TEXTURE2D;
+			vpovdesc.Texture2D = vpovtex2d;
+			hr = p_videodevice->CreateVideoProcessorOutputView(p_outputtex, p_vpe, &vpovdesc, &p_vpov);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Could not create Video Processor Output View");
+			}
+			
+			vpstream.Enable = true;
+			vpstream.pInputSurface = p_vpiv;
+			vpstream.OutputIndex = 0;
+			vpstream.InputFrameOrField = 0;
+			vpstream.PastFrames = 0;
+			vpstream.FutureFrames = 0;
+			vpstream.ppPastSurfaces = NULL;
+			vpstream.ppFutureSurfaces = NULL;
+			vpstream.ppPastSurfacesRight = NULL;
+			vpstream.ppFutureSurfacesRight = NULL;
+			
 			update_texture_NV12 = false;
+			perform_blit = true;
+
+			TRM_utils::debug("Finished updating video processor textures.");
+
 		}
 	}
 }
@@ -645,13 +719,13 @@ void ImageStream::InitializeShaders(ID3D11Device * device, bool devicesupportsVP
 
 	std::wstring vertexShaderFileName_color = devicesupportsVPRT ? L"ms-appx:///VPRTVertexShader.cso" : L"ms-appx:///VertexShader.cso";
 	std::wstring pixelShaderFileName_color = L"ms-appx:///PixelShader.cso";
-	std::wstring geometryShaderFileName_color = L"ms-appx:///GeometryShader.cso";
+	std::wstring geometryShaderFileName_color = L"ms-appx:///LineGeometryShader.cso";
 	static const D3D11_INPUT_ELEMENT_DESC colorinputelements[] =
 	{
 		Medical_Texture3D::vertex_input_description(),
 		Medical_Texture3D::color_input_description()
 	};
-	c_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
+	cline_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
 }
 
 ID3D11SamplerState * ImageStream::GetSamplerState(ID3D11Device * dev)
@@ -681,12 +755,44 @@ ID3D11SamplerState * ImageStream::CreateSamplerState(ID3D11Device * dev)
 	return retval;
 }
 
+HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
+{
+	HRESULT hr = S_OK;
+	D3D11_VIDEO_PROCESSOR_CAPS caps = {};
+	D3D11_VIDEO_PROCESSOR_RATE_CONVERSION_CAPS convCaps = {};
+
+	*pIndex = 0;
+	hr = p_vpe->GetVideoProcessorCaps(&caps);
+	if (FAILED(hr))
+	{
+		return hr;
+	}
+	for (DWORD i = 0; i < caps.RateConversionCapsCount; i++)
+	{
+		hr = p_vpe->GetVideoProcessorRateConversionCaps(i, &convCaps);
+		if (FAILED(hr))
+		{
+			return hr;
+		}
+
+		// Check the caps to see which deinterlacer is supported
+		if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_DEINTERLACE_BOB) != 0)
+		{
+			*pIndex = i;
+			return hr;
+		}
+	}
+
+	return E_FAIL;
+}
+
 void ImageStream::ReleaseResources()
 {
 	RegularGrid_SpatialModel::ReleaseResources();
 	if (imagedata_B8G8R8X8)
 	{
 		delete[] imagedata_B8G8R8X8;
+		imagedata_B8G8R8X8 = nullptr;
 	}
 }
 
@@ -751,7 +857,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		{
 			image_data_buffer_mutex.lock();
 			imagedata_NV12.assign(data.data(), data.data()+data.size());
-			memcpy(imagedata_NV12.data(), data.data(), data.size());
+			//memcpy(imagedata_NV12.data(), data.data(), data.size());
 			image_data_buffer_mutex.unlock();
 						
 			update_texture_NV12 = true;

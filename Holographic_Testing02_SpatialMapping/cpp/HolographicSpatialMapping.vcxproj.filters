@@ -319,9 +319,6 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\VPRTVertexShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\GeometryShader.hlsl">
-      <Filter>TRM\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
@@ -368,6 +365,12 @@
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_GeometryShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\LineGeometryShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\TriangleGeometryShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
   </ItemGroup>

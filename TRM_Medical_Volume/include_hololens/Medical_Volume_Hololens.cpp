@@ -780,7 +780,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	}
 
 	//deviceContext->PSSetSamplers(0, 1, nullptr);
-	c_shader_hl.PushToContext(deviceContext);
+	cline_shader_hl.PushToContext(deviceContext);
 	if (showslice) { mesh_slicerim.Render(deviceContext, 2); }
 	mesh_cube.Render(deviceContext, 2);
 	//mesh_3Dcursor.Render(deviceContext, 2);
@@ -793,7 +793,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Rendering marching cubes result.");
 		mc_shader_hl.PushToContext(deviceContext);
 		marchcubes.Render(deviceContext, 2);
-		if (render_fancy_mc)
+		if (render_fancy_mc && marchcubes.StillBuilding())
 		{
 			mc_shader_fancy_hl.PushToContext(deviceContext);
 			deviceContext->VSSetConstantBuffers(4, 1, &m_timebuffer);
@@ -866,7 +866,6 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	{
 		//marchcubes.Build(device, this, old.threshold);
 		marchcubes.BuildFancy(device, this, old.threshold,tbd.timeconstant1);
-
 		/*
 		std::vector<unsigned long> testindices;
 		std::vector<VertexType_col> testvertices;
@@ -942,13 +941,13 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 
 	std::wstring vertexShaderFileName_color = devicesupportsVPRT ? L"ms-appx:///VPRTVertexShader.cso" : L"ms-appx:///VertexShader.cso";
 	std::wstring pixelShaderFileName_color = L"ms-appx:///PixelShader.cso";
-	std::wstring geometryShaderFileName_color = L"ms-appx:///GeometryShader.cso";
+	std::wstring geometryShaderFileName_color = L"ms-appx:///LineGeometryShader.cso";
 	static const D3D11_INPUT_ELEMENT_DESC colorinputelements[] =
 	{
 		Medical_Texture3D::vertex_input_description(),
 		Medical_Texture3D::color_input_description()
 	};
-	c_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
+	cline_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
 
 	std::wstring vertexShaderFileName_mesh = devicesupportsVPRT ? L"ms-appx:///Mesh_VPRTVertexShader.cso" : L"ms-appx:///Mesh_VertexShader.cso";
 	std::wstring pixelShaderFileName_mesh = L"ms-appx:///Mesh_PixelShader.cso";
@@ -983,7 +982,7 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	};
 	raycast_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
 
-
+	TRM_utils::debug("Medical volume hololens initialization threads started.");
 }
 
 std::string Medical_Volume_Hololens::GetVolumeFileName()

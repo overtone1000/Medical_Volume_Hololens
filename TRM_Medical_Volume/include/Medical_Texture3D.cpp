@@ -26,6 +26,7 @@ void Medical_Texture3D::ReleaseResources()
 		try
 		{
 			tex_3D->Release();
+			tex_3D = nullptr;
 		}
 		catch (int e)
 		{

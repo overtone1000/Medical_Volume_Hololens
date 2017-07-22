@@ -28,7 +28,6 @@ cbuffer Positions : register(b5)
 	float4 modelcenter;
 };
 
-
 // Per-vertex data used as input to the vertex shader.
 struct VertexShaderInput
 {
@@ -48,8 +47,7 @@ struct VertexShaderOutput
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
 	float fade_progress : TEXCOORD1;
-	uint        idx         : TEXCOORD0;
-	uint        rtvId      : SV_RenderTargetArrayIndex;  // SV_InstanceID % 2
+	uint        rtvId      : TEXCOORD0;  // SV_InstanceID % 2
 };
 
 // Simple shader to do vertex processing on the GPU.

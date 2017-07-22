@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 
-const bool enable_TCP = true;
+const bool enable_TCP = false;
 
 int main(int argc, char* argv[])
 {
@@ -91,37 +91,57 @@ int main(int argc, char* argv[])
 	bool continue_loop = true;
 	bool image_grab_successful;
 
-	int millis_between_frames = 1000 / mfgrabber.GetMaxFrameRate();
-	if (millis_between_frames > 100)
+	int target_millis_between_frames = 1000 / mfgrabber.GetMaxFrameRate();
+	if (target_millis_between_frames > 100)
 	{
-		millis_between_frames = 100;
+		target_millis_between_frames = 100;
 	}
-	TRM_utils::stopwatch sw;
-	sw.start();
+	TRM_utils::stopwatch sw_total;
+	sw_total.start();
 
 	TRM_utils::stopwatch sw_image_grab;
+	TRM_utils::stopwatch sw_tcp;
+	TRM_utils::stopwatch sw_idle;
+
+	int this_millis_between_frames;;
 
 	while (continue_loop)
 	{
-		if (sw.elapsed() >= millis_between_frames)
+		if (sw_total.elapsed() >= target_millis_between_frames)
 		{
+			sw_idle.stop();
+			
+			//Save elapsed and reset sw_total to start counting time against the next iteration
+			this_millis_between_frames = sw_total.elapsed();
+			sw_total.reset();
+
 			sw_image_grab.start();
 			image_grab_successful = mfgrabber.GetImage_NV12(&imagedata);
 			sw_image_grab.stop();
 			if (image_grab_successful)
 			{
-				if (enable_TCP) { continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data()); }
-				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(sw.elapsed()) + " (target " + TRM_utils::tostring(millis_between_frames) + ")");
-				TRM_utils::console("Effective framerate is " + TRM_utils::tostring((1000.0f / (float)sw.elapsed())));
+				if (enable_TCP) { 
+					sw_tcp.start();
+					continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data());
+					sw_tcp.stop();
+				}
+				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(this_millis_between_frames) + " (target " + TRM_utils::tostring(target_millis_between_frames) + ")");
+				TRM_utils::console("Effective framerate is " + TRM_utils::tostring((1000.0f / (float)this_millis_between_frames)));
 				TRM_utils::console("Image grab time = " + TRM_utils::tostring(sw_image_grab.elapsed()));
+				TRM_utils::console("TCP time = " + TRM_utils::tostring(sw_tcp.elapsed()));
+				TRM_utils::console("Idle time = " + TRM_utils::tostring(sw_idle.elapsed()));
 				sw_image_grab.reset();
-				sw.reset();
-				sw.start();
+				sw_tcp.reset();
+				sw_idle.reset();
 			}
 			else
 			{
 				TRM_utils::console("Image grab failed.");
 			}
+		}
+		else
+		{
+			sw_idle.start();
 		}
 	}
 		

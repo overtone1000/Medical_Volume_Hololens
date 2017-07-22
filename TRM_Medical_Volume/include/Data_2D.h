@@ -163,5 +163,8 @@ template<typename T_source> void Data_2D<T_pixel>::copy_pixeldata(const void* so
 template<typename T_pixel>
 void Data_2D<T_pixel>::Release()
 { 
-	if (data != nullptr) { delete data; }
+	if (data != nullptr) {
+		delete data; 
+		data = nullptr;
+	}
 }

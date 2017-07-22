@@ -15,9 +15,8 @@ struct GeometryShaderInput
 	float4 screenPos   : SV_POSITION;
 	float3 worldPos    : POSITION0;
 	float3 worldNorm   : NORMAL0;
-	//float3 color       : COLOR0;
 	float fade_progress : TEXCOORD1;
-	uint        instId      : TEXCOORD0;
+	uint        rtvId         : TEXCOORD0;
 };
 
 // Per-vertex data passed to the rasterizer.
@@ -28,7 +27,7 @@ struct GeometryShaderOutput
 	float3 worldNorm   : NORMAL0;
 	//float3 color       : COLOR0;
 	float fade_progress : TEXCOORD1;
-	uint        idx         : TEXCOORD0;
+	//uint        idx         : TEXCOORD0;
 	uint        rtvId       : SV_RenderTargetArrayIndex;
 };
 
@@ -46,8 +45,8 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 		output.worldNorm = input[i].worldNorm;
 		//output.color = input[i].color;
 		output.fade_progress = input[i].fade_progress;
-		output.idx = input[i].instId;
-		output.rtvId = input[i].instId;
+		//output.idx = input[i].instId;
+		output.rtvId = input[i].rtvId;
 		outStream.Append(output);
 	}
 }

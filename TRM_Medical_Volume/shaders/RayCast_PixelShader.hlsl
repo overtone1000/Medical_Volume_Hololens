@@ -114,7 +114,7 @@ struct PixelInputType
 	float4 screen_position : SV_POSITION;
 	float4 clip_position : TEXCOORD4;
 	float3 ray_direction : NORMAL0;
-	uint   idx         : TEXCOORD3;
+	//uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
@@ -920,13 +920,13 @@ ps_out getfinalcolor(intersection_result isosurfaceint, PixelInputType input)
 	world_position = mul(world_position, textureToModel);
 	world_position = mul(world_position, modelToWorld);
 
-	float4 screen_position = mul(world_position, viewProjection[input.idx]);
+	float4 screen_position = mul(world_position, viewProjection[input.rtvId]);
 
 	GetColorInputType colorfunctioninput;
 	colorfunctioninput.world_normal = isosurfaceint.world_normal;
 	colorfunctioninput.world_position = world_position;
-	//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.idx]).xyz);
-	colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.idx]).xyz);
+	//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.rtvId]).xyz);
+	colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.rtvId]).xyz);
 
 	//This is slower, the above is faster, but it looks right
 	//float4 fix = float4(input.ray_direction, 1.0);
@@ -958,13 +958,13 @@ ps_out getfinalcolor(intersection_result isosurfaceint, PixelInputType input)
 
 	//Debug statement
 	//This correctly calculates depth. This is evidence that colorfunctioninput.world_position is still incorrect.
-	//screen_position = mul(input.world_position, viewProjection[input.idx]);
+	//screen_position = mul(input.world_position, viewProjection[input.rtvId]);
 
 	//This works.
 	//float4 test = float4(input.tex3D_position, 1.0);
 	//This DOES NOT appear to work...
 	//float4 test = float4(input.tex3D_position, 1.0);
-	//screen_position = mul(mul(mul(test, textureToModel),modelToWorld),viewProjection[input.idx]);
+	//screen_position = mul(mul(mul(test, textureToModel),modelToWorld),viewProjection[input.rtvId]);
 
 	//This works, and so do other transforms. Suggests no transform is incorrect good.
 	//float4 test2 = mul(mul(mul(mul(float4(isosurfaceint.texture_position,1.0f), textureToModel),modelToWorld),worldToModel), modelToTexture);
