@@ -14,6 +14,144 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
 }
 
+void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
+{
+	TRM_utils::debug("Initializing Medical_Volume_Hololens");
+	m_loadingComplete = false;
+	this->view_projection = view_projection;
+
+	sampler = CreateSamplerState(device);
+
+	std::string filename_str = GetVolumeFileName();
+	const char* filename = filename_str.c_str();
+	TRM_utils::debug("Loading texture.");
+	LoadTexture(device, deviceContext, filename);
+	TRM_utils::debug("Texture loaded.");
+	//Coordinate system needs to be inverted for DirectX
+
+	democursorsize = 20 * Hololens_DICOM_ratio;
+
+	InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+
+	TRM_utils::debug("Updating buffers.");
+	UpdateSliceBuffers(device, Slice_Orientation::XY);
+	UpdateCubeBuffers(device);
+	UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
+	Update3DcursorBuffers(device, Modelspace_Center(), 20 * Hololens_DICOM_ratio);
+	UpdateSliceRimBuffers(device);
+
+	UpdateRayCastingVertexBuffers(device);
+	t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
+
+	TRM_utils::debug("Building orientation pairs.");
+	BuildOrientationPairs();
+
+	TRM_utils::debug("Initializing shaders");
+	InitializeShaders(device, devicesupportsVPRT);
+
+	TRM_utils::debug("Medical Volume initialized.");
+
+	// Create a constant buffer to set the mesh color
+	const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(old.color), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_meshcolorbuffer,
+			nullptr,
+			&m_PS_colorbuffer
+		)
+	);
+
+	// Create a time buffer
+	tbd.timeconstant1 = 20000; //Twenty seconds
+	const CD3D11_BUFFER_DESC constantBufferDesc_timebuffer(sizeof(timebufferdata), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_timebuffer,
+			nullptr,
+			&m_timebuffer
+		)
+	);
+
+	//Create overlaybuffer
+	const CD3D11_BUFFER_DESC constantBufferDesc_overlaybuffer(sizeof(OverlayData), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_overlaybuffer,
+			nullptr,
+			&m_overlaybuffer
+		)
+	);
+
+	//Create positions buffer
+	const CD3D11_BUFFER_DESC constantBufferDesc_positionsbuffer(sizeof(positionsdata), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_positionsbuffer,
+			nullptr,
+			&m_positions
+		)
+	);
+
+	//Create the blend state for depth buffering
+	D3D11_BLEND_DESC BlendState;
+	ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
+	for (int n = 0; n < 8; n++)
+	{
+		BlendState.RenderTarget[n].BlendEnable = TRUE;
+		BlendState.RenderTarget[n].BlendOp = D3D11_BLEND_OP_ADD;
+		BlendState.RenderTarget[n].BlendOpAlpha = D3D11_BLEND_OP_MAX;
+		BlendState.RenderTarget[n].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+		BlendState.RenderTarget[n].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+		BlendState.RenderTarget[n].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+		BlendState.RenderTarget[n].SrcBlendAlpha = D3D11_BLEND_ONE;
+		BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
+	}
+	DX::ThrowIfFailed(
+		device->CreateBlendState(&BlendState, &g_pBlendState)
+	);
+
+
+
+	//meshdisplaymode = MeshDisplayMode::Solid;
+	//SetDisplayMode(DisplayMode::FloatingSlice);
+	//slice_orientation = Anatomic_Orientation::Default;
+
+	TRM_utils::debug("Initializing marching cubes dictionary.");
+	std::string mc_filename = "MarchingCubeDictionary\\mcdictionary_v04.dat";
+	mc_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, mc_filename);
+
+	marchcubes.Initialize_mcdict(mc_filename);
+
+	std::string kdt_filename = "MedicalData\\" + study_of_interest + ".kdt";
+	kdt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, kdt_filename);
+	if (!TextureFileOperations::checkread(kdt_filename))
+	{
+		TRM_utils::debug("kdtree file can't be read.");
+	}
+	else
+	{
+		TRM_utils::debug("Initializing kdtree.");
+		marchcubes.Initialize_kdtree(this, kdt_filename);
+	}
+
+	std::string mmt_filename = "MedicalData\\" + study_of_interest + ".mmt";
+	mmt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, mmt_filename);
+	if (!TextureFileOperations::checkread(mmt_filename))
+	{
+		TRM_utils::debug("Minmax tree file can't be read.");
+	}
+	else
+	{
+		TRM_utils::debug("Loading minmax tree.");
+		t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
+		t3D->rc.CreateRaycastingBuffers(device);
+	}
+
+	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
+
+	m_loadingComplete = true;
+}
+
 /*
 Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
@@ -22,146 +160,15 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 }
 */
 
-void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
+void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
 {
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
-	TRM_utils::debug("Initializing Medical_Volume_Hololens");
+	
 	m_loadingComplete = false;
 	Concurrency::create_task([this, device, deviceContext, textureFilename, devicesupportsVPRT, view_projection]()
 	{
-		this->view_projection = view_projection;
-
-		sampler = CreateSamplerState(device);
-
-		std::string filename_str = GetVolumeFileName();
-		const char* filename = filename_str.c_str();
-		TRM_utils::debug("Loading texture.");
-		LoadTexture(device, deviceContext, filename);
-		TRM_utils::debug("Texture loaded.");
-		//Coordinate system needs to be inverted for DirectX
-		
-		democursorsize = 20 * Hololens_DICOM_ratio;
-		
-		InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
-		
-		TRM_utils::debug("Updating buffers.");
-		UpdateSliceBuffers(device, Slice_Orientation::XY);
-		UpdateCubeBuffers(device);
-		UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
-		Update3DcursorBuffers(device, Modelspace_Center(), 20 * Hololens_DICOM_ratio);
-		UpdateSliceRimBuffers(device);
-		
-		UpdateRayCastingVertexBuffers(device);
-		t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
-
-		TRM_utils::debug("Building orientation pairs.");
-		BuildOrientationPairs();
-
-		TRM_utils::debug("Initializing shaders");
-		InitializeShaders(device, devicesupportsVPRT);
-
-		TRM_utils::debug("Medical Volume initialized.");
-
-		// Create a constant buffer to set the mesh color
-		const CD3D11_BUFFER_DESC constantBufferDesc_meshcolorbuffer(sizeof(old.color), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_meshcolorbuffer,
-				nullptr,
-				&m_PS_colorbuffer
-			)
-		);
-
-		// Create a time buffer
-		tbd.timeconstant1 = 20000; //Twenty seconds
-		const CD3D11_BUFFER_DESC constantBufferDesc_timebuffer(sizeof(timebufferdata), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_timebuffer,
-				nullptr,
-				&m_timebuffer
-			)
-		);
-
-		//Create overlaybuffer
-		const CD3D11_BUFFER_DESC constantBufferDesc_overlaybuffer(sizeof(OverlayData), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_overlaybuffer,
-				nullptr,
-				&m_overlaybuffer
-			)
-		);		
-
-		//Create positions buffer
-		const CD3D11_BUFFER_DESC constantBufferDesc_positionsbuffer(sizeof(positionsdata), D3D11_BIND_CONSTANT_BUFFER);
-		DX::ThrowIfFailed(
-			device->CreateBuffer(
-				&constantBufferDesc_positionsbuffer,
-				nullptr,
-				&m_positions
-			)
-		);
-
-		//Create the blend state for depth buffering
-		D3D11_BLEND_DESC BlendState;
-		ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
-		for (int n = 0; n < 8; n++)
-		{
-			BlendState.RenderTarget[n].BlendEnable = TRUE;
-			BlendState.RenderTarget[n].BlendOp = D3D11_BLEND_OP_ADD;
-			BlendState.RenderTarget[n].BlendOpAlpha = D3D11_BLEND_OP_MAX;
-			BlendState.RenderTarget[n].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-			BlendState.RenderTarget[n].SrcBlend = D3D11_BLEND_SRC_ALPHA;
-			BlendState.RenderTarget[n].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
-			BlendState.RenderTarget[n].SrcBlendAlpha = D3D11_BLEND_ONE;
-			BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
-		}
-		DX::ThrowIfFailed(
-			device->CreateBlendState(&BlendState, &g_pBlendState)
-		);
-		
-		
-
-		//meshdisplaymode = MeshDisplayMode::Solid;
-		//SetDisplayMode(DisplayMode::FloatingSlice);
-		//slice_orientation = Anatomic_Orientation::Default;
-
-		TRM_utils::debug("Initializing marching cubes dictionary.");
-		std::string mc_filename = "MarchingCubeDictionary\\mcdictionary_v04.dat";
-		mc_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, mc_filename);
-
-		marchcubes.Initialize_mcdict(mc_filename);
-		
-		std::string kdt_filename = "MedicalData\\" + study_of_interest + ".kdt";
-		kdt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, kdt_filename);
-		if (!TextureFileOperations::checkread(kdt_filename))
-		{
-			TRM_utils::debug("kdtree file can't be read.");
-		}
-		else
-		{
-			TRM_utils::debug("Initializing kdtree.");
-			marchcubes.Initialize_kdtree(this, kdt_filename);
-		}
-
-		std::string mmt_filename = "MedicalData\\" + study_of_interest + ".mmt";
-		mmt_filename = TextureFileOperations::createfilename(Windows::ApplicationModel::Package::Current->InstalledLocation->Path, mmt_filename);
-		if (!TextureFileOperations::checkread(mmt_filename))
-		{
-			TRM_utils::debug("Minmax tree file can't be read.");
-		}
-		else
-		{
-			TRM_utils::debug("Loading minmax tree.");
-			t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
-			t3D->rc.CreateRaycastingBuffers(device);
-		}
-
-		TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
-
-		m_loadingComplete = true;
+		this->Initialize(device, deviceContext, textureFilename, devicesupportsVPRT, view_projection);
 	});
 }
 

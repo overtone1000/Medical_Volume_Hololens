@@ -65,6 +65,7 @@ namespace HolographicSpatialMapping
 
     private:
 		//TRM Content
+		bool TRM_initialization_complete = false;
 		std::unique_ptr<ViewProjection> view_projection;
 		std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
 		std::unique_ptr<ImageStream> image_stream;

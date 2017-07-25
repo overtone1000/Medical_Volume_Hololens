@@ -373,6 +373,9 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\TriangleGeometryShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_PixelShader_NV12.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <AppxManifest Include="Package.appxmanifest" />

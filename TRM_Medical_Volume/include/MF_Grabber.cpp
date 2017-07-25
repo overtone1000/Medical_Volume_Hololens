@@ -413,16 +413,19 @@ bool MF_Grabber::decode(std::vector<unsigned char>* databuffer, IMFSample* pSamp
 		void* pDest;
 		void* pSource;
 
-		if (databuffer->size() != ceil(width*height*1.5))
+		int buffersize = width*height*1.5;
+		int bufferrows = height*1.5;
+		
+		if (databuffer->size() != buffersize)
 		{
-			databuffer->resize(ceil(width*height*1.5));
+			databuffer->resize(buffersize);
 		}
 
-		for (int y = 0; y < height; y++)//number of rows is 50% greater than the image height in pixels
+		for (int y = 0; y < bufferrows; y++)//number of rows is 50% greater than the image height in pixels
 		{
-			pDest = &((*databuffer)[y*ceil(width*1.5)]);
+			pDest = &((*databuffer)[y*width]);
 			pSource = rawbuffer + y*rbpitch;
-			memcpy(pDest, pSource, ceil(width*1.5)); //for rows, bytes to copy is equal to image width
+			memcpy(pDest, pSource, width); //for rows, bytes to copy is equal to image width
 		}
 	}
 	else
@@ -1126,9 +1129,9 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 
 	sw_grab.stop();
 
-	TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
-		+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
-		+ ")");
+	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
+		//+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
+		//+ ")");
 
 	sw_grab.reset();
 	sw_decode.reset();

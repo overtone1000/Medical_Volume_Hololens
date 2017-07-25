@@ -376,7 +376,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		med_vol->EnableRendering();
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		ChangePosition(spp);
-		med_vol->RunMC();
+		//med_vol->RunMC();
 	}
 	if(args->TapCount == 2)
 	{ 

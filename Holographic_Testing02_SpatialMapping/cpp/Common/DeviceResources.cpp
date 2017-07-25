@@ -144,6 +144,9 @@ void DX::DeviceResources::CreateDeviceResources()
     }
 #endif
 
+	creationFlags |= D3D11_CREATE_DEVICE_VIDEO_SUPPORT;
+	creationFlags |= (0 * D3D11_CREATE_DEVICE_SINGLETHREADED);
+
     // This array defines the set of DirectX hardware feature levels this app will support.
     // Note the ordering should be preserved.
     // Note that HoloLens supports feature level 11.1. The HoloLens emulator is also capable
@@ -162,7 +165,7 @@ void DX::DeviceResources::CreateDeviceResources()
     ComPtr<ID3D11Device> device;
     ComPtr<ID3D11DeviceContext> context;
 
-    const HRESULT hr = D3D11CreateDevice(
+	const HRESULT hr = D3D11CreateDevice(
         m_dxgiAdapter.Get(),        // Either nullptr, or the primary adapter determined by Windows Holographic.
         D3D_DRIVER_TYPE_HARDWARE,   // Create a device using the hardware graphics driver.
         0,                          // Should be 0 unless the driver is D3D_DRIVER_TYPE_SOFTWARE.
@@ -356,6 +359,8 @@ void DX::DeviceResources::Present(HolographicFrame^ frame)
     if (presentResult == HolographicFramePresentResult::DeviceRemoved)
     {
         // The Direct3D device, context, and resources should be recreated.
+
+		HRESULT hr=m_d3dDevice->GetDeviceRemovedReason();
         HandleDeviceLost();
     }
 }

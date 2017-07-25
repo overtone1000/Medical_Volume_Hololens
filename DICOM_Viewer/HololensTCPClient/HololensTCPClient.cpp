@@ -5,8 +5,40 @@
 #include <iostream>
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
+#include "thread"
+const bool enable_TCP = true;
 
-const bool enable_TCP = false;
+
+bool sending_message = false;
+void main_console(int framecount, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
+{
+	std::string message =
+		TRM_utils::tostring((float)framecount*1000.0 / (float)messagetime) +
+		" fps (" +
+		TRM_utils::tostring(round((float)image_grab_millis / (float)messagetime * 100)) +
+		"%% grabbing image, " +
+		TRM_utils::tostring(round((float)tcp_millis / (float)messagetime * 100)) +
+		"%% TCP comm, " +
+		TRM_utils::tostring(round((float)idle_millis / (float)messagetime * 100)) +
+		"%% waiting)";
+
+	TRM_utils::console(message);
+	sending_message = false;
+}
+
+std::thread t;
+void asynchronous_console(int framecount, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
+{
+	if (!sending_message)
+	{
+		if (t.joinable())
+		{
+			t.join();
+		}
+		sending_message = true;
+		t = std::thread(main_console, framecount, messagetime, image_grab_millis, tcp_millis, idle_millis);
+	}
+}
 
 int main(int argc, char* argv[])
 {
@@ -64,31 +96,11 @@ int main(int argc, char* argv[])
 		
 	TCP tcp_client;
 
-	if (enable_TCP) { tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port); }
-	else { TRM_utils::console("\n\n\nTCP Disabled.\n\n\n"); }
-	int width = 50;
-	int height = 100;
-
-	TCP::CommandHeader ch;
-	ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
-	std::vector<int> param_data(2);
-	ch.command_length = sizeof(int)*param_data.size();
-	//param_data[0] = mfgrabber.GetImageWidth();
-	//param_data[1] = mfgrabber.GetImageHeight();
-	param_data[0] = mfgrabber.GetResizedImageWidth();
-	param_data[1] = mfgrabber.GetResizedImageHeight();
-
-	if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
-
-	ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
-	//std::vector<XMFLOAT3> image_data(width*height);
-	//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
-	ch.command_length = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
-
 	int current_n=0;
 	int current_color=0;
 
 	bool continue_loop = true;
+	bool initialize_TCP = true;
 	bool image_grab_successful;
 
 	int target_millis_between_frames = 1000 / mfgrabber.GetMaxFrameRate();
@@ -103,11 +115,42 @@ int main(int argc, char* argv[])
 	TRM_utils::stopwatch sw_tcp;
 	TRM_utils::stopwatch sw_idle;
 
-	int this_millis_between_frames;;
+	int this_millis_between_frames;
+
+	TCP::CommandHeader ch;
+
+	TRM_utils::stopwatch sw_message;
+	sw_message.start();
+	int message_millis = 5000;
+	int framecount = 0;
 
 	while (continue_loop)
 	{
-		if (sw_total.elapsed() >= target_millis_between_frames)
+		if (initialize_TCP)
+		{
+			if (enable_TCP) { tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port); }
+			else { TRM_utils::console("\n\n\nTCP Disabled.\n\n\n"); }
+			int width = 50;
+			int height = 100;
+
+			ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
+			std::vector<int> param_data(2);
+			ch.command_length = sizeof(int)*param_data.size();
+			//param_data[0] = mfgrabber.GetImageWidth();
+			//param_data[1] = mfgrabber.GetImageHeight();
+			param_data[0] = mfgrabber.GetResizedImageWidth();
+			param_data[1] = mfgrabber.GetResizedImageHeight();
+
+			if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
+
+			ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
+			//std::vector<XMFLOAT3> image_data(width*height);
+			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
+			ch.command_length = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
+			initialize_TCP = false;
+		}
+
+		else if (sw_total.elapsed() >= target_millis_between_frames)
 		{
 			sw_idle.stop();
 			
@@ -120,19 +163,24 @@ int main(int argc, char* argv[])
 			sw_image_grab.stop();
 			if (image_grab_successful)
 			{
+				framecount++;
 				if (enable_TCP) { 
 					sw_tcp.start();
-					continue_loop = tcp_client.SendToServer(ch, (char*)imagedata.data());
+					initialize_TCP = !tcp_client.SendToServer(ch, (char*)imagedata.data());
 					sw_tcp.stop();
 				}
-				TRM_utils::console("Millis between frames = " + TRM_utils::tostring(this_millis_between_frames) + " (target " + TRM_utils::tostring(target_millis_between_frames) + ")");
-				TRM_utils::console("Effective framerate is " + TRM_utils::tostring((1000.0f / (float)this_millis_between_frames)));
-				TRM_utils::console("Image grab time = " + TRM_utils::tostring(sw_image_grab.elapsed()));
-				TRM_utils::console("TCP time = " + TRM_utils::tostring(sw_tcp.elapsed()));
-				TRM_utils::console("Idle time = " + TRM_utils::tostring(sw_idle.elapsed()));
-				sw_image_grab.reset();
-				sw_tcp.reset();
-				sw_idle.reset();
+				int messagetime = sw_message.elapsed();
+				if (messagetime > message_millis)
+				{
+					//Console output was slowing down TCP comm, so moved to another thread.
+					asynchronous_console(framecount, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+
+					sw_message.reset();
+					sw_image_grab.reset();
+					sw_tcp.reset();
+					sw_idle.reset();
+					framecount = 0;
+				}
 			}
 			else
 			{
