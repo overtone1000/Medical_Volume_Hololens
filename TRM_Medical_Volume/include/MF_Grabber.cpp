@@ -724,7 +724,8 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	//InitPropVariantFromInt32(GetImageHeight(), &prop);
 	pResizePS->SetValue(MFPKEY_RESIZE_DST_HEIGHT, prop);
 
-	hr = m_pSizeDSP->SetInputType(0, pColorDSPRGB32OutputType, 0);
+	//TODO
+	hr = m_pSizeDSP->SetInputType(0, pColorDSPRGB32OutputType, 0); //Will need to modify this to adapt to the input type later...
 	hr = m_pSizeDSP->SetOutputType(0, pResizeDSPOutputType, 0);
 
 	if (pColorDSPRGB32OutputType)
@@ -1082,6 +1083,18 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 			presizeddata.pEvents = NULL;
 			presizeddata.pSample = presizedsample;
 
+			hr = m_pSizeDSP->ProcessInput(0, pNV12data.pSample, 0);
+			if (hr != S_OK)
+			{
+				retval = false;
+			}
+
+			DWORD dwDSPStatus = 0;
+			hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+			if (hr != S_OK)
+			{
+				retval = false;
+			}
 
 		}
 		else
@@ -1373,17 +1386,21 @@ unsigned int MF_Grabber::GetImagePixelCount()
 
 unsigned int MF_Grabber::GetResizedImageWidth()
 {
-	return GetImageWidth()/resize_ratio;
+	int retval = GetImageWidth() / resize_ratio;
+	retval += retval % 2;
+	return retval;
 }
 
 unsigned int MF_Grabber::GetResizedImageHeight()
 {
-	return GetImageHeight()/resize_ratio;
+	int retval = GetImageHeight() / resize_ratio;
+	retval += retval % 2;
+	return retval;
 }
 
 unsigned int MF_Grabber::GetResizedImagePixelCount()
 {
-	return GetImagePixelCount()/resize_ratio/resize_ratio;
+	return GetResizedImageHeight()*GetResizedImageWidth();
 }
 
 float MF_Grabber::GetMaxFrameRate()

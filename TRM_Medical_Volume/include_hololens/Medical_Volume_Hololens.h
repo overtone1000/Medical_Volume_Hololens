@@ -59,8 +59,8 @@ protected:
 public:
 	Medical_Volume_Hololens();
 	~Medical_Volume_Hololens();
-	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
-	void InitializeAsynchronously(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
+	void Initialize(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
+	void InitializeAsynchronously(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
 	
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);

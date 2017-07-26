@@ -12,17 +12,17 @@ ImageStream::~ImageStream()
 	ReleaseResources();
 }
 
-void ImageStream::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator ^ locator, ViewProjection* view_projection)
+void ImageStream::InitializeAsynchronously(ID3D11Device * device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator ^ locator, ViewProjection* view_projection)
 {
 	if (initialization_thread.joinable())
 	{
 		initialization_thread.join();
 	}
 	
-	initialization_thread = std::thread(&ImageStream::Initialize,this,device,deviceContext, devicesupportsVPRT,locator, view_projection); //This is how a non-static member function of an instance must be called
+	initialization_thread = std::thread(&ImageStream::Initialize,this,device, devicesupportsVPRT,locator, view_projection); //This is how a non-static member function of an instance must be called
 }
 
-void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection)
+void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection)
 {
 	initialized = false;
 	context_initialized = false;
@@ -69,12 +69,9 @@ void ImageStream::Initialize(ID3D11Device * device, ID3D11DeviceContext * device
 	CreateB8G8R8X8ImageDataBuffers();
 	CreateNV12ImageDataBuffer();
 	
-	//CreateImageDataBuffers();
-	//CreateVideoProcessor(device);
-	//ConfigureVideoProcessor(deviceContext);
-	//ConfigureVideoProcessorSRVs(deviceContext);
-	
-	
+	CreateVideoProcessor(device);
+	ConfigureVideoProcessorTextures(device);
+		
 	StartTCPServer(ImageStream_TCPConstants::port);
 	//Don't do this. Causes a noticeable artifact.
 	//Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
@@ -120,23 +117,34 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		TRM_utils::debug("Context initialized.");
 	}
 
-	if (perform_blit)
-	{
-		TRM_utils::debug("Performing blit.");
-		
-		HRESULT hr = S_FALSE;
-		//This succeeds (although never resulted in a functional image) on the HoloLens but not the emulator
-		//hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
-		if (hr != S_OK)
+		if (!video_processor_context_initialized)
 		{
-			TRM_utils::debug("Problem with blit.");
+			if (!set_texture_parameters_flag)//Don't do this if we're waiting for texture parameters to be set.
+			{
+				ConfigureVideoProcessorContext(deviceContext);
+				ConfigureVideoProcessorSRVs(deviceContext);
+				video_processor_context_initialized = true;
+				//perform_blit = true; //Blit at least once, even with dummy data.
+			}
 		}
-		else
+		else if (perform_blit) //Only perform blit if video processor context is initialized.
 		{
-			TRM_utils::debug("Blit reports success.");
+			TRM_utils::debug("Performing blit.");
+
+			HRESULT hr = S_FALSE;
+			//This succeeds (although never resulted in a functional image) on the HoloLens but not the emulator
+			//hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Problem with blit.");
+			}
+			else
+			{
+				TRM_utils::debug("Blit reports success.");
+			}
+			perform_blit = false;
 		}
-		perform_blit = false;
-	}
+	
 
 	//TRM_utils::debug("Setting context.");
 	// Set the viewport for this camera.
@@ -185,6 +193,7 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 	{
 		SetTextureParameters(device, 0.5f);
 		set_texture_parameters_flag = false;
+		video_processor_context_initialized = false;
 	}
 
 	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
@@ -334,7 +343,7 @@ void ImageStream::CreateVideoProcessor(ID3D11Device* device)
 	TRM_utils::debug("Finished creating video processor.");
 }
 
-void ImageStream::ConfigureVideoProcessor(ID3D11DeviceContext * devcon)
+void ImageStream::ConfigureVideoProcessorContext(ID3D11DeviceContext * devcon)
 {
 	TRM_utils::debug("Configuring video processor.");
 
@@ -897,6 +906,7 @@ HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
 
 void ImageStream::ReleaseResources()
 {
+	initialized = false;
 	RegularGrid_SpatialModel::ReleaseResources();
 	if (imagedata_B8G8R8X8)
 	{
@@ -967,9 +977,9 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		data_as_ints = (int*)data.data();
 		image_width = data_as_ints[0];
 		image_height = data_as_ints[1];
-		set_texture_parameters_flag = true;
 		CreateB8G8R8X8ImageDataBuffers(); //This needs to be done on the TCP thread to avoid an update_image_data command writing into a buffer the wrong size
 		CreateNV12ImageDataBuffer();
+		set_texture_parameters_flag = true;
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataB8G8R8X8:
 		//The new method of registering command-specific buffers with the parent TCP class should take care of this without the burden of an additional memcpy.

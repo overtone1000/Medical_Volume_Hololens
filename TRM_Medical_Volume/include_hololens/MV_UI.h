@@ -68,8 +68,6 @@ private:
 	HolographicFrame^ holographicFrame;
 	SpatialCoordinateSystem^ coordinateSystem;
 
-	bool initialized = false;
-
 	DirectX::XMFLOAT3 two_meters_ahead(SpatialPointerPose^ spp);
 
 	SpatialGestureRecognizer^		m_spatialgesturerecognizer;

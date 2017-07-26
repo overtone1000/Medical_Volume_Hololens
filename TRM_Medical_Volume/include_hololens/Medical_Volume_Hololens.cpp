@@ -14,7 +14,7 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
 }
 
-void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
+void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
 {
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
@@ -25,7 +25,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, ID3D11DeviceCont
 	std::string filename_str = GetVolumeFileName();
 	const char* filename = filename_str.c_str();
 	TRM_utils::debug("Loading texture.");
-	LoadTexture(device, deviceContext, filename);
+	LoadTexture(device, filename);
 	TRM_utils::debug("Texture loaded.");
 	//Coordinate system needs to be inverted for DirectX
 
@@ -160,15 +160,15 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 }
 */
 
-void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, ID3D11DeviceContext * deviceContext, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
+void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
 {
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
 	
 	m_loadingComplete = false;
-	Concurrency::create_task([this, device, deviceContext, textureFilename, devicesupportsVPRT, view_projection]()
+	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection]()
 	{
-		this->Initialize(device, deviceContext, textureFilename, devicesupportsVPRT, view_projection);
+		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection);
 	});
 }
 

@@ -39,8 +39,8 @@ public:
 	ImageStream();
 	~ImageStream();
 	//Primary Functions
-	void InitializeAsynchronously(ID3D11Device* device, ID3D11DeviceContext* deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
-	void Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
+	void InitializeAsynchronously(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
+	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
 	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
@@ -71,10 +71,10 @@ private:
 	unsigned int output_frame = 0;
 	bool perform_blit = false;
 	void CreateVideoProcessor(ID3D11Device* device);
-	void ConfigureVideoProcessor(ID3D11DeviceContext* devcon);
 	void ConfigureVideoProcessorTextures(ID3D11Device* device);
-	void ConfigureVideoProcessorSRVs(ID3D11DeviceContext* devcon);
-	
+	bool video_processor_context_initialized = false;
+	void ConfigureVideoProcessorContext(ID3D11DeviceContext* devcon);
+	void ConfigureVideoProcessorSRVs(ID3D11DeviceContext* devcon);	
 
 	//Raw B8G8R8X8 texture stuff
 	bool update_texture_B8G8R8X8 = true;

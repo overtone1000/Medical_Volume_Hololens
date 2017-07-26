@@ -902,7 +902,7 @@ void Medical_Volume::ReleaseResources()
 	RegularGrid_SpatialModel::ReleaseResources();
 }
 
-bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * deviceContext, HWND hwnd, char * textureFilename)
+bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * textureFilename)
 {
 	bool result;
 
@@ -926,7 +926,7 @@ bool Medical_Volume::Initialize(ID3D11Device * device, ID3D11DeviceContext * dev
 
 	// Load the texture for this model.
 	TRM_utils::debug("Loading texture.");
-	result = LoadTexture(device, deviceContext, textureFilename);
+	result = LoadTexture(device, textureFilename);
 	if (!result)
 	{
 		return false;
@@ -1327,7 +1327,7 @@ bool Medical_Volume::UpdateRayCastingVertexBuffers(ID3D11Device * device)
 	return mesh_raycast.Update(device, vertices, vertexCount, indices, indexCount);
 }
 
-bool Medical_Volume::LoadTexture(ID3D11Device* device, ID3D11DeviceContext* deviceContext, std::string filename)
+bool Medical_Volume::LoadTexture(ID3D11Device* device, std::string filename)
 {
 
 	if (t3D)

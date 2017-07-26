@@ -37,7 +37,7 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialize(ID3D11Device* device, ID3D11DeviceContext* deviceContext, HWND hwnd, char* textureFilename);
+	bool Initialize(ID3D11Device* device, HWND hwnd, char* textureFilename);
 	bool Initialized();
 	bool Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& worldMatrix, const XMMATRIX& viewMatrix, const XMMATRIX& projectionMatrix);
 
@@ -85,7 +85,7 @@ protected:
 
 	
 	
-	bool LoadTexture(ID3D11Device*, ID3D11DeviceContext*, std::string);
+	bool LoadTexture(ID3D11Device*, std::string);
 
 	ID3D11SamplerState* GetSamplerState(ID3D11Device* dev);
 

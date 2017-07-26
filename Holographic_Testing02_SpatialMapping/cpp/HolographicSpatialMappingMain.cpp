@@ -114,19 +114,14 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	image_stream = std::make_unique<ImageStream>();
 	mvui = std::make_unique<MV_UI>(m_med_vol.get(), image_stream.get());
 
-	//Concurrency::create_task([this]()
-	//{
-		ID3D11Device* dev = m_deviceResources->GetD3DDevice();
-		ID3D11DeviceContext* devcon = m_deviceResources->GetD3DDeviceContext();
+	ID3D11Device* dev = m_deviceResources->GetD3DDevice();
+	ID3D11DeviceContext* devcon = m_deviceResources->GetD3DDeviceContext();
 
-		view_projection = std::make_unique<ViewProjection>();
-		view_projection->Initialize(dev, m_locator);
+	view_projection = std::make_unique<ViewProjection>();
+	view_projection->Initialize(dev, m_locator);
 		
-		m_med_vol->Initialize(dev, devcon, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-		image_stream->Initialize(dev, devcon, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
-
-		TRM_initialization_complete = true;
-	//});
+	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	image_stream->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
 }
 
 void HolographicSpatialMappingMain::UnregisterHolographicEventHandlers()
@@ -352,13 +347,10 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 #endif
     });
 
-	if (TRM_initialization_complete)
-	{
-		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
-		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
-		image_stream->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
-	}
-	
+	mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
+	m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
+	image_stream->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
+
     // This sample uses default image stabilization settings, and does not set the focus point.
 
     // The holographic frame will be used to get up-to-date view and projection matrices and
@@ -377,11 +369,6 @@ bool HolographicSpatialMappingMain::Render(
     {
         return false;
     }
-
-	if (!TRM_initialization_complete)
-	{
-		return false;
-	}
 
     // Lock the set of holographic camera resources, then draw to each camera
     // in this frame.
@@ -482,8 +469,8 @@ void HolographicSpatialMappingMain::OnDeviceRestored()
     m_meshRenderer->CreateDeviceDependentResources();
 #endif
 	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
-	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-	image_stream->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD3DDeviceContext(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
+	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	image_stream->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
 }
 
 void HolographicSpatialMappingMain::OnPositionalTrackingDeactivating(

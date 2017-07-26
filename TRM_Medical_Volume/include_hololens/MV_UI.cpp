@@ -94,10 +94,10 @@ MV_UI::~MV_UI()
 
 void MV_UI::Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState)
 {
+
 	this->holographicFrame = newholographicFrame;
 	this->coordinateSystem = coordinateSystem;
 	this->CheckForUserInput(pointerState);
-	initialized = true;
 }
 
 void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
@@ -154,7 +154,6 @@ void MV_UI::VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerSta
 
 void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args)
 {
-	if (!initialized) { return; }
 	TRM_utils::debug("Interpreting speech recognition. Confidence of a match is " + TRM_utils::tostring((float)args->Result->RawConfidence));
 	if (args->Result->RawConfidence > 0.5f)
 	{
@@ -360,16 +359,11 @@ void MV_UI::ChangePosition(SpatialPointerPose^ spp)
 void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
 {
 	TRM_utils::debug("Interaction detected");
-	if (!this->med_vol) { return; }
-	if (this->med_vol->Initialized())
-	{
-		m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
-	}
+	m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
 }
 
 void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ args)
 {
-	if (!initialized) { return; }
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
