@@ -66,7 +66,7 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	image_width = 50;
 	image_height = 50;
 	SetTextureParameters(device, 0.5f);
-	CreateB8G8R8X8ImageDataBuffers();
+	
 	CreateNV12ImageDataBuffer();
 	
 	CreateVideoProcessor(device);
@@ -219,47 +219,17 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 	*/
 }
 
-void ImageStream::CreateB8G8R8X8ImageDataBuffers()
-{
-	image_data_buffer_mutex_B8G8R8X8.lock();
-	//Initialize image data
-	if (imagedata_B8G8R8X8)
-	{
-		delete[] imagedata_B8G8R8X8;
-		imagedata_B8G8R8X8 = nullptr;
-	}
-	imagedata_B8G8R8X8 = new ImageStream_TCPConstants::pixel_b8g8r8a8[image_width*image_height];
-	for (int n = 0; n < image_width / 2; n++)
-	{
-		for (int m = 0; m < image_height / 2; m++)
-		{
-			imagedata_B8G8R8X8[m * image_width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(255, 0, 0); //red in the top left
-		}
-		for (int m = image_height / 2 + 1; m < image_height; m++)
-		{
-			imagedata_B8G8R8X8[m * image_width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(0.0, 255, 0.0); //green in the bottom left
-		}
-	}
-
-	for (int n = image_width / 2 + 1; n < image_width; n++)
-	{
-		for (int m = 0; m < image_height; m++)
-		{
-			imagedata_B8G8R8X8[m * image_width + n] = ImageStream_TCPConstants::pixel_b8g8r8a8(0.0, 0.0, 255); //blue on the right
-		}
-	}
-	image_data_buffer_mutex_B8G8R8X8.unlock();
-}
-
 void ImageStream::CreateVideoProcessor(ID3D11Device* device)
 {		
+
 	TRM_utils::debug("Creating video processor.");
 
 	HRESULT hr;
 	hr = device->QueryInterface<ID3D11VideoDevice>(&p_videodevice);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Could not create video device.");
+		TRM_utils::debug("Could not create video device. Cannot create video processor context.");
+		return;
 	}
 
 	if (p_vpe)
@@ -411,8 +381,6 @@ void ImageStream::ConfigureVideoProcessorTextures(ID3D11Device * device)
 {
 	TRM_utils::debug("Updating video processor textures.");
 
-	image_data_buffer_mutex_B8G8R8X8.lock();
-
 	if (p_inputtex)
 	{
 		p_inputtex->Release();
@@ -466,12 +434,14 @@ void ImageStream::ConfigureVideoProcessorTextures(ID3D11Device * device)
 	{
 		TRM_utils::debug("Could not create video processor input texture.");
 	}
-
-	image_data_buffer_mutex_B8G8R8X8.unlock();
 }
 
 void ImageStream::ConfigureVideoProcessorSRVs(ID3D11DeviceContext * devcon)
 {
+	if (p_videodevice == nullptr)
+	{
+		return;
+	}
 	if (p_vpiv)
 	{
 		p_vpiv->Release();
@@ -600,77 +570,38 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	//Create Texture2D (dynamic buffer)
 	//texture_parameters_mutex.lock();
 
-	pDesc_B8G8R8X8.Width = image_width;
-	pDesc_B8G8R8X8.Height = image_height;
-	pDesc_B8G8R8X8.MipLevels = 1;
-	pDesc_B8G8R8X8.Format = DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM;
-	pDesc_B8G8R8X8.Usage = D3D11_USAGE_DYNAMIC;
-	pDesc_B8G8R8X8.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	pDesc_B8G8R8X8.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	pDesc_B8G8R8X8.MiscFlags = 0; //was 0 in old program
-	pDesc_B8G8R8X8.ArraySize = 1;
-	pDesc_B8G8R8X8.SampleDesc.Count = 1;
-	pDesc_B8G8R8X8.SampleDesc.Quality = 0;
-
-	/*
-	D3D11_SUBRESOURCE_DATA pInitialData;
-	pInitialData.SysMemPitch = sizeof(float)*columns;
-	pInitialData.SysMemSlicePitch = sizeof(float)*rows*columns;
-	pInitialData.pSysMem = imagedata.data();
-	*/
-
-	if (tex_B8G8R8X8)
-	{
-		tex_B8G8R8X8->Release();
-		tex_B8G8R8X8 = nullptr;
-	}
-	HRESULT res = device->CreateTexture2D(&pDesc_B8G8R8X8, nullptr, &tex_B8G8R8X8);
-	if (res != S_OK)
-	{
-		TRM_utils::debug("Error: Problem with texture 2D creation");
-	}
-
-	// Setup the shader resource view description.
-	
-	srvDesc_B8G8R8X8.Format = pDesc_B8G8R8X8.Format;
-	srvDesc_B8G8R8X8.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srvDesc_B8G8R8X8.Texture3D.MostDetailedMip = 0;
-	srvDesc_B8G8R8X8.Texture3D.MipLevels = -1;
-
-	if (srv_B8G8R8X8)
-	{
-		srv_B8G8R8X8->Release();
-		srv_B8G8R8X8 = nullptr;
-	}
-
-	if (tex_B8G8R8X8 != nullptr)
-	{
-		// Create the shader resource view for the texture.
-		HRESULT res = device->CreateShaderResourceView(tex_B8G8R8X8, &srvDesc_B8G8R8X8, &srv_B8G8R8X8);
-		if (res != S_OK)
-		{
-			TRM_utils::debug("Error: Problem with texture 2D resource view creation");
-		}
-	}
-
-	pDesc_NV12 = pDesc_B8G8R8X8;
+	pDesc_NV12.Width = image_width;
+	pDesc_NV12.Height = image_height;
+	pDesc_NV12.MipLevels = 1;
 	pDesc_NV12.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
+	pDesc_NV12.Usage = D3D11_USAGE_DYNAMIC;
+	pDesc_NV12.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	pDesc_NV12.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	pDesc_NV12.MiscFlags = 0; //was 0 in old program
+	pDesc_NV12.ArraySize = 1;
+	pDesc_NV12.SampleDesc.Count = 1;
+	pDesc_NV12.SampleDesc.Quality = 0;
+	
+	srvDesc_NV12_luma.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc_NV12_luma.Texture3D.MostDetailedMip = 0;
+	srvDesc_NV12_luma.Texture3D.MipLevels = -1;
+	srvDesc_NV12_luma.Format = DXGI_FORMAT_R8_UNORM;
+
+	srvDesc_NV12_chroma = srvDesc_NV12_luma;
+	srvDesc_NV12_chroma.Format = DXGI_FORMAT_R8G8_UNORM;
 
 	if (tex_NV12)
 	{
 		tex_NV12->Release();
 		tex_NV12 = nullptr;
 	}
-	res = device->CreateTexture2D(&pDesc_NV12, nullptr, &tex_NV12);
+	HRESULT res = device->CreateTexture2D(&pDesc_NV12, nullptr, &tex_NV12);
 	if (res != S_OK)
 	{
 		TRM_utils::debug("Error: Problem with texture 2D creation");
 	}
 
-	srvDesc_NV12_luma = srvDesc_B8G8R8X8;
-	srvDesc_NV12_luma.Format = DXGI_FORMAT_R8_UNORM;
-	srvDesc_NV12_chroma = srvDesc_B8G8R8X8;
-	srvDesc_NV12_chroma.Format = DXGI_FORMAT_R8G8_UNORM;
+	
 
 	if (srv_NV12_luma)
 	{
@@ -721,24 +652,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 
 void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 {
-	if (deviceContext != nullptr && tex_B8G8R8X8 != nullptr && !set_texture_parameters_flag) {
-
-		if (update_texture_B8G8R8X8)
-		{
-			image_data_buffer_mutex_B8G8R8X8.lock();
-			D3D11_MAPPED_SUBRESOURCE mapped;
-			deviceContext->Map(tex_B8G8R8X8, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-
-			mapped.RowPitch = sizeof(imagedata_B8G8R8X8[0])*image_width;
-			mapped.DepthPitch = sizeof(imagedata_B8G8R8X8[0])*image_height*image_width;
-			memcpy(mapped.pData, imagedata_B8G8R8X8, image_height*image_width * sizeof(imagedata_B8G8R8X8[0]));
-
-			deviceContext->Unmap(tex_B8G8R8X8, 0);
-			image_data_buffer_mutex_B8G8R8X8.unlock();
-			//texture_parameters_mutex.unlock();
-			//TRM_utils::debug("Texture updated.");
-			update_texture_B8G8R8X8 = false;
-		}
+	if (deviceContext != nullptr && !set_texture_parameters_flag) {
 		if (update_texture_NV12)
 		{
 			image_data_buffer_mutex_NV12.lock();
@@ -908,21 +822,7 @@ void ImageStream::ReleaseResources()
 {
 	initialized = false;
 	RegularGrid_SpatialModel::ReleaseResources();
-	if (imagedata_B8G8R8X8)
-	{
-		delete[] imagedata_B8G8R8X8;
-		imagedata_B8G8R8X8 = nullptr;
-	}
-	if (tex_B8G8R8X8)
-	{
-		tex_B8G8R8X8->Release();
-		tex_B8G8R8X8 = nullptr;
-	}
-	if (srv_B8G8R8X8)
-	{
-		srv_B8G8R8X8->Release();
-		srv_B8G8R8X8 = nullptr;
-	}
+
 	if (tex_NV12)
 	{
 		tex_NV12->Release();
@@ -977,25 +877,8 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		data_as_ints = (int*)data.data();
 		image_width = data_as_ints[0];
 		image_height = data_as_ints[1];
-		CreateB8G8R8X8ImageDataBuffers(); //This needs to be done on the TCP thread to avoid an update_image_data command writing into a buffer the wrong size
 		CreateNV12ImageDataBuffer();
 		set_texture_parameters_flag = true;
-		break;
-	case ImageStream_TCPConstants::Commands::update_image_dataB8G8R8X8:
-		//The new method of registering command-specific buffers with the parent TCP class should take care of this without the burden of an additional memcpy.
-		//However, this caused a notable artifact
-
-		if (!set_texture_parameters_flag) //can't do anything until image parameters have been updated
-		{
-			//len = data.size() / sizeof(XMFLOAT3);
-			//data_as_xmfloat3 = (XMFLOAT3*)data.data();
-			//imagedata.assign(data_as_xmfloat3, data_as_xmfloat3 + len);
-			image_data_buffer_mutex_B8G8R8X8.lock();
-			memcpy(imagedata_B8G8R8X8, data.data(), data.size());
-			image_data_buffer_mutex_B8G8R8X8.unlock();
-			update_texture_B8G8R8X8 = true;
-			//TRM_utils::debug("Image data updated.");
-		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataNV12:
 		//TRM_utils::debug("Received NV12 image.");

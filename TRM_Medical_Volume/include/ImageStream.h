@@ -76,16 +76,6 @@ private:
 	void ConfigureVideoProcessorContext(ID3D11DeviceContext* devcon);
 	void ConfigureVideoProcessorSRVs(ID3D11DeviceContext* devcon);	
 
-	//Raw B8G8R8X8 texture stuff
-	bool update_texture_B8G8R8X8 = true;
-	ID3D11Texture2D* tex_B8G8R8X8 = nullptr;
-	ID3D11ShaderResourceView* srv_B8G8R8X8 = nullptr;
-	D3D11_TEXTURE2D_DESC pDesc_B8G8R8X8;
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_B8G8R8X8;
-	ImageStream_TCPConstants::pixel_b8g8r8a8* imagedata_B8G8R8X8 = nullptr;
-	std::mutex image_data_buffer_mutex_B8G8R8X8;
-	void CreateB8G8R8X8ImageDataBuffers();
-
 	//Raw NV12 texture stuff
 	bool update_texture_NV12 = true;
 	ID3D11Texture2D* tex_NV12 = nullptr;

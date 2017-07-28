@@ -231,148 +231,6 @@ bool MF_Grabber::CreateSourceReader()
 
 }
 
-bool MF_Grabber::decode(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height)
-{	
-	HRESULT hr;
-	bool retval=true;
-
-	IMFMediaBuffer* pBuffer = nullptr;
-
-	hr = pSample->ConvertToContiguousBuffer(&pBuffer);
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Contiguous buffer conversion failed.");
-		retval = false;
-	}
-	
-	IMF2DBuffer2 * p2DBuffer;
-	hr = pBuffer->QueryInterface<IMF2DBuffer2>(&p2DBuffer);
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Interface query failed.");
-		retval = false;
-	}
-
-	if (databuffer->size() != width*height)
-	{
-		databuffer->resize(width*height);
-	}
-
-	BYTE* rawbuffer;
-	BYTE* rawbufferdummy;
-	LONG rbpitch;
-	DWORD length;
-	//hr = p2DBuffer->Lock2D(&rawbuffer, &rbpitch);
-	hr = p2DBuffer->Lock2DSize(MF2DBuffer_LockFlags::MF2DBuffer_LockFlags_Read, &rawbuffer, &rbpitch, &rawbufferdummy, &length);
-
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Couldn't lock p2DBuffer");
-		retval=false;
-	}
-
-	if (sample_format == MFVideoFormat_RGB24)
-	{
-		uint32_t* pDest = (uint32_t*)(*databuffer).data();
-		BYTE* pSrcArr = new BYTE[width*height*3];
-		uint32_t* pSrc = (uint32_t*)pSrcArr;
-
-		for (int y = 0; y < height; y++)
-		{
-			memcpy(pSrcArr + y*width*3, rawbuffer + y*rbpitch, width * 3);
-		}
-
-		int dbi;
-		int rbi_y;
-
-		for (int n = 0; n < width*height; n+=4)
-		{
-			uint32_t sa = pSrc[0];
-			uint32_t sb = pSrc[1];
-			uint32_t sc = pSrc[2];
-
-			pDest[n + 0] = sa;
-			pDest[n + 1] = (sa >> 24) | (sb << 8);
-			pDest[n + 2] = (sb >> 16) | (sc << 16);
-			pDest[n + 3] = sc >> 8;
-
-			pSrc += 3;
-		}
-
-		delete[] pSrcArr;
-		
-		/*
-		for (int y = 0; y < height; y++)
-		{
-			rbi_y = y*rbpitch;
-			dbi = y*width;
-			for (int x = 0; x < width; x++)
-			{
-				*(pDest + (dbi + x) * 4) = *(rawbuffer + rbi_y + x * 3);
-				*(pDest + (dbi + x) * 4 + 1) = *(rawbuffer + rbi_y + x * 3 + 1);
-				*(pDest + (dbi + x) * 4 + 2) = *(rawbuffer + rbi_y + x * 3 + 2);
-				*(pDest + (dbi + x) * 4 + 3) = 1.0f;
-				//memcpy(&color, raw, 3);
-				//(*databuffer)[dbi+x] = color;
-			}
-		}
-		*/
-	}
-	else if (sample_format == MFVideoFormat_RGB32)
-	{
-	void* pDest;
-	void* pSource;
-
-	for (int y = 0; y < height; y++)
-	{
-		pDest = &((*databuffer)[y*width]);
-		pSource = rawbuffer + y*rbpitch;
-		memcpy(pDest, pSource, width * 4);
-	}
-
-	//Works but very slow!
-	/*
-	float maxbyte = (float)UINT8_MAX;
-	BYTE* raw;
-	int dbi;
-	int rbi_y;
-	ImageStream_TCPConstants::pixel_b8g8r8a8 color;
-	color.a = 1.0;
-
-	sw_iteration.start();
-	for (int y = 0; y < height; y++)
-	{
-		rbi_y = y*rbpitch;
-		for (int x = 0; x < width; x++)
-		{
-			dbi = x + y*width;
-			raw = rawbuffer + rbi_y + x * 4;
-
-			memcpy(&color, raw, 3);
-			(*databuffer)[dbi] = color;
-		}
-	}
-	sw_iteration.stop();
-	*/
-	}
-	else
-	{
-		TRM_utils::console("No decoding function defined for this data subtype.");
-		retval = false;
-	}
-
-	if (pBuffer)
-	{
-		pBuffer->Release();
-	}
-	if (p2DBuffer)
-	{
-		p2DBuffer->Release();
-	}
-
-	return retval;
-}
-
 bool MF_Grabber::decode(std::vector<unsigned char>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height)
 {
 	HRESULT hr;
@@ -663,20 +521,9 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 	hr = pReader->SetCurrentMediaType(streams[stream_index].index, NULL, streams[stream_index].mediatype);
 
-	IMFMediaType* pColorDSPRGB32OutputType;
 	IMFMediaType* pColorDSPNV12OutputType;
-	IMFMediaType* pResizeDSPOutputType;
 
 	//DSP output MediaType
-	hr = MFCreateMediaType(&pColorDSPRGB32OutputType);
-	streams[stream_index].mediatype->CopyAllItems(pColorDSPRGB32OutputType);
-	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
-	
-	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_RGB32DSP));
-	hr = m_p_to_RGB32DSP->SetInputType(0, streams[stream_index].mediatype, 0);
-	hr = m_p_to_RGB32DSP->SetOutputType(0, pColorDSPRGB32OutputType, 0);
-
 	hr = MFCreateMediaType(&pColorDSPNV12OutputType);
 	streams[stream_index].mediatype->CopyAllItems(pColorDSPNV12OutputType);
 	hr = pColorDSPNV12OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
@@ -685,65 +532,11 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_NV12DSP));
 	hr = m_p_to_NV12DSP->SetInputType(0, streams[stream_index].mediatype, 0);
 	hr = m_p_to_NV12DSP->SetOutputType(0, pColorDSPNV12OutputType, 0);
-
-	hr = CoCreateInstance(CLSID_CResizerDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_pSizeDSP));
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Failed to create resizer.");
-	}
-	//Configure the resizer
-	IPropertyStore* pResizePS;
-	hr = m_pSizeDSP->QueryInterface<IPropertyStore>(&pResizePS);
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Couldn't get property store interface.");
-	}
-	
-	//Resizer output MediaType
-	hr = MFCreateMediaType(&pResizeDSPOutputType);
-	pColorDSPRGB32OutputType->CopyAllItems(pResizeDSPOutputType);
-	hr = MFSetAttributeSize(pResizeDSPOutputType, MF_MT_FRAME_SIZE, GetResizedImageWidth(), GetResizedImageHeight());
-
-	PROPVARIANT prop;
-
-	InitPropVariantFromInt32(0, &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_SRC_LEFT, prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_SRC_TOP, prop);
-	InitPropVariantFromInt32(GetImageWidth(), &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_SRC_WIDTH, prop);
-	InitPropVariantFromInt32(GetImageHeight(), &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_SRC_HEIGHT, prop);
-
-	InitPropVariantFromInt32(0, &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_DST_LEFT, prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_DST_TOP, prop);
-	InitPropVariantFromInt32(GetResizedImageWidth(), &prop);
-	//InitPropVariantFromInt32(GetImageWidth(), &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_DST_WIDTH, prop);
-	InitPropVariantFromInt32(GetResizedImageHeight(), &prop);
-	//InitPropVariantFromInt32(GetImageHeight(), &prop);
-	pResizePS->SetValue(MFPKEY_RESIZE_DST_HEIGHT, prop);
-
-	//TODO
-	hr = m_pSizeDSP->SetInputType(0, pColorDSPRGB32OutputType, 0); //Will need to modify this to adapt to the input type later...
-	hr = m_pSizeDSP->SetOutputType(0, pResizeDSPOutputType, 0);
-
-	if (pColorDSPRGB32OutputType)
-	{
-		pColorDSPRGB32OutputType->Release();
-		pColorDSPRGB32OutputType = nullptr;
-	}
 	
 	if (pColorDSPNV12OutputType)
 	{
 		pColorDSPNV12OutputType->Release();
 		pColorDSPNV12OutputType = nullptr;
-	}
-
-	if (pResizeDSPOutputType)
-	{
-		pResizeDSPOutputType->Release();
-		pResizeDSPOutputType = nullptr;
 	}
 
 	CLSID* pCLSIDs;
@@ -932,11 +725,10 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 	LONGLONG llTimeStamp;
 
 	IMFSample* pconvertedsample = nullptr;
-	IMFSample* presizedsample = nullptr;
 	IMFMediaBuffer* pmedbuf = nullptr;
-	IMFMediaBuffer* pmedbuf2 = nullptr;
 	IMFSample* pSample;
 
+	sw_read.start();
 	HRESULT hr = pReader->ReadSample(
 		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
 		0,                              // Flags.
@@ -945,6 +737,7 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 		&llTimeStamp,                   // Receives the time stamp
 		&pSample                        // Receives the sample or NULL.
 	);
+	sw_read.stop();
 
 	if (FAILED(hr))
 	{
@@ -1055,57 +848,11 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 			pNV12data.pSample = pSample;
 		}
 
-		MFT_OUTPUT_DATA_BUFFER presizeddata;
-
-		if (resize_ratio > 1)
-		{
-
-			hr = MFCreateSample(&presizedsample);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = MFCreate2DMediaBuffer(GetResizedImageWidth(), GetResizedImageHeight(), MFVideoFormat_NV12.Data1, true, &pmedbuf2);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = presizedsample->AddBuffer(pmedbuf2);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			presizeddata.dwStreamID = 0;
-			presizeddata.dwStatus = 0;
-			presizeddata.pEvents = NULL;
-			presizeddata.pSample = presizedsample;
-
-			hr = m_pSizeDSP->ProcessInput(0, pNV12data.pSample, 0);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			DWORD dwDSPStatus = 0;
-			hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-		}
-		else
-		{
-			presizeddata.pSample = pNV12data.pSample;
-		}		
 
 		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24,GetImageWidth(),GetImageHeight())) //this has been changed but still isn't as fast
 		//if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32,GetImageWidth(),GetImageHeight())) //YES this works!!
 		sw_decode.start();
-		if (!decode(databuffer, presizeddata.pSample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+		if (!decode(databuffer, pNV12data.pSample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 		{
 			TRM_utils::console("Contiguous buffer copy failed.");
 			retval = false;
@@ -1124,247 +871,20 @@ bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
 		pconvertedsample->Release();
 		pconvertedsample = nullptr;
 	}
-	if (presizedsample)
-	{
-		presizedsample->Release();
-		presizedsample = nullptr;
-	}
 	if (pmedbuf)
 	{
 		pmedbuf->Release();
 		pmedbuf = nullptr;
 	}
-	if (pmedbuf2)
-	{
-		pmedbuf2->Release();
-		pmedbuf2 = nullptr;
-	}
 
 	sw_grab.stop();
 
-	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
-		//+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
-		//+ ")");
+
+	//For NV12, it's all read...
+	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed()) + ") Read (" + TRM_utils::tostring(sw_read.elapsed()) + ") Decode(" + TRM_utils::tostring(sw_decode.elapsed()) + ")");
 
 	sw_grab.reset();
-	sw_decode.reset();
-	return retval;
-}
-
-bool MF_Grabber::GetImage_B8G8R8X8(std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8>* databuffer)
-{
-	sw_grab.start();
-	bool retval = true;
-
-	DWORD streamIndex, flags;
-	LONGLONG llTimeStamp;
-	
-	IMFSample* pconvertedsample=nullptr;
-	IMFSample* presizedsample = nullptr;
-	IMFMediaBuffer* pmedbuf = nullptr;
-	IMFMediaBuffer* pmedbuf2 = nullptr;
-	IMFSample* pSample;
-	
-	HRESULT hr = pReader->ReadSample(
-		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
-		0,                              // Flags.
-		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
-		&flags,                         // Receives status flags.
-		&llTimeStamp,                   // Receives the time stamp
-		&pSample                        // Receives the sample or NULL.
-	);
-
-	if (FAILED(hr))
-	{
-		retval = false;
-	}
-
-	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
-	{
-		TRM_utils::console("Reached end of stream.");
-		retval = false;
-	}
-	if (flags & MF_SOURCE_READERF_NEWSTREAM)
-	{
-		TRM_utils::console("Reached new stream.");
-	}
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Native type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Current type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_STREAMTICK)
-	{
-		TRM_utils::console("Stream tick..");
-	}
-
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		// The format changed. Reconfigure the decoder.
-		TRM_utils::console("Format changed. Reconfiguring decoder.");
-		if (!InitializeStream(stream_index))
-		{
-			TRM_utils::console("Decoder reconfiguration failed.");
-			retval = false;
-		}
-	}
-
-	if (pSample == nullptr)
-	{
-		retval = false;
-	}
-	else
-	{
-		/*
-		DWORD len;
-		p2DBuffer->GetContiguousLength(&len);
-
-		if (rawimagedata.size() != (size_t)len)
-		{
-			rawimagedata.resize(len);
-		}
-		*/
-
-		
-		hr = MFCreateSample(&pconvertedsample);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-		
-		hr=MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_RGB32.Data1, true, &pmedbuf);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		hr = pconvertedsample->AddBuffer(pmedbuf);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		MFT_OUTPUT_DATA_BUFFER pRGB32data;
-		pRGB32data.dwStreamID = 0;
-		pRGB32data.dwStatus = 0;
-		pRGB32data.pEvents = NULL;
-		pRGB32data.pSample = pconvertedsample;
-
-
-		hr = MFCreateSample(&presizedsample);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		hr = MFCreate2DMediaBuffer(GetResizedImageWidth(), GetResizedImageHeight(), MFVideoFormat_RGB32.Data1, true, &pmedbuf2);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		hr = presizedsample->AddBuffer(pmedbuf2);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-
-		MFT_OUTPUT_DATA_BUFFER presizeddata;
-		presizeddata.dwStreamID = 0;
-		presizeddata.dwStatus = 0;
-		presizeddata.pEvents = NULL;
-		presizeddata.pSample = presizedsample;
-
-
-		DWORD dwDSPStatus = 0;
-		//IMFSample* pIYUVSample = NULL;
-		MFT_INPUT_STREAM_INFO info;
-		hr = m_p_to_RGB32DSP->GetInputStreamInfo(0, &info);
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		hr = m_p_to_RGB32DSP->ProcessInput(0, pSample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-		
-		hr = m_p_to_RGB32DSP->ProcessOutput(0, 1, &pRGB32data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-		if (hr != S_OK)
-		{
-			retval = false;
-		}
-
-		if (resize_ratio > 1)
-		{
-			hr = m_pSizeDSP->ProcessInput(0, pRGB32data.pSample, 0);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = m_pSizeDSP->ProcessOutput(0, 1, &presizeddata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-		}
-		else
-		{
-			presizeddata = pRGB32data;
-		}
-
-		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24,GetImageWidth(),GetImageHeight())) //this has been changed but still isn't as fast
-		//if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32,GetImageWidth(),GetImageHeight())) //YES this works!!
-		sw_decode.start();
-		if (!decode(databuffer, presizeddata.pSample, MFVideoFormat_RGB32,GetResizedImageWidth(),GetResizedImageHeight())) //YES this works!!
-		{
-			TRM_utils::console("Contiguous buffer copy failed.");
-			retval = false;
-		}
-		sw_decode.stop();
-	}
-
-	
-	if (pSample)
-	{
-		pSample->Release();
-		pSample = nullptr;
-	}
-	if (pconvertedsample)
-	{
-		pconvertedsample->Release();
-		pconvertedsample = nullptr;
-	}
-	if (presizedsample)
-	{
-		presizedsample->Release();
-		presizedsample = nullptr;
-	}
-	if (pmedbuf)
-	{
-		pmedbuf->Release();
-		pmedbuf = nullptr;
-	}
-	if (pmedbuf2)
-	{
-		pmedbuf2->Release();
-		pmedbuf2 = nullptr;
-	}
-
-	sw_grab.stop();
-
-	TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed())
-		+ ") Decode(" + TRM_utils::tostring(sw_decode.elapsed())
-		+ ")");
-
-	sw_grab.reset();
+	sw_read.reset();
 	sw_decode.reset();
 	return retval;
 }
