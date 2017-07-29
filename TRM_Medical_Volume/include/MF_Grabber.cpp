@@ -716,179 +716,6 @@ bool MF_Grabber::CreateD3DDevice()
 	return true;
 }
 
-bool MF_Grabber::GetImage_NV12(std::vector<unsigned char>* databuffer)
-{
-	sw_grab.start();
-	bool retval = true;
-
-	DWORD streamIndex, flags;
-	LONGLONG llTimeStamp;
-
-	IMFSample* pconvertedsample = nullptr;
-	IMFMediaBuffer* pmedbuf = nullptr;
-	IMFSample* pSample;
-
-	sw_read.start();
-	HRESULT hr = pReader->ReadSample(
-		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
-		0,                              // Flags.
-		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
-		&flags,                         // Receives status flags.
-		&llTimeStamp,                   // Receives the time stamp
-		&pSample                        // Receives the sample or NULL.
-	);
-	sw_read.stop();
-
-	if (FAILED(hr))
-	{
-		retval = false;
-	}
-
-	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
-	{
-		TRM_utils::console("Reached end of stream.");
-		retval = false;
-	}
-	if (flags & MF_SOURCE_READERF_NEWSTREAM)
-	{
-		TRM_utils::console("Reached new stream.");
-	}
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Native type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Current type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_STREAMTICK)
-	{
-		TRM_utils::console("Stream tick..");
-	}
-
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		// The format changed. Reconfigure the decoder.
-		TRM_utils::console("Format changed. Reconfiguring decoder.");
-		if (!InitializeStream(stream_index))
-		{
-			TRM_utils::console("Decoder reconfiguration failed.");
-			retval = false;
-		}
-	}
-
-	if (pSample == nullptr)
-	{
-		retval = false;
-	}
-	else
-	{
-		MFT_OUTPUT_DATA_BUFFER pNV12data;
-		/*
-		DWORD len;
-		p2DBuffer->GetContiguousLength(&len);
-
-		if (rawimagedata.size() != (size_t)len)
-		{
-		rawimagedata.resize(len);
-		}
-		*/
-
-		//Pixel format conversion
-		if (streams[stream_index].media_subtype != MFVideoFormat_NV12)
-		{
-
-			hr = MFCreateSample(&pconvertedsample);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbuf);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = pconvertedsample->AddBuffer(pmedbuf);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			
-			pNV12data.dwStreamID = 0;
-			pNV12data.dwStatus = 0;
-			pNV12data.pEvents = NULL;
-			pNV12data.pSample = pconvertedsample;
-
-			DWORD dwDSPStatus = 0;
-			//IMFSample* pIYUVSample = NULL;
-			MFT_INPUT_STREAM_INFO info;
-			hr = m_p_to_NV12DSP->GetInputStreamInfo(0, &info);
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = m_p_to_NV12DSP->ProcessInput(0, pSample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-
-			hr = m_p_to_NV12DSP->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-			if (hr != S_OK)
-			{
-				retval = false;
-			}
-		}
-		else
-		{
-			pNV12data.pSample = pSample;
-		}
-
-
-		//if (!decode(databuffer, pSample, MFVideoFormat_RGB24,GetImageWidth(),GetImageHeight())) //this has been changed but still isn't as fast
-		//if (!decode(databuffer, pRGB32data.pSample, MFVideoFormat_RGB32,GetImageWidth(),GetImageHeight())) //YES this works!!
-		sw_decode.start();
-		if (!decode(databuffer, pNV12data.pSample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
-		{
-			TRM_utils::console("Contiguous buffer copy failed.");
-			retval = false;
-		}
-		sw_decode.stop();
-	}
-
-
-	if (pSample)
-	{
-		pSample->Release();
-		pSample = nullptr;
-	}
-	if (pconvertedsample)
-	{
-		pconvertedsample->Release();
-		pconvertedsample = nullptr;
-	}
-	if (pmedbuf)
-	{
-		pmedbuf->Release();
-		pmedbuf = nullptr;
-	}
-
-	sw_grab.stop();
-
-
-	//For NV12, it's all read...
-	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed()) + ") Read (" + TRM_utils::tostring(sw_read.elapsed()) + ") Decode(" + TRM_utils::tostring(sw_decode.elapsed()) + ")");
-
-	sw_grab.reset();
-	sw_read.reset();
-	sw_decode.reset();
-	return retval;
-}
-
 unsigned int MF_Grabber::GetImageWidth()
 {
 	return streams[stream_index].output_dimensions[0];
@@ -928,7 +755,213 @@ float MF_Grabber::GetMaxFrameRate()
 	return streams[stream_index].output_max_framerate;
 }
 
+bool MF_Grabber::SampleImage_NV12()
+{
+	sw_grab.start();
+
+	DWORD streamIndex, flags;
+	LONGLONG llTimeStamp;
+
+	IMFSample* pconvertedsample = nullptr;
+	IMFMediaBuffer* pmedbuf = nullptr;
+	IMFSample* pSample;
+
+	sw_read.start();
+	HRESULT hr = pReader->ReadSample(
+		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
+		0,                              // Flags.
+		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
+		&flags,                         // Receives status flags.
+		&llTimeStamp,                   // Receives the time stamp
+		&pSample                        // Receives the sample or NULL.
+	);
+	sw_read.stop();
+
+	if (FAILED(hr))
+	{
+		return false;
+	}
+
+	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
+	{
+		TRM_utils::console("Reached end of stream.");
+		return false;
+	}
+	if (flags & MF_SOURCE_READERF_NEWSTREAM)
+	{
+		TRM_utils::console("Reached new stream.");
+	}
+	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
+	{
+		TRM_utils::console("Native type changed.");
+	}
+	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
+	{
+		TRM_utils::console("Current type changed.");
+	}
+	if (flags & MF_SOURCE_READERF_STREAMTICK)
+	{
+		TRM_utils::console("Stream tick..");
+	}
+
+	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
+	{
+		// The format changed. Reconfigure the decoder.
+		TRM_utils::console("Format changed. Reconfiguring decoder.");
+		if (!InitializeStream(stream_index))
+		{
+			TRM_utils::console("Decoder reconfiguration failed.");
+			return false;
+		}
+	}
+
+	if (pSample == nullptr)
+	{
+		return false;
+	}
+	else
+	{
+		MFT_OUTPUT_DATA_BUFFER pNV12data;
+
+		//Pixel format conversion
+		if (streams[stream_index].media_subtype != MFVideoFormat_NV12)
+		{
+
+			hr = MFCreateSample(&pconvertedsample);
+			if (hr != S_OK)
+			{
+				return false;
+			}
+
+			hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbuf);
+			if (hr != S_OK)
+			{
+				return false;
+			}
+
+			hr = pconvertedsample->AddBuffer(pmedbuf);
+			if (hr != S_OK)
+			{
+				return false;
+			}
+
+			pNV12data.dwStreamID = 0;
+			pNV12data.dwStatus = 0;
+			pNV12data.pEvents = NULL;
+			pNV12data.pSample = pconvertedsample;
+
+			DWORD dwDSPStatus = 0;
+			//IMFSample* pIYUVSample = NULL;
+			MFT_INPUT_STREAM_INFO info;
+			hr = m_p_to_NV12DSP->GetInputStreamInfo(0, &info);
+			if (hr != S_OK)
+			{
+				return false;
+			}
+
+			hr = m_p_to_NV12DSP->ProcessInput(0, pSample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
+			if (hr != S_OK)
+			{
+				return false;
+			}
+
+			hr = m_p_to_NV12DSP->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+			if (hr != S_OK)
+			{
+				return false;
+			}
+		}
+		else
+		{
+			pNV12data.pSample = pSample;
+		}
+
+		sw_decode.start();
+		NV12_data_mutex.lock();
+		if (!decode(&asynchronous_NV12_data_backbuffer, pNV12data.pSample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+		{
+			TRM_utils::console("Contiguous buffer copy failed.");
+			return false;
+		}
+		NV12_data_mutex.unlock();
+		sw_decode.stop();
+	}
+
+
+	if (pSample)
+	{
+		pSample->Release();
+		pSample = nullptr;
+	}
+	if (pconvertedsample)
+	{
+		pconvertedsample->Release();
+		pconvertedsample = nullptr;
+	}
+	if (pmedbuf)
+	{
+		pmedbuf->Release();
+		pmedbuf = nullptr;
+	}
+
+	sw_grab.stop();
+
+
+	//For NV12, it's all read...
+	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed()) + ") Read (" + TRM_utils::tostring(sw_read.elapsed()) + ") Decode(" + TRM_utils::tostring(sw_decode.elapsed()) + ")");
+
+	sw_grab.reset();
+	sw_read.reset();
+	sw_decode.reset();
+
+	return true;
+}
+
 void MF_Grabber::SetScaleRatio(int ratio)
 {
 	resize_ratio = ratio;
+}
+
+void MF_Grabber::Start_NV12_Asynchronous_Acquisition()
+{
+	continue_asynchronous_NV12_image_acquisition = false;
+	if (asynchronous_NV12_image_acquisition_thread.joinable())
+	{
+		asynchronous_NV12_image_acquisition_thread.join();
+	}
+
+	NV12_data_mutex.lock();
+	asynchronous_NV12_data_frontbuffer.resize(GetResizedImagePixelCount()*1.5);
+	asynchronous_NV12_data_backbuffer.resize(asynchronous_NV12_data_frontbuffer.size());
+	NV12_data_mutex.unlock();
+
+	continue_asynchronous_NV12_image_acquisition = true;
+	asynchronous_NV12_image_acquisition_thread = std::thread(&MF_Grabber::NV12_Asynchronous_Acquisition, this);
+}
+
+bool MF_Grabber::New_NV12_asynchronous_image_available()
+{
+	return asynchronous_NV12_image_available;
+}
+
+std::vector<unsigned char>* MF_Grabber::GetCurrentImageData()
+{
+	NV12_data_mutex.lock();
+	asynchronous_NV12_data_frontbuffer=asynchronous_NV12_data_backbuffer;
+	NV12_data_mutex.unlock();
+
+	asynchronous_NV12_image_available = false;
+	return &asynchronous_NV12_data_frontbuffer;
+}
+
+void MF_Grabber::NV12_Asynchronous_Acquisition()
+{
+	asynchronous_NV12_image_available = false;
+	while (continue_asynchronous_NV12_image_acquisition)
+	{
+		if (SampleImage_NV12())
+		{
+			asynchronous_NV12_image_available = true;
+		}
+	}
 }

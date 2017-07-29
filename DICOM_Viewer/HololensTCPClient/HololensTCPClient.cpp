@@ -10,7 +10,7 @@ const bool enable_TCP = true;
 
 
 bool sending_message = false;
-void main_console(int framecount, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
+void main_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
 {
 	std::string message =
 		TRM_utils::tostring((float)framecount*1000.0 / (float)messagetime) +
@@ -20,23 +20,26 @@ void main_console(int framecount, int messagetime, int image_grab_millis, int tc
 		TRM_utils::tostring(round((float)tcp_millis / (float)messagetime * 100)) +
 		"%% TCP comm, " +
 		TRM_utils::tostring(round((float)idle_millis / (float)messagetime * 100)) +
-		"%% waiting)";
+		"%% waiting)" +
+		TRM_utils::tostring(framecount*bits_per_frame/(float)messagetime) +
+		" kbps"
+		;
 
 	TRM_utils::console(message);
 	sending_message = false;
 }
 
-std::thread t;
-void asynchronous_console(int framecount, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
+std::thread t_console;
+void asynchronous_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
 {
 	if (!sending_message)
 	{
-		if (t.joinable())
+		if (t_console.joinable())
 		{
-			t.join();
+			t_console.join();
 		}
 		sending_message = true;
-		t = std::thread(main_console, framecount, messagetime, image_grab_millis, tcp_millis, idle_millis);
+		t_console = std::thread(main_console, framecount, bits_per_frame, messagetime, image_grab_millis, tcp_millis, idle_millis);
 	}
 }
 
@@ -91,9 +94,6 @@ int main(int argc, char* argv[])
 		return EXIT_FAILURE;
 	}
 
-	//std::vector<ImageStream_TCPConstants::pixel_b8g8r8a8> imagedata;
-	std::vector<unsigned char> imagedata;
-		
 	TCP tcp_client;
 
 	int current_n=0;
@@ -124,6 +124,10 @@ int main(int argc, char* argv[])
 	int message_millis = 5000;
 	int framecount = 0;
 
+	std::vector<unsigned char>* imagedata;
+
+	int bytes_per_frame=0;
+
 	while (continue_loop)
 	{
 		if (initialize_TCP)
@@ -143,10 +147,14 @@ int main(int argc, char* argv[])
 
 			if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
 
+			mfgrabber.Start_NV12_Asynchronous_Acquisition();
+
+			bytes_per_frame = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
+
 			ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
 			//std::vector<XMFLOAT3> image_data(width*height);
 			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
-			ch.command_length = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
+			ch.command_length = bytes_per_frame;
 			initialize_TCP = false;
 		}
 
@@ -158,22 +166,22 @@ int main(int argc, char* argv[])
 			this_millis_between_frames = sw_total.elapsed();
 			sw_total.reset();
 
-			sw_image_grab.start();
-			image_grab_successful = mfgrabber.GetImage_NV12(&imagedata);
-			sw_image_grab.stop();
-			if (image_grab_successful)
+			if (mfgrabber.New_NV12_asynchronous_image_available())
 			{
+				imagedata = mfgrabber.GetCurrentImageData();
+				sw_image_grab.stop();
+
 				framecount++;
 				if (enable_TCP) { 
 					sw_tcp.start();
-					initialize_TCP = !tcp_client.SendToServer(ch, (char*)imagedata.data());
+					initialize_TCP = !tcp_client.SendToServer(ch, (char*)imagedata->data());
 					sw_tcp.stop();
 				}
 				int messagetime = sw_message.elapsed();
 				if (messagetime > message_millis)
 				{
 					//Console output was slowing down TCP comm, so moved to another thread.
-					asynchronous_console(framecount, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+					asynchronous_console(framecount, bytes_per_frame*8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
 
 					sw_message.reset();
 					sw_image_grab.reset();
@@ -184,7 +192,7 @@ int main(int argc, char* argv[])
 			}
 			else
 			{
-				TRM_utils::console("Image grab failed.");
+				sw_image_grab.start();
 			}
 		}
 		else

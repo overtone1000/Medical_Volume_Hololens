@@ -13,6 +13,8 @@
 #include "Propvarutil.h"
 #include "map"
 #include "Mfobjects.h"
+#include "thread"
+#include "mutex"
 
 //#include "dxgi.h"
 //#include "Dxva2api.h"
@@ -39,8 +41,11 @@ public:
 	bool InitializeDevice(int device_index);
 	void EnumerateDeviceStreamsToConsole();
 	bool InitializeStream(int stream_index);
+	void SetScaleRatio(int ratio);
 
-	bool GetImage_NV12(std::vector<unsigned char>* databuffer);
+	void Start_NV12_Asynchronous_Acquisition();
+	bool New_NV12_asynchronous_image_available();
+	std::vector<unsigned char>* GetCurrentImageData();
 
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
@@ -50,8 +55,16 @@ public:
 	unsigned int GetResizedImagePixelCount();
 	float GetMaxFrameRate();
 
-	void SetScaleRatio(int ratio);
 private:
+	bool SampleImage_NV12();
+	std::mutex NV12_data_mutex;
+	std::vector<unsigned char> asynchronous_NV12_data_frontbuffer;
+	std::vector<unsigned char> asynchronous_NV12_data_backbuffer;
+	bool asynchronous_NV12_image_available = false;
+	bool continue_asynchronous_NV12_image_acquisition = false;
+	std::thread asynchronous_NV12_image_acquisition_thread;
+	void NV12_Asynchronous_Acquisition();
+
 	ID3D11Device* dev;
 	ID3D11DeviceContext* devcontext;
 	//IDirectXVideoProcessorService* p_DXvp;
