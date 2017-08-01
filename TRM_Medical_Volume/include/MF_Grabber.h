@@ -19,7 +19,7 @@
 //#include "dxgi.h"
 //#include "Dxva2api.h"
 //#pragma comment(lib, "Dxva2.lib")
-
+#include "Codecapi.h"
 #include <wmcodecdsp.h>
 #pragma comment(lib, "wmcodecdspuuid.lib")
 
@@ -76,9 +76,13 @@ private:
 	IMFMediaSource *ppSource = nullptr;
 	IMFActivate **ppDevices = nullptr;
 
+	//NV12 transform
 	IMFTransform* m_p_to_NV12DSP;
-	IMFActivate* p_activate_H264transform; //this needs to be shut down and released...
+
+	//H264 transform
 	IMFTransform* p_H264transform;
+	bool InitializeH264Encoder();
+	bool CreateH264Transform(IMFActivate** results, UINT32 results_count);
 
 	unsigned int devicecount=0;
 

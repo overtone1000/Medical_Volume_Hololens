@@ -13,12 +13,7 @@ MF_Grabber::~MF_Grabber()
 
 void MF_Grabber::ReleaseResources()
 {
-	if (p_activate_H264transform)
-	{
-		p_activate_H264transform->ShutdownObject();
-		p_activate_H264transform->Release();
-		p_activate_H264transform = nullptr;
-	}
+
 	if (p_H264transform)
 	{
 		p_H264transform->Release();
@@ -229,6 +224,198 @@ bool MF_Grabber::CreateSourceReader()
 		return true;
 	}
 
+}
+
+bool MF_Grabber::InitializeH264Encoder()
+{
+
+	CLSID* pCLSIDs;
+	UINT32 results_count;
+	IMFActivate** results;
+	//Not using right now to see all types...
+	MFT_REGISTER_TYPE_INFO input_encoderInfo;
+	input_encoderInfo.guidMajorType = MFMediaType_Video;
+	input_encoderInfo.guidSubtype = MFVideoFormat_NV12;
+	//Not using right now to see all types...
+	MFT_REGISTER_TYPE_INFO output_encoderInfo;
+	output_encoderInfo.guidMajorType = MFMediaType_Video;
+	output_encoderInfo.guidSubtype = MFVideoFormat_H264;
+
+	bool encoder_created = false;
+	
+	// H.264 Encoder class id is not exposed, so we have to enumerate	
+	//On the Dell, this returns none
+	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, NULL, &output_encoderInfo, &results, &results_count);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Couldn't enumerate hardware video encoders.");
+	}
+	if (results_count <= 0) {
+		TRM_utils::console("No hardware H.264 encoder found. Trying software.");
+	}
+	else
+	{
+		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
+		encoder_created = CreateH264Transform(results, results_count);
+	}
+
+	if (!encoder_created)
+	{
+		hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ALL, NULL, &output_encoderInfo, &results, &results_count);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Couldn't enumerate software video encoders.");
+		}
+		if (results_count <= 0)
+		{
+			TRM_utils::console("No software H.264 encoder found.");
+		}
+		else
+		{
+			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
+			encoder_created = CreateH264Transform(results, results_count);
+		}
+	}
+
+	if (!encoder_created)
+	{
+		return false;
+	}
+
+	bool parameters_set_without_error = true;
+	
+	IMFMediaType* p_H264_OutputType;
+	hr = MFCreateMediaType(&p_H264_OutputType);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error creating media type.");
+		parameters_set_without_error = false;
+	}
+	streams[stream_index].mediatype->CopyAllItems(p_H264_OutputType);
+	
+	hr = p_H264_OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting major type.");
+		parameters_set_without_error = false;
+	}
+	hr = p_H264_OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_H264);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting subtype.");
+		parameters_set_without_error = false;
+	}
+	
+	UINT32 bitrate;
+	bitrate = streams[stream_index].output_max_framerate*GetResizedImagePixelCount() * 12; //NV12 bitrate
+	hr = p_H264_OutputType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting bitrate.");
+		parameters_set_without_error = false;
+	}
+	
+	UINT64 frame_rate;
+	hr = streams[stream_index].mediatype->GetUINT64(MF_MT_FRAME_RATE, &frame_rate);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error getting framerate.");
+		parameters_set_without_error = false;
+	}
+	hr = p_H264_OutputType->SetUINT64(MF_MT_FRAME_RATE, frame_rate);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting framerate.");
+		parameters_set_without_error = false;
+	}
+
+	MFSetAttributeSize(p_H264_OutputType, MF_MT_FRAME_SIZE, GetResizedImageWidth(), GetResizedImageHeight());
+	
+	UINT32 interlace_mode = MFVideoInterlaceMode::MFVideoInterlace_Progressive;
+	hr = p_H264_OutputType->SetUINT32(MF_MT_INTERLACE_MODE, interlace_mode);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting interlaced mode to progressive.");
+		parameters_set_without_error = false;
+	}
+
+	UINT32 mpeg2_profile = eAVEncH264VProfile::eAVEncH264VProfile_Base;
+	hr = p_H264_OutputType->SetUINT32(MF_MT_MPEG2_PROFILE, mpeg2_profile);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting encoding profile.");
+		parameters_set_without_error = false;
+	}
+
+	hr = p_H264transform->SetOutputType(0, p_H264_OutputType, 0);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting output type.");
+		parameters_set_without_error = false;
+	}
+
+	hr = p_H264transform->SetInputType(0, streams[stream_index].mediatype, 0);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting input type.");
+		parameters_set_without_error = false;
+	}
+
+	return true;
+}
+
+bool MF_Grabber::CreateH264Transform(IMFActivate** results, UINT32 results_count)
+{
+	bool retval = false;
+
+	//Create H.264 Encoder MFT instance
+	if (p_H264transform)
+	{
+		p_H264transform->Release();
+		p_H264transform = nullptr;
+	}
+
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		//MFT_REGISTER_TYPE_INFO
+		UINT8* inputtypes;
+		UINT32 inputtypes_count;
+		results[n]->GetAllocatedBlob(MFT_INPUT_TYPES_Attributes, &inputtypes, &inputtypes_count);
+		MFT_REGISTER_TYPE_INFO* castinputtypes = (MFT_REGISTER_TYPE_INFO*)(inputtypes);
+
+		for (int m = 0; m < inputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
+		{
+			//TRM_utils::console(TRM_utils::tostring(n) + "." + TRM_utils::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
+			if (castinputtypes[m].guidSubtype == streams[stream_index].media_subtype)
+			{
+				TRM_utils::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
+				HRESULT hr = results[n]->ActivateObject(IID_PPV_ARGS(&p_H264transform));
+				if (hr != S_OK)
+				{
+					TRM_utils::console("Encoder creation failed.");
+				}
+				else
+				{
+					TRM_utils::console("Encoder creation successful.");
+					retval = true;
+					n = results_count;
+					break;
+				}
+			}
+		}
+		
+		CoTaskMemFree(inputtypes);
+	}
+
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		results[n]->ShutdownObject();
+		results[n]->Release();
+		results[n] = nullptr;
+	}
+	CoTaskMemFree(results);
+
+	return retval;
 }
 
 bool MF_Grabber::decode(std::vector<unsigned char>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height)
@@ -539,117 +726,11 @@ bool MF_Grabber::InitializeStream(int stream_index)
 		pColorDSPNV12OutputType = nullptr;
 	}
 
-	CLSID* pCLSIDs;
-	UINT32 results_count;
-	IMFActivate** results;
-	//Not using right now to see all types...
-	MFT_REGISTER_TYPE_INFO input_encoderInfo;
-	input_encoderInfo.guidMajorType = MFMediaType_Video;
-	input_encoderInfo.guidSubtype = MFVideoFormat_NV12;
-	//Not using right now to see all types...
-	MFT_REGISTER_TYPE_INFO output_encoderInfo;
-	output_encoderInfo.guidMajorType = MFMediaType_Video;
-	output_encoderInfo.guidSubtype = MFVideoFormat_H264;
-	// H.264 Encoder class id is not exposed, so we have to enumerate	
-	//On the Dell, this returns none
-	hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, NULL,&output_encoderInfo, &results, &results_count);
-	if (hr != S_OK)
-	{
-		TRM_utils::console("Couldn't enumerate video encoders.");
-	}
-	if (results_count <= 0) {
-		TRM_utils::console("No hardware H.264 encoder found. Trying software.");
-		hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ALL, NULL, &output_encoderInfo, &results, &results_count);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Couldn't enumerate software video encoders.");
-		}
-		if (results_count <= 0)
-		{
-			TRM_utils::console("No software H.264 encoder found.");
-		}
-		else
-		{
-			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
-		}
-	}
-	else
-	{
-		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
-	}
 
-	//Create H.264 Encoder MFT instance
-	if (p_activate_H264transform)
-	{
-		p_activate_H264transform->ShutdownObject();
-		p_activate_H264transform->Release();
-		p_activate_H264transform = nullptr;
-	}
-	if (p_H264transform)
-	{
-		p_H264transform->Release();
-		p_H264transform = nullptr;
-	}
-	IMFActivate* p_activate_H264transform_backup=nullptr;
-	for (UINT32 n = 0; n < results_count; n++)
-	{
-		//MFT_REGISTER_TYPE_INFO
-		bool release_this = true;
-		UINT8* inputtypes;
-		UINT32 inputtypes_count;
-		results[n]->GetAllocatedBlob(MFT_INPUT_TYPES_Attributes, &inputtypes, &inputtypes_count);
-		MFT_REGISTER_TYPE_INFO* castinputtypes = (MFT_REGISTER_TYPE_INFO*)(inputtypes);
-		for (int m = 0; m < inputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
-		{
-			//TRM_utils::console(TRM_utils::tostring(n) + "." + TRM_utils::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
-			if (castinputtypes[m].guidSubtype == streams[stream_index].media_subtype)
-			{
-				TRM_utils::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
-				p_activate_H264transform = results[n];
-				release_this = false;
-			}
-			else if (castinputtypes[m].guidSubtype == MFVideoFormat_YV12)
-			{
-				p_activate_H264transform_backup = results[n];
-				release_this = false;
-			}
-		}
-		if (release_this)
-		{
-			results[n]->Release();
-			results[n] = nullptr;
-		}
-		CoTaskMemFree(inputtypes);
-	}
-	CoTaskMemFree(results);
-
-	if (p_activate_H264transform == nullptr)
-	{
-		TRM_utils::console("Match for desired format " + VideoSubtype_to_String(streams[stream_index].media_subtype) + " not found.");
-		if (p_activate_H264transform_backup != nullptr)
-		{
-			TRM_utils::console("Defaulting to YV12 to H.264 encoder.");
-			TRM_utils::console("A pixel representation transform has not yet be written...");
-			p_activate_H264transform = p_activate_H264transform_backup;
-		}
-		else
-		{
-			TRM_utils::console("All detected encoders are incompatible.");
-		}
-	}
-	if (p_activate_H264transform != nullptr)
-	{
-		TRM_utils::console("Creating encoder.");
-		hr=p_activate_H264transform->ActivateObject(IID_PPV_ARGS(&p_H264transform));
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Encoder creation failed.");
-		}
-	}
-	else
-	{
-		TRM_utils::console("No potential encoder found.");
-	}
+	//
+	//H.264 Transform Initialization
+	//
+	InitializeH264Encoder();
 
 	return retval;
 }

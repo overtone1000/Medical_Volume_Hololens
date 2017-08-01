@@ -21,8 +21,8 @@ void main_console(int framecount, int bits_per_frame, int messagetime, int image
 		"%% TCP comm, " +
 		TRM_utils::tostring(round((float)idle_millis / (float)messagetime * 100)) +
 		"%% waiting)" +
-		TRM_utils::tostring(framecount*bits_per_frame/(float)messagetime) +
-		" kbps"
+		TRM_utils::tostring(framecount*bits_per_frame/(float)messagetime/1E3f) +
+		" Mbps"
 		;
 
 	TRM_utils::console(message);
