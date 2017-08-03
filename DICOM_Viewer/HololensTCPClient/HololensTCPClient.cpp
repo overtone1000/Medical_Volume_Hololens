@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 #include "thread"
-const bool enable_TCP = true;
+const bool enable_TCP = false;
 
 
 bool sending_message = false;
@@ -83,9 +83,10 @@ int main(int argc, char* argv[])
 	std::cout << "Select a device stream: ";
 	std::cin >> stream_index;
 
-	int scale_ratio;
-	std::cout << "\nEnter an integral scale factor.\nThe resolution will be decreased by this factor along each dimension.\nEnter \"1\" for no scaling.\n";
-	std::cin >> scale_ratio;
+	int scale_ratio=1;
+	//For now, try this with no scaling.
+	//std::cout << "\nEnter an integral scale factor.\nThe resolution will be decreased by this factor along each dimension.\nEnter \"1\" for no scaling.\n";
+	//std::cin >> scale_ratio;
 
 	mfgrabber.SetScaleRatio(scale_ratio);
 
