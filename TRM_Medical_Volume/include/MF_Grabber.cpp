@@ -283,6 +283,28 @@ bool MF_Grabber::InitializeH264Encoder()
 	}
 
 	bool parameters_set_without_error = true;
+
+	IMFMediaType* p_H264_InputType;
+	hr = MFCreateMediaType(&p_H264_InputType);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error creating media type.");
+		parameters_set_without_error = false;
+	}
+	streams[stream_index].mediatype->CopyAllItems(p_H264_InputType);
+
+	hr = p_H264_InputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting major type.");
+		parameters_set_without_error = false;
+	}
+	hr = p_H264_InputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Error setting subtype.");
+		parameters_set_without_error = false;
+	}
 	
 	IMFMediaType* p_H264_OutputType;
 	hr = MFCreateMediaType(&p_H264_OutputType);
@@ -354,7 +376,9 @@ bool MF_Grabber::InitializeH264Encoder()
 		parameters_set_without_error = false;
 	}
 
-	hr = p_H264transform->SetInputType(0, streams[stream_index].mediatype, 0);
+	//For now, just convert to NV12 and then to H264
+	//hr = p_H264transform->SetInputType(0, streams[stream_index].mediatype, 0);
+	hr = p_H264transform->SetInputType(0, p_H264_InputType, 0);
 	if (hr != S_OK)
 	{
 		TRM_utils::debug("Error setting input type.");
@@ -792,6 +816,150 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	return retval;
 }
 
+IMFSample* MF_Grabber::Convert_SourceSample_To_NV12(IMFSample * sample)
+{
+	MFT_OUTPUT_DATA_BUFFER pNV12data;
+	IMFSample* pconvertedNV12sample = nullptr;
+	IMFMediaBuffer* pmedbufNV12 = nullptr;
+
+	HRESULT hr = MFCreateSample(&pconvertedNV12sample);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating sample.");
+		return nullptr;
+	}
+
+	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufNV12);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating 2D media buffer.");
+		return nullptr;
+	}
+
+	hr = pconvertedNV12sample->AddBuffer(pmedbufNV12);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error adding buffer.");
+		return nullptr;
+	}
+
+	pNV12data.dwStreamID = 0;
+	pNV12data.dwStatus = 0;
+	pNV12data.pEvents = NULL;
+	pNV12data.pSample = pconvertedNV12sample;
+
+	DWORD dwDSPStatus = 0;
+	//IMFSample* pIYUVSample = NULL;
+	MFT_INPUT_STREAM_INFO info;
+	hr = m_p_to_NV12DSP->GetInputStreamInfo(0, &info);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error getting input stream info.");
+		return nullptr;
+	}
+
+	hr = m_p_to_NV12DSP->ProcessInput(0, sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing input.");
+		return nullptr;
+	}
+
+	hr = m_p_to_NV12DSP->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing output.");
+		return nullptr;
+	}
+
+	
+	if (pmedbufNV12)
+	{
+		pmedbufNV12->Release();
+		pmedbufNV12 = nullptr;
+	}
+
+	return pNV12data.pSample;
+}
+
+int MF_Grabber::Get_H264_Stream_Size()
+{
+	MFT_OUTPUT_STREAM_INFO StreamInfo;
+
+	HRESULT hr = p_H264transform->GetOutputStreamInfo(0, &StreamInfo);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error getting output stream info."); return -1;
+	}
+	return StreamInfo.cbSize;
+}
+
+IMFSample* MF_Grabber::Convert_NV12Sample_To_H264(IMFSample * sample, int streamsize)
+{
+	MFT_OUTPUT_DATA_BUFFER pH264data;
+	IMFSample* pH264sample;
+	IMFMediaBuffer* pmedbufH264 = nullptr;
+	
+
+	HRESULT hr = MFCreateSample(&pH264sample);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating sample."); return nullptr;
+	}
+
+	hr = MFCreateMemoryBuffer(streamsize, &pmedbufH264);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating memory buffer."); return nullptr;
+	}
+
+	hr = pH264sample->AddBuffer(pmedbufH264);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error adding buffer."); return nullptr;
+	}
+
+	pH264data.dwStreamID = 0;
+	pH264data.dwStatus = 0;
+	pH264data.pEvents = NULL;
+	pH264data.pSample = pH264sample;
+
+	DWORD dwDSPStatus = 0;
+	//IMFSample* pIYUVSample = NULL;
+	MFT_INPUT_STREAM_INFO info;
+	hr = p_H264transform->GetInputStreamInfo(0, &info);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error getting input stream info."); return nullptr;
+	}
+
+	hr = p_H264transform->ProcessInput(0, sample, 0);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing input."); return nullptr;
+	}
+
+	hr = p_H264transform->ProcessOutput(0, 1, &pH264data, &dwDSPStatus);
+	if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
+	{
+		TRM_utils::console("Building H.264 buffer.");
+		return nullptr;
+	}
+	else if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing output.");
+		return nullptr;
+	}
+
+	if (pmedbufH264)
+	{
+		pmedbufH264->Release();
+		pmedbufH264 = nullptr;
+	}
+
+	return pH264data.pSample;	
+}
+
 bool MF_Grabber::CreateD3DDevice()
 {
 	std::map<D3D_FEATURE_LEVEL, std::string> m;
@@ -893,21 +1061,31 @@ float MF_Grabber::GetMaxFrameRate()
 	return streams[stream_index].output_max_framerate;
 }
 
-bool MF_Grabber::SampleImage_NV12()
+int MF_Grabber::Get_Frame_Size()
+{
+	switch (output_format)
+	{
+	case NV12:
+		return ceil(1.5*GetResizedImagePixelCount());
+	case H264:
+		return Get_H264_Stream_Size();
+	default:
+		return -1;
+	}
+}
+
+bool MF_Grabber::SampleImage()
 {
 	sw_grab.start();
 
 	DWORD streamIndex, flags;
 	LONGLONG llTimeStamp;
 
-	IMFSample* pSampleSource;
+	IMFSample* psourcesample=nullptr;
 
-	IMFSample* pconvertedNV12sample = nullptr;
-	IMFSample* pconvertedH264sample = nullptr;
-	IMFMediaBuffer* pmedbufNV12 = nullptr;
-	IMFMediaBuffer* pmedbufH264 = nullptr;
-
-
+	IMFSample* pNV12sample = nullptr;
+	IMFSample* pH264sample = nullptr;
+	
 	sw_read.start();
 	HRESULT hr = pReader->ReadSample(
 		streams[stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
@@ -915,7 +1093,7 @@ bool MF_Grabber::SampleImage_NV12()
 		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
 		&flags,                         // Receives status flags.
 		&llTimeStamp,                   // Receives the time stamp
-		&pSampleSource                        // Receives the sample or NULL.
+		&psourcesample                        // Receives the sample or NULL.
 	);
 	sw_read.stop();
 
@@ -957,176 +1135,80 @@ bool MF_Grabber::SampleImage_NV12()
 		}
 	}
 
-	if (pSampleSource == nullptr)
+	if (psourcesample == nullptr)
 	{
 		return false;
 	}
 	else
 	{
-		MFT_OUTPUT_DATA_BUFFER pNV12data;
-
 		//Pixel format conversion
 		if (streams[stream_index].media_subtype != MFVideoFormat_NV12)
 		{
-
-			hr = MFCreateSample(&pconvertedNV12sample);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufNV12);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = pconvertedNV12sample->AddBuffer(pmedbufNV12);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			pNV12data.dwStreamID = 0;
-			pNV12data.dwStatus = 0;
-			pNV12data.pEvents = NULL;
-			pNV12data.pSample = pconvertedNV12sample;
-
-			DWORD dwDSPStatus = 0;
-			//IMFSample* pIYUVSample = NULL;
-			MFT_INPUT_STREAM_INFO info;
-			hr = m_p_to_NV12DSP->GetInputStreamInfo(0, &info);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = m_p_to_NV12DSP->ProcessInput(0, pSampleSource, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = m_p_to_NV12DSP->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
-			if (hr != S_OK)
-			{
-				return false;
-			}
+			pNV12sample = Convert_SourceSample_To_NV12(psourcesample);
 		}
 		else
 		{
-			pNV12data.pSample = pSampleSource;
+			pNV12sample = psourcesample;
+			psourcesample = nullptr; //So disposal works at the end of the function.
 		}
 		
-		bool try_h264 = true;
-		if (try_h264)
+		int streamsize = -1;
+
+		switch (output_format)
 		{
-			MFT_OUTPUT_DATA_BUFFER pH264data;
-			MFT_OUTPUT_STREAM_INFO StreamInfo;
-			hr = p_H264transform->GetOutputStreamInfo(0, &StreamInfo);
-			if (hr != S_OK)
+		case NV12:
+			sw_decode.start();
+			data_mutex.lock();
+			if (!decode(&asynchronous_data_backbuffer, pNV12sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 			{
+				TRM_utils::console("Contiguous buffer copy failed.");
 				return false;
 			}
-
-			hr = MFCreateSample(&pconvertedH264sample);
-			if (hr != S_OK)
+			data_mutex.unlock();
+			sw_decode.stop();
+			break;
+		case H264:
+			streamsize = Get_H264_Stream_Size();
+			pH264sample = Convert_NV12Sample_To_H264(pNV12sample, streamsize);
+			if (pH264sample != nullptr) //Not elegant, but while initially buffering, the function returns nullptr
 			{
-				return false;
-			}
-
-			hr = MFCreateMemoryBuffer(StreamInfo.cbSize, &pmedbufH264);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = pconvertedH264sample->AddBuffer(pmedbufH264);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			pH264data.dwStreamID = 0;
-			pH264data.dwStatus = 0;
-			pH264data.pEvents = NULL;
-			pH264data.pSample = pconvertedH264sample;
-
-			DWORD dwDSPStatus = 0;
-			//IMFSample* pIYUVSample = NULL;
-			MFT_INPUT_STREAM_INFO info;
-			hr = p_H264transform->GetInputStreamInfo(0, &info);
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = p_H264transform->ProcessInput(0, pNV12data.pSample, 0); 
-			if (hr != S_OK)
-			{
-				return false;
-			}
-
-			hr = p_H264transform->ProcessOutput(0, 1, &pH264data, &dwDSPStatus);
-			if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
-			{
-				TRM_utils::console("Building H.264 buffer.");
-				return false;
-			}
-			else if (hr != S_OK)
-			{
-				return false;
-			}
-
-			std::vector<unsigned char> testarr;
-			testarr.resize(StreamInfo.cbSize);
-			if (!sample_to_array_H264(&testarr, pH264data.pSample, StreamInfo.cbSize))
-			{
-				return false;
-			}
-			else
-			{
+				sw_decode.start();
+				data_mutex.lock();
+				//asynchronous_data_backbuffer.resize(streamsize);
+				if (!sample_to_array_H264(&asynchronous_data_backbuffer, pH264sample, streamsize))
+				{
+					TRM_utils::console("Error converting sample to array.");
+					return nullptr;
+				}
+				data_mutex.unlock();
+				sw_decode.stop();
 				TRM_utils::console("Successfully output. Now...do something with it!");
 			}
+			break;
+		default:
+			break;
 		}
-
-		sw_decode.start();
-		NV12_data_mutex.lock();
-		if (!decode(&asynchronous_NV12_data_backbuffer, pNV12data.pSample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
-		{
-			TRM_utils::console("Contiguous buffer copy failed.");
-			return false;
-		}
-		NV12_data_mutex.unlock();
-		sw_decode.stop();
 	}
 
 
-	if (pSampleSource)
+	if (psourcesample)
 	{
-		pSampleSource->Release();
-		pSampleSource = nullptr;
+		psourcesample->Release();
+		psourcesample = nullptr;
 	}
-	if (pconvertedNV12sample)
+
+	if (pNV12sample)
 	{
-		pconvertedNV12sample->Release();
-		pconvertedNV12sample = nullptr;
+		pNV12sample->Release();
+		pNV12sample = nullptr;
 	}
-	if (pmedbufNV12)
+	
+	if (pH264sample)
 	{
-		pmedbufNV12->Release();
-		pmedbufNV12 = nullptr;
+		pH264sample->Release();
+		pH264sample = nullptr;
 	}
-	if (pconvertedH264sample)
-	{
-		pconvertedH264sample->Release();
-		pconvertedH264sample = nullptr;
-	}
-	if (pmedbufH264)
-	{
-		pmedbufH264->Release();
-		pmedbufH264 = nullptr;
-	}
+
 
 	sw_grab.stop();
 
@@ -1146,46 +1228,48 @@ void MF_Grabber::SetScaleRatio(int ratio)
 	resize_ratio = ratio;
 }
 
-void MF_Grabber::Start_NV12_Asynchronous_Acquisition()
+void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputformat)
 {
-	continue_asynchronous_NV12_image_acquisition = false;
-	if (asynchronous_NV12_image_acquisition_thread.joinable())
+	continue_asynchronous_image_acquisition = false;
+	if (asynchronous_image_acquisition_thread.joinable())
 	{
-		asynchronous_NV12_image_acquisition_thread.join();
+		asynchronous_image_acquisition_thread.join();
 	}
 
-	NV12_data_mutex.lock();
-	asynchronous_NV12_data_frontbuffer.resize(GetResizedImagePixelCount()*1.5);
-	asynchronous_NV12_data_backbuffer.resize(asynchronous_NV12_data_frontbuffer.size());
-	NV12_data_mutex.unlock();
+	this->output_format = outputformat;
 
-	continue_asynchronous_NV12_image_acquisition = true;
-	asynchronous_NV12_image_acquisition_thread = std::thread(&MF_Grabber::NV12_Asynchronous_Acquisition, this);
+	data_mutex.lock();
+	asynchronous_data_frontbuffer.resize(Get_Frame_Size());
+	asynchronous_data_backbuffer.resize(asynchronous_data_frontbuffer.size());
+	data_mutex.unlock();
+	
+	continue_asynchronous_image_acquisition = true;
+	asynchronous_image_acquisition_thread = std::thread(&MF_Grabber::Asynchronous_Acquisition, this);
 }
 
-bool MF_Grabber::New_NV12_asynchronous_image_available()
+bool MF_Grabber::New_Asynchronous_Image_Available()
 {
-	return asynchronous_NV12_image_available;
+	return asynchronous_image_available;
 }
 
 std::vector<unsigned char>* MF_Grabber::GetCurrentImageData()
 {
-	NV12_data_mutex.lock();
-	asynchronous_NV12_data_frontbuffer=asynchronous_NV12_data_backbuffer;
-	NV12_data_mutex.unlock();
+	data_mutex.lock();
+	asynchronous_data_frontbuffer=asynchronous_data_backbuffer;
+	data_mutex.unlock();
 
-	asynchronous_NV12_image_available = false;
-	return &asynchronous_NV12_data_frontbuffer;
+	asynchronous_image_available = false;
+	return &asynchronous_data_frontbuffer;
 }
 
-void MF_Grabber::NV12_Asynchronous_Acquisition()
+void MF_Grabber::Asynchronous_Acquisition()
 {
-	asynchronous_NV12_image_available = false;
-	while (continue_asynchronous_NV12_image_acquisition)
+	asynchronous_image_available = false;
+	while (continue_asynchronous_image_acquisition)
 	{
-		if (SampleImage_NV12())
+		if (SampleImage())
 		{
-			asynchronous_NV12_image_available = true;
+			asynchronous_image_available = true;
 		}
 	}
 }

@@ -148,9 +148,10 @@ int main(int argc, char* argv[])
 
 			if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
 
-			mfgrabber.Start_NV12_Asynchronous_Acquisition();
+			mfgrabber.Start_Asynchronous_Acquisition(MF_Grabber::ImageStream_OutputFormat::H264);
 
-			bytes_per_frame = ceil(1.5*mfgrabber.GetResizedImagePixelCount());
+
+			bytes_per_frame = mfgrabber.Get_Frame_Size();
 
 			ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
 			//std::vector<XMFLOAT3> image_data(width*height);
@@ -167,7 +168,7 @@ int main(int argc, char* argv[])
 			this_millis_between_frames = sw_total.elapsed();
 			sw_total.reset();
 
-			if (mfgrabber.New_NV12_asynchronous_image_available())
+			if (mfgrabber.New_Asynchronous_Image_Available())
 			{
 				imagedata = mfgrabber.GetCurrentImageData();
 				sw_image_grab.stop();

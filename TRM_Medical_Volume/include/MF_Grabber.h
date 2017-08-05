@@ -43,8 +43,14 @@ public:
 	bool InitializeStream(int stream_index);
 	void SetScaleRatio(int ratio);
 
-	void Start_NV12_Asynchronous_Acquisition();
-	bool New_NV12_asynchronous_image_available();
+	enum ImageStream_OutputFormat
+	{
+		NV12,
+		H264
+	};
+
+	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
+	bool New_Asynchronous_Image_Available();
 	std::vector<unsigned char>* GetCurrentImageData();
 
 	unsigned int GetImageWidth();
@@ -55,15 +61,23 @@ public:
 	unsigned int GetResizedImagePixelCount();
 	float GetMaxFrameRate();
 
+	int Get_Frame_Size();
+
 private:
-	bool SampleImage_NV12();
-	std::mutex NV12_data_mutex;
-	std::vector<unsigned char> asynchronous_NV12_data_frontbuffer;
-	std::vector<unsigned char> asynchronous_NV12_data_backbuffer;
-	bool asynchronous_NV12_image_available = false;
-	bool continue_asynchronous_NV12_image_acquisition = false;
-	std::thread asynchronous_NV12_image_acquisition_thread;
-	void NV12_Asynchronous_Acquisition();
+	ImageStream_OutputFormat output_format = ImageStream_OutputFormat::NV12;
+	bool SampleImage();
+	void Asynchronous_Acquisition();
+	std::mutex data_mutex;
+	std::vector<unsigned char> asynchronous_data_frontbuffer;
+	std::vector<unsigned char> asynchronous_data_backbuffer;
+	bool asynchronous_image_available = false;
+	bool continue_asynchronous_image_acquisition = false;
+	std::thread asynchronous_image_acquisition_thread;
+	int Get_H264_Stream_Size();
+
+	IMFSample* Convert_SourceSample_To_NV12(IMFSample* sample);
+	
+	IMFSample* Convert_NV12Sample_To_H264(IMFSample* sample, int streamsize);
 
 	ID3D11Device* dev;
 	ID3D11DeviceContext* devcontext;
