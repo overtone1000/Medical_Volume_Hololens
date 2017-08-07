@@ -68,7 +68,10 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	SetTextureParameters(device, 0.5f);
 	
 	CreateNV12ImageDataBuffer();
-	
+	CreateSoftwareVideoDecoder();
+
+	//CreateHardwareVideoDecoder(device);
+
 	CreateVideoProcessor(device);
 	ConfigureVideoProcessorTextures(device);
 		
@@ -894,4 +897,200 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
 		break;
 	}
+}
+
+void ImageStream::CreateSoftwareVideoDecoder()
+{
+	UINT32 results_count;
+	IMFActivate** results;
+	MFT_REGISTER_TYPE_INFO input_decoderInfo;
+	input_decoderInfo.guidMajorType = MFMediaType_Video;
+	input_decoderInfo.guidSubtype = MFVideoFormat_H264;
+	MFT_REGISTER_TYPE_INFO output_decoderInfo;
+	output_decoderInfo.guidMajorType = MFMediaType_Video;
+	output_decoderInfo.guidSubtype = MFVideoFormat_NV12;
+
+	bool decoder_created = false;
+
+	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL, &input_decoderInfo, &output_decoderInfo, &results, &results_count);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Couldn't enumerate video decoders.");
+	}
+	if (results_count <= 0) {
+		TRM_utils::console("No H.264 decoder found.");
+	}
+	else
+	{
+		TRM_utils::console(TRM_utils::tostring(results_count) + " decoders found.");
+		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count);
+	}
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		results[n]->ShutdownObject();
+		results[n]->Release();
+		results[n] = nullptr;
+	}
+	CoTaskMemFree(results);
+}
+
+bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count)
+{
+	bool retval = false;
+
+	//Create H.264 Encoder MFT instance
+	if (p_MFh264decoder)
+	{
+		p_MFh264decoder->Release();
+		p_MFh264decoder = nullptr;
+	}
+
+	for (UINT32 n = 0; n < decoder_count; n++)
+	{
+		//MFT_REGISTER_TYPE_INFO
+		UINT8* outputtypes;
+		UINT32 outputtypes_count;
+		decoders[n]->GetAllocatedBlob(MFT_OUTPUT_TYPES_Attributes, &outputtypes, &outputtypes_count);
+		MFT_REGISTER_TYPE_INFO* castoutputtypes = (MFT_REGISTER_TYPE_INFO*)(outputtypes);
+
+		for (int m = 0; m < outputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
+		{
+			//TRM_utils::console(TRM_utils::tostring(n) + "." + TRM_utils::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
+			if (castoutputtypes[m].guidSubtype == MFVideoFormat_NV12)
+			{
+				//TRM_utils::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
+				HRESULT hr = decoders[n]->ActivateObject(IID_PPV_ARGS(&p_MFh264decoder));
+				if (hr != S_OK)
+				{
+					TRM_utils::console("Decoder creation failed.");
+				}
+				else
+				{
+					TRM_utils::console("Decoder creation successful.");
+					retval = true;
+					n = decoder_count;
+					break;
+				}
+			}
+		}
+
+		CoTaskMemFree(outputtypes);
+	}
+
+	return retval;
+}
+
+bool ImageStream::CreateHardwareVideoDecoder(ID3D11Device * device)
+{
+	if (p_videodecoder)
+	{
+		p_videodecoder->Release();
+		p_videodecoder = nullptr;
+	}
+	HRESULT hr;
+	hr = device->QueryInterface<ID3D11VideoDevice>(&p_videodevice);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Could not create video device. Cannot create video processor context.");
+		return false;
+	}
+
+	unsigned int videodecodercount = p_videodevice->GetVideoDecoderProfileCount();
+	//This returned zero on the AMD laptop. Just go with software video decoding for now.
+	D3D11_VIDEO_DECODER_DESC video_decoder_description;
+	video_decoder_description.SampleHeight = image_height;
+	video_decoder_description.SampleWidth = image_width;
+	video_decoder_description.OutputFormat = DXGI_FORMAT::DXGI_FORMAT_NV12;
+	for (unsigned int n = 0; n < videodecodercount; n++)
+	{
+		GUID decoderprofile;
+		p_videodevice->GetVideoDecoderProfile(n, &decoderprofile);
+		video_decoder_description.Guid = decoderprofile;
+
+		//Although documentation doesn't specify it, these GUIDs don't seem to be defined in UWP
+		//This is the current dead end for finding a hardware decoder for the hololens...
+		//D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT
+		//D3D11_DECODER_PROFILE_H264_MOCOMP_NOFGT;
+		//D3D11_DECODER_PROFILE_H264_VLD_NOFGT;
+
+		/*
+		if (decoderprofile == D3D11_DECODER_PROFILE_H264_IDCT_NOFGT)
+		{
+			TRM_utils::debug("Found an IDCT hardware decoder.");
+		}
+		else if (decoderprofile == D3D11_DECODER_PROFILE_H264_MOCOMP_NOFGT)
+		{
+			TRM_utils::debug("Found a MOCOMP hardware decoder.");
+		}
+		else if (decoderprofile == D3D11_DECODER_PROFILE_H264_VLD_NOFGT)
+		{
+			TRM_utils::debug("Found a VLD hardware decoder.");
+		}
+		*/
+
+		GUID testguid;
+		testguid.Data1 = 0x1b81be66;
+		testguid.Data2 = 0xa0c7;
+		testguid.Data3 = 0x11d3;
+		testguid.Data4[0] = 0xb9;
+		testguid.Data4[1] = 0x84;
+		testguid.Data4[2] = 0x00;
+		testguid.Data4[3] = 0xc0;
+		testguid.Data4[4] = 0x4f;
+		testguid.Data4[5] = 0x2e;
+		testguid.Data4[6] = 0x73;
+		testguid.Data4[7] = 0xc5;
+
+		if (decoderprofile == testguid)
+		{
+			TRM_utils::debug("Found IDCT hardware decoder.");
+			bool result = CreateHardwareDecoderFromDescription(p_videodevice, video_decoder_description);
+			if (result)
+			{
+				TRM_utils::debug("Success.");
+				return true;
+			}
+			else
+			{
+				TRM_utils::debug("Failure.");
+			}
+		}
+	}
+	return false;
+}
+
+bool ImageStream::CreateHardwareDecoderFromDescription(ID3D11VideoDevice * vd, D3D11_VIDEO_DECODER_DESC decoderdescription)
+{
+	HRESULT hr;
+	unsigned int configcount;
+	hr = vd->GetVideoDecoderConfigCount(&decoderdescription, &configcount);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't get video configuration count.");
+		return false;
+	}
+	for (unsigned int n = 0; n < configcount; n++)
+	{
+		D3D11_VIDEO_DECODER_CONFIG config;
+		hr = vd->GetVideoDecoderConfig(&decoderdescription, n, &config);
+		if (hr != S_OK)
+		{
+			TRM_utils::debug("Couldn't get video decoder configuration.");
+		}
+		else
+		{
+			TRM_utils::debug("Configuration found for this decoder. Attempting creation.");
+			hr=vd->CreateVideoDecoder(&decoderdescription, &config, &p_videodecoder);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Couldn't created decoder.");
+			}
+			else
+			{
+				TRM_utils::debug("Hardware decoder created.");
+				return true;
+			}
+		}
+	}
+	return false;
 }

@@ -10,28 +10,36 @@
 #include "TCP.h"
 #include "ImageStream_TCPConstants.h"
 
-//Trying MF...not all of these are totally necessary...
-/*
-#include "Mfidl.h"
+//For video decoder
 #include "Mfapi.h"
-#include "Mfplay.h"
-#include "Mfreadwrite.h"
-#include "Mferror.h"
-#include "Propvarutil.h""
+#include "Mftransform.h"
+#pragma comment(lib, "Mfuuid.lib") //resolves several external declarations (GUIDs mostly...)
 
-#include <wmcodecdsp.h>
-#pragma comment(lib, "wmcodecdspuuid.lib")
+//Trying MF...not all of these are totally necessary...
 
-#pragma comment(lib, "Mfuuid.lib")
-#pragma comment(lib, "Mfplat.lib")
-#pragma comment(lib, "Mf.lib")
-#pragma comment(lib, "Mfreadwrite.lib")
-*/
+//#include "Mfidl.h"
+//#include "Mfapi.h"
+//#include "Mfplay.h"
+//#include "Mfreadwrite.h"
+//#include "Mferror.h"
+//#include "Propvarutil.h""
+
+//#include <wmcodecdsp.h>
+//#pragma comment(lib, "wmcodecdspuuid.lib")
+//#pragma comment(lib, "Mfplat.lib")
+
+//#pragma comment(lib, "Mf.lib")
+//#pragma comment(lib, "Mfreadwrite.lib")
+
 //Trying MF....
 
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
+
+
+DEFINE_GUID(D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT, 0x1b81be66, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
+
 
 class ImageStream:public RegularGrid_SpatialModel, protected TCP
 {
@@ -53,10 +61,22 @@ private:
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
-	//Vide processor stuff
+	//Video stuff
 	ID3D11VideoDevice* p_videodevice;
 	ID3D11VideoContext* p_videocontext; //To avoid thread safety, don't keep a reference to this.
+
+	//Video decoding stuff
+	//For converting H264 to NV12
+	IMFTransform* p_MFh264decoder;
 	ID3D11VideoDecoder* p_videodecoder;
+	void CreateSoftwareVideoDecoder();
+	bool CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count);
+	bool CreateHardwareVideoDecoder(ID3D11Device* device);
+	bool CreateHardwareDecoderFromDescription(ID3D11VideoDevice* vd, D3D11_VIDEO_DECODER_DESC decoderdescription);
+
+	//Video processor stuff. This was a previous attempt to convert NV12 to RGB.
+	//The object creation succeeded on the HoloLens but failed on the emulator.
+	//This was abandoned in favor of simply loading NV12 directly into textures.
 	ID3D11VideoProcessorEnumerator1* p_vpe;
 	ID3D11VideoProcessor* p_NV12toRGB32processor;
 	ID3D11VideoProcessorOutputView* p_vpov;

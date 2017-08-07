@@ -258,6 +258,13 @@ bool MF_Grabber::InitializeH264Encoder()
 		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
 		encoder_created = CreateH264Transform(results, results_count);
 	}
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		results[n]->ShutdownObject();
+		results[n]->Release();
+		results[n] = nullptr;
+	}
+	CoTaskMemFree(results);
 
 	if (!encoder_created)
 	{
@@ -275,6 +282,13 @@ bool MF_Grabber::InitializeH264Encoder()
 			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
 			encoder_created = CreateH264Transform(results, results_count);
 		}
+		for (UINT32 n = 0; n < results_count; n++)
+		{
+			results[n]->ShutdownObject();
+			results[n]->Release();
+			results[n] = nullptr;
+		}
+		CoTaskMemFree(results);
 	}
 
 	if (!encoder_created)
@@ -448,14 +462,6 @@ bool MF_Grabber::CreateH264Transform(IMFActivate** results, UINT32 results_count
 		
 		CoTaskMemFree(inputtypes);
 	}
-
-	for (UINT32 n = 0; n < results_count; n++)
-	{
-		results[n]->ShutdownObject();
-		results[n]->Release();
-		results[n] = nullptr;
-	}
-	CoTaskMemFree(results);
 
 	return retval;
 }
