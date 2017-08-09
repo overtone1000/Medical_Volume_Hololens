@@ -9,11 +9,13 @@
 #include <thread>
 #include "TCP.h"
 #include "ImageStream_TCPConstants.h"
+#include "MF_Functions.h"
 
 //For video decoder
 #include "Mfapi.h"
 #include "Mftransform.h"
 #pragma comment(lib, "Mfuuid.lib") //resolves several external declarations (GUIDs mostly...)
+#include "Mferror.h"
 
 //Trying MF...not all of these are totally necessary...
 
@@ -73,6 +75,7 @@ private:
 	bool CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count);
 	bool CreateHardwareVideoDecoder(ID3D11Device* device);
 	bool CreateHardwareDecoderFromDescription(ID3D11VideoDevice* vd, D3D11_VIDEO_DECODER_DESC decoderdescription);
+	bool DecodeH264(unsigned char* data, int data_length);
 
 	//Video processor stuff. This was a previous attempt to convert NV12 to RGB.
 	//The object creation succeeded on the HoloLens but failed on the emulator.

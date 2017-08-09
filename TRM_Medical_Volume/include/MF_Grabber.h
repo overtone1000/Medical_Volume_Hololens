@@ -15,6 +15,7 @@
 #include "Mfobjects.h"
 #include "thread"
 #include "mutex"
+#include "MF_Functions.h"
 
 //#include "dxgi.h"
 //#include "Dxva2api.h"
@@ -116,10 +117,6 @@ private:
 			}
 		}
 	};
-
-	//static bool convert_sample_format(IMFSample* p_input, GUID input_format, IMFSample* p_output, GUID output_format);
-	static bool sample_to_array_H264(std::vector<unsigned char>* databuffer, IMFSample* pSample, int size);
-	static bool decode(std::vector<unsigned char>* databuffer, IMFSample* pSample, GUID sample_format, int width, int height);
 
 	int stream_index;
 	std::vector<Stream> streams;

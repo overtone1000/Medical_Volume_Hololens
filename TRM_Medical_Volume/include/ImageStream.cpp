@@ -893,6 +893,14 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 			update_texture_NV12 = true;
 		}
 		break;
+	case ImageStream_TCPConstants::Commands::update_image_dataH264:
+		if (!set_texture_parameters_flag)
+		{
+			
+			DecodeH264((unsigned char*)data.data(), data.size());
+			update_texture_NV12 = true;
+		}
+		break;
 	default:
 		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
 		break;
@@ -932,6 +940,41 @@ void ImageStream::CreateSoftwareVideoDecoder()
 		results[n] = nullptr;
 	}
 	CoTaskMemFree(results);
+
+	//ICodecAPI is not available on UWP. Can't set AVLowLatencyMode flag.
+	/*
+	if (decoder_created)
+	{
+		bool parameters_set_without_error = true;
+		//ICodecAPI* p_H264transformCodecAPI;
+		//hr = p_MFh264decoder->QueryInterface<ICodecAPI>(&p_H264transformCodecAPI);
+		//if (hr != S_OK)
+		//{
+		//	TRM_utils::debug("Error getting codec API interface.");
+		//	parameters_set_without_error = false;
+		//}
+		VARIANT latencymode;
+		latencymode.boolVal = VARIANT_TRUE;
+		latencymode.vt = VT_BOOL;
+		//GUID latguid = CODECAPI_AVLowLatencyMode;
+		//IMFAttributes	* p_encoder_att;
+		//hr = p_MFh264decoder->QueryInterface<IMFAttributes>(&p_encoder_att);
+		//if (hr != S_OK)
+		//{
+		//	TRM_utils::debug("Couldn't get attributes interface.");
+		//	parameters_set_without_error = false;
+		//}
+		//hr=p_encoder_att->SetBlob(CODECAPI_AVLowLatencyMode, (const UINT8*)&latencymode, sizeof(latencymode));
+		//hr = p_H264transformCodecAPI->SetValue(&latguid, &latencymode);
+		//p_MFh264decoder->GetAttributes()
+		//if (hr != S_OK)
+		//{
+		//	TRM_utils::debug("Error setting latency mode.");
+		//	parameters_set_without_error = false;
+		//}
+		//TRM_utils::debug("Create software video decoder completed.");
+	}
+	*/
 }
 
 bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count)
@@ -1093,4 +1136,73 @@ bool ImageStream::CreateHardwareDecoderFromDescription(ID3D11VideoDevice * vd, D
 		}
 	}
 	return false;
+}
+
+bool ImageStream::DecodeH264(unsigned char * data, int data_length)
+{
+	HRESULT hr;
+
+	IMFSample * pH264sample;
+	IMFSample * pNV12sample=nullptr;
+	IMFMediaBuffer* pmedbufH264 = nullptr;
+
+	hr = MFCreateSample(&pH264sample);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating sample."); 
+		return false;
+	}
+
+	hr = MFCreateMemoryBuffer(data_length, &pmedbufH264);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating memory buffer.");
+		return false;
+	}
+
+	hr = pH264sample->AddBuffer(pmedbufH264);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error adding buffer."); 
+		return false;
+	}
+
+	hr = p_MFh264decoder->ProcessInput(0, pH264sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing input.");
+		return false;
+	}
+
+	MFT_OUTPUT_DATA_BUFFER pNV12data;
+	pNV12data.dwStreamID = 0;
+	pNV12data.dwStatus = 0;
+	pNV12data.pEvents = NULL;
+	pNV12data.pSample = pNV12sample;
+	DWORD dwDSPStatus = 0;
+
+	hr = p_MFh264decoder->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+	if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
+	{
+		TRM_utils::console("Building H.264 buffer.");
+		return false;
+	}
+	else if (hr != S_OK)
+	{
+		TRM_utils::console("Error processing output.");
+		return false;
+	}
+
+	bool array_output_success;
+	image_data_buffer_mutex_NV12.lock();
+	array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+	image_data_buffer_mutex_NV12.unlock();
+
+	if (!array_output_success)
+	{
+		TRM_utils::console("Error converting sample to array.");
+		return false;
+	}
+
+	return true;
 }

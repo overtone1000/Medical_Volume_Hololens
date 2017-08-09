@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 #include "thread"
-const bool enable_TCP = false;
+const bool enable_TCP = true;
 
 
 bool sending_message = false;
@@ -87,8 +87,14 @@ int main(int argc, char* argv[])
 	//For now, try this with no scaling.
 	//std::cout << "\nEnter an integral scale factor.\nThe resolution will be decreased by this factor along each dimension.\nEnter \"1\" for no scaling.\n";
 	//std::cin >> scale_ratio;
-
 	mfgrabber.SetScaleRatio(scale_ratio);
+
+	int user_selected_output_format_int;
+	std::cout << "Select output format:\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << ". Uncompressed (NV12)\n"; 
+	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << ". Compressed (h.264)\n";
+	std::cin >> user_selected_output_format_int;
+	MF_Grabber::ImageStream_OutputFormat user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)user_selected_output_format_int;
 
 	if (!mfgrabber.InitializeStream(stream_index)) //This needs to be called after ScaleRatio
 	{
@@ -148,12 +154,23 @@ int main(int argc, char* argv[])
 
 			if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
 
-			mfgrabber.Start_Asynchronous_Acquisition(MF_Grabber::ImageStream_OutputFormat::H264);
-
+			mfgrabber.Start_Asynchronous_Acquisition(user_selected_output_format);
 
 			bytes_per_frame = mfgrabber.Get_Frame_Size();
 
-			ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
+			switch (user_selected_output_format)
+			{
+			case MF_Grabber::ImageStream_OutputFormat::NV12:
+				ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
+				break;
+			case MF_Grabber::ImageStream_OutputFormat::H264:
+				ch.command = ImageStream_TCPConstants::Commands::update_image_dataH264;
+				break;
+			default:
+				return EXIT_FAILURE;
+				break;
+			}
+			
 			//std::vector<XMFLOAT3> image_data(width*height);
 			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
 			ch.command_length = bytes_per_frame;

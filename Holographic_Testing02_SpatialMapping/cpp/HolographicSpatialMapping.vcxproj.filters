@@ -156,6 +156,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
       <Filter>TRM\Streamer</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp">
+      <Filter>TRM\Streamer</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -276,6 +279,9 @@
       <Filter>TRM\Streamer</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h">
+      <Filter>TRM\Streamer</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h">
       <Filter>TRM\Streamer</Filter>
     </ClInclude>
   </ItemGroup>
