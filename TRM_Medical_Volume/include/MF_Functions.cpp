@@ -2,7 +2,7 @@
 #include "MF_Functions.h"
 #include "MF_Functions.h"
 
-bool MF_Functions::sample_to_array_H264(std::vector<unsigned char>* databuffer, IMFSample * pSample, int size)
+bool MF_Functions::sample_to_array_H264(std::vector<unsigned char>* databuffer, IMFSample * pSample, int* size)
 {
 	HRESULT hr;
 	bool retval = true;
@@ -18,7 +18,7 @@ bool MF_Functions::sample_to_array_H264(std::vector<unsigned char>* databuffer, 
 
 	BYTE* rawbuffer;
 	DWORD length;
-	DWORD maxsize = size;
+	DWORD maxsize = *size;
 	hr = pBuffer->Lock(&rawbuffer, &maxsize, &length);
 	if (hr != S_OK)
 	{
@@ -26,12 +26,21 @@ bool MF_Functions::sample_to_array_H264(std::vector<unsigned char>* databuffer, 
 		retval = false;
 	}
 
-	if (databuffer->size() != size)
+	if (databuffer->size() <= length)
 	{
-		databuffer->resize(size);
+		databuffer->resize(length);
 	}
 
-	databuffer->assign(rawbuffer, rawbuffer + size);
+	*size = length;
+
+	/*
+	if (size != length)
+	{
+		TRM_utils::console("Size discrepancy");
+	}
+	*/
+
+	databuffer->assign(rawbuffer, rawbuffer + length);
 
 	if (pBuffer)
 	{

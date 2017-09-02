@@ -32,6 +32,12 @@
 class MF_Grabber
 {
 public:
+	struct Image_For_Comm
+	{
+		std::vector<unsigned char>* imagedata;
+		unsigned int length;
+	};
+
 	MF_Grabber();
 	~MF_Grabber();
 
@@ -52,7 +58,8 @@ public:
 
 	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
 	bool New_Asynchronous_Image_Available();
-	std::vector<unsigned char>* GetCurrentImageData();
+
+	Image_For_Comm GetCurrentImageData();
 
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
@@ -70,7 +77,9 @@ private:
 	void Asynchronous_Acquisition();
 	std::mutex data_mutex;
 	std::vector<unsigned char> asynchronous_data_frontbuffer;
+	int current_frontbuffer_size = 0;
 	std::vector<unsigned char> asynchronous_data_backbuffer;
+	int current_backbuffer_size = 0;
 	bool asynchronous_image_available = false;
 	bool continue_asynchronous_image_acquisition = false;
 	std::thread asynchronous_image_acquisition_thread;

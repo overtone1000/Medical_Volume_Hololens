@@ -131,9 +131,8 @@ int main(int argc, char* argv[])
 	int message_millis = 5000;
 	int framecount = 0;
 
-	std::vector<unsigned char>* imagedata;
 
-	int bytes_per_frame=0;
+	//int bytes_per_frame=0;
 
 	while (continue_loop)
 	{
@@ -156,7 +155,7 @@ int main(int argc, char* argv[])
 
 			mfgrabber.Start_Asynchronous_Acquisition(user_selected_output_format);
 
-			bytes_per_frame = mfgrabber.Get_Frame_Size();
+			//bytes_per_frame = mfgrabber.Get_Frame_Size();
 
 			switch (user_selected_output_format)
 			{
@@ -173,7 +172,6 @@ int main(int argc, char* argv[])
 			
 			//std::vector<XMFLOAT3> image_data(width*height);
 			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
-			ch.command_length = bytes_per_frame;
 			initialize_TCP = false;
 		}
 
@@ -187,20 +185,23 @@ int main(int argc, char* argv[])
 
 			if (mfgrabber.New_Asynchronous_Image_Available())
 			{
-				imagedata = mfgrabber.GetCurrentImageData();
+				MF_Grabber::Image_For_Comm thisimage= mfgrabber.GetCurrentImageData();
+
+				ch.command_length = thisimage.length;
+
 				sw_image_grab.stop();
 
 				framecount++;
 				if (enable_TCP) { 
 					sw_tcp.start();
-					initialize_TCP = !tcp_client.SendToServer(ch, (char*)imagedata->data());
+					initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
 					sw_tcp.stop();
 				}
 				int messagetime = sw_message.elapsed();
 				if (messagetime > message_millis)
 				{
 					//Console output was slowing down TCP comm, so moved to another thread.
-					asynchronous_console(framecount, bytes_per_frame*8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+					asynchronous_console(framecount, thisimage.length *8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
 
 					sw_message.reset();
 					sw_image_grab.reset();

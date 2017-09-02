@@ -1045,8 +1045,8 @@ bool MF_Grabber::SampleImage()
 			pNV12sample = psourcesample;
 			psourcesample = nullptr; //So disposal works at the end of the function.
 		}
-		
-		int streamsize = -1;
+
+		int streamsize = 0;
 
 		switch (output_format)
 		{
@@ -1069,7 +1069,7 @@ bool MF_Grabber::SampleImage()
 				sw_decode.start();
 				data_mutex.lock();
 				//asynchronous_data_backbuffer.resize(streamsize);
-				if (!MF_Functions::sample_to_array_H264(&asynchronous_data_backbuffer, pH264sample, streamsize))
+				if (!MF_Functions::sample_to_array_H264(&asynchronous_data_backbuffer, pH264sample, &current_backbuffer_size))
 				{
 					TRM_utils::console("Error converting sample to array.");
 					return nullptr;
@@ -1146,14 +1146,21 @@ bool MF_Grabber::New_Asynchronous_Image_Available()
 	return asynchronous_image_available;
 }
 
-std::vector<unsigned char>* MF_Grabber::GetCurrentImageData()
+MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageData()
 {
+	Image_For_Comm retval;
+
 	data_mutex.lock();
 	asynchronous_data_frontbuffer=asynchronous_data_backbuffer;
+	current_frontbuffer_size = current_backbuffer_size;
 	data_mutex.unlock();
 
 	asynchronous_image_available = false;
-	return &asynchronous_data_frontbuffer;
+
+	retval.imagedata = &asynchronous_data_frontbuffer;
+	retval.length = current_frontbuffer_size;
+
+	return retval;
 }
 
 void MF_Grabber::Asynchronous_Acquisition()
