@@ -53,7 +53,8 @@ public:
 	enum ImageStream_OutputFormat
 	{
 		NV12,
-		H264
+		H264,
+		WMV9
 	};
 
 	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
@@ -73,6 +74,8 @@ public:
 
 private:
 	ImageStream_OutputFormat output_format = ImageStream_OutputFormat::NV12;
+	bool discard_frames = false;
+
 	bool SampleImage();
 	void Asynchronous_Acquisition();
 	std::mutex data_mutex;
@@ -83,11 +86,6 @@ private:
 	bool asynchronous_image_available = false;
 	bool continue_asynchronous_image_acquisition = false;
 	std::thread asynchronous_image_acquisition_thread;
-	int Get_H264_Stream_Size();
-
-	IMFSample* Convert_SourceSample_To_NV12(IMFSample* sample);
-	
-	IMFSample* Convert_NV12Sample_To_H264(IMFSample* sample, int streamsize);
 
 	ID3D11Device* dev;
 	ID3D11DeviceContext* devcontext;
@@ -102,14 +100,9 @@ private:
 
 	//NV12 transform
 	IMFTransform* m_p_to_NV12DSP;
+	IMFSample* Convert_SourceSample_To_NV12(IMFSample* sample);
 
-	//H264 transform
-	IMFTransform* p_H264transform;
-	bool InitializeH264Encoder();
-	bool CreateH264Transform(IMFActivate** results, UINT32 results_count);
-
-	unsigned int devicecount=0;
-
+	//Compressed General
 	struct Stream
 	{
 		int index;
@@ -126,9 +119,27 @@ private:
 			}
 		}
 	};
+	static int Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform);
+	static IMFSample* Transform_NV12Sample(IMFTransform* ptransform, IMFSample* sample, int streamsize);
+	bool CompressedSample_To_Array(IMFTransform* ptransform, IMFSample* pNV12sample);
+	bool CreateTransform(IMFTransform** p_transform, IMFActivate** results, UINT32 results_count);
 
-	int stream_index;
-	std::vector<Stream> streams;
+	//H264 transform
+	IMFTransform* p_H264transform;
+	bool InitializeH264Encoder();
+	//bool CreateH264Transform(IMFActivate** results, UINT32 results_count);
+
+	//MJPEG transform
+	IMFTransform* p_WMV9transform;
+	bool InitializeWMV9Encoder();
+	//bool CreateMJPEGTransform(IMFActivate** results, UINT32 results_count);
+
+	unsigned int devicecount=0;
+
+	
+
+	int preserved_stream_index;
+	std::vector<Stream> input_streams;
 
 	bool FindDeviceStreams();
 

@@ -1097,6 +1097,28 @@ void ImageStream::CreateSoftwareVideoDecoder()
 			}
 		}
 
+		if (decoder_created)
+		{
+			IMFAttributes* pattributes;
+			hr = p_MFh264decoder->GetAttributes(&pattributes);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Couldn't get attributes.");
+			}
+			BOOL lowlatency = true;
+			hr = pattributes->SetUINT32(MF_LOW_LATENCY, lowlatency);
+			if (hr != S_OK)
+			{
+				TRM_utils::debug("Couldn't set low latency mode.");
+			}
+
+			if (pattributes)
+			{
+				pattributes->Release();
+				pattributes = nullptr;
+			}
+		}
+
 		/*
 		hr = p_MFh264decoder->ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, NULL);
 		if (hr != S_OK)
@@ -1283,7 +1305,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	HRESULT hr;
 
 	IMFSample * pH264sample=nullptr;
-	IMFSample * pNV12sample=nullptr;
+	
 	IMFMediaBuffer* pmedbufH264 = nullptr;
 
 	bool continue_function = true;
@@ -1291,13 +1313,6 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	if (continue_function)
 	{
 		hr = MFCreateSample(&pH264sample);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error creating sample.");
-			continue_function = false;
-		}
-
-		hr = MFCreateSample(&pNV12sample);
 		if (hr != S_OK)
 		{
 			TRM_utils::console("Error creating sample.");
@@ -1378,7 +1393,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 
 	if (continue_function)
 	{
-		//This aren't in the sample...
+		//These aren't in the sample...
 		/*
 		UINT64 vpt;
 		hr = pH264sample->GetUINT64(MFSampleExtension_VideoEncodePictureType, &vpt);
@@ -1402,12 +1417,21 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 			continue_function = false;
 		}
 		*/
+
+		/* Not sure this is right. 
 		hr = pH264sample->SetUINT32(MFSampleExtension_CleanPoint, TRUE);
 		if (hr != S_OK)
 		{
 			TRM_utils::console("Error setting MFSampleExtension_CleanPoint.");
 			continue_function = false;
 		}
+		*/
+	}
+
+	//Process output to avoid skipping inputs
+	if (continue_function)
+	{
+		ProcessH264Output();
 	}
 
 	if (continue_function)
@@ -1439,35 +1463,109 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 			TRM_utils::console("Error processing input.");
 			continue_function = false;
 		}
+	}
 
-		DWORD outputstatus;
-		p_MFh264decoder->GetOutputStatus(&outputstatus);
-		if (hr != S_OK)
+	//Process output again for now. Maybe can eventually do away with one call to Processoutput from this function.
+	if (continue_function)
+	{
+		ProcessH264Output();
+	}
+	
+	if (pH264sample)
+	{
+		pH264sample->Release();
+		pH264sample = nullptr;
+	}
+	
+	if (pmedbufH264)
+	{
+		pmedbufH264->Release();
+		pmedbufH264 = nullptr;
+	}
+	return true;
+}
+
+void ImageStream::ProcessH264Output()
+{
+	bool continue_function = true;
+	HRESULT hr;
+
+	IMFSample * pNV12sample = nullptr;
+	IMFMediaType* poutputtype = nullptr;
+	IMFMediaBuffer* pbackbuffer = nullptr;
+
+	DWORD outputstatus;
+	hr = p_MFh264decoder->GetOutputStatus(&outputstatus);
+	if (hr != S_OK)
+	{
+		if (hr == MF_E_NOTACCEPTING)
 		{
-			if (hr == MF_E_NOTACCEPTING)
-			{
-				TRM_utils::console("Can't get output status. Need to process input..");
-			}
-			else if (hr == E_NOTIMPL)
-			{
-				TRM_utils::console("GetOutputStatus not implemented. Call to ProcessOutput will determine whether ouptut is available.");
-			}
-			else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
-			{
-				TRM_utils::console("Transform type not set.");
-			}
-			else
-			{
-				TRM_utils::console("Couldn't get output status.");
-				continue_function = false;
-			}
-		}		
-		else if (outputstatus != MFT_OUTPUT_STATUS_SAMPLE_READY)
+			TRM_utils::console("MF_E_NOTACCEPTING");
+		}
+		else if (hr == E_NOTIMPL)
 		{
-			TRM_utils::console("Output isn't available.");
-			//continue_function = false; //one sample described that this flag never gets set.
+			TRM_utils::console("GetOutputStatus not implemented. Call to ProcessOutput will determine whether ouptut is available.");
+		}
+		else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
+		{
+			TRM_utils::console("Transform type not set.");
+		}
+		else
+		{
+			TRM_utils::console("Couldn't get output status.");
 		}
 	}
+	else if (outputstatus != MFT_OUTPUT_STATUS_SAMPLE_READY)
+	{
+		TRM_utils::console("Output isn't available.");
+		//continue_function = false; //one sample described that this flag never gets set.
+	}
+
+	MFT_OUTPUT_STREAM_INFO osi;
+	hr = p_MFh264decoder->GetOutputStreamInfo(0, &osi);
+
+	if (osi.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+	{
+		//Transform should be able to allocate samples on its own
+	}
+	else
+	{
+		hr = MFCreateSample(&pNV12sample);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating sample.");
+			continue_function = false;
+		}
+		
+		hr = p_MFh264decoder->GetOutputCurrentType(0, &poutputtype);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error getting urrent output type");
+			continue_function = false;
+		}
+		
+		hr = MFCreateMediaBufferFromMediaType(poutputtype, 0, 0, 0, &pbackbuffer);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating media backbuffer.");
+			continue_function = false;
+		}
+
+		hr = pNV12sample->RemoveAllBuffers();
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error removing buffers.");
+			continue_function = false;
+		}
+
+		hr = pNV12sample->AddBuffer(pbackbuffer);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error adding backbuffer");
+			continue_function = false;
+		}
+	}
+	
 
 	MFT_OUTPUT_DATA_BUFFER pNV12data;
 	pNV12data.dwStreamID = 0;
@@ -1478,64 +1576,147 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 
 	if (continue_function)
 	{
-		hr = p_MFh264decoder->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+		bool keep_processing = true;
+		bool valid_image_acquired = false;
+		while (keep_processing && continue_function)
+		{
+			hr = p_MFh264decoder->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus);
+			if (hr == E_FAIL)
+			{
+				TRM_utils::debug("Not sure why process output is failing here.");
+				continue_function = false;
+			}
+			else if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
+			{
+				TRM_utils::console("Building H.264 buffer.");
+				continue_function = false;
+				keep_processing = false;
+			}
+			else if (hr == MF_E_TRANSFORM_STREAM_CHANGE)
+			{
+				TRM_utils::console("Stream renegotiation required.");
+				//continue_function = false;
+			}
+			else if (hr != S_OK)
+			{
+				TRM_utils::console("Error processing output.");
+				continue_function = false;
+			}
+			else if (hr == S_OK)
+			{
+				valid_image_acquired = true;
+			}
 
-		if (dwDSPStatus & MFT_PROCESS_OUTPUT_STATUS_NEW_STREAMS)
-		{
-			//https://msdn.microsoft.com/en-us/library/windows/desktop/ms699875(v=vs.85).aspx
-			TRM_utils::console("New output streams created.");
-			DWORD instreamcount;
-			DWORD outstreamcount;
-			p_MFh264decoder->GetStreamCount(&instreamcount, &outstreamcount);
-			p_MFh264decoder->GetStreamIDs(
+			if (dwDSPStatus & MFT_PROCESS_OUTPUT_STATUS_NEW_STREAMS)
+			{
+				continue_function = HandleH264StreamChange();
+			}
 		}
 
-		if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
+		if (valid_image_acquired)
 		{
-			TRM_utils::console("Building H.264 buffer.");
-			continue_function = false;
-		}
-		else if (hr == MF_E_TRANSFORM_STREAM_CHANGE)
-		{
-			TRM_utils::console("Stream renegotiation required.");
-			continue_function = false;
-		}
-		else if (hr != S_OK)
-		{
-			TRM_utils::console("Error processing output.");
-			continue_function = false;
+			bool array_output_success;
+			image_data_buffer_mutex_NV12.lock();
+			array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			image_data_buffer_mutex_NV12.unlock();
+
+			if (!array_output_success)
+			{
+				TRM_utils::console("Error converting sample to array.");
+				continue_function = false;
+			}
 		}
 	}
+	
 
-
-	if (continue_function)
-	{
-		bool array_output_success;
-		image_data_buffer_mutex_NV12.lock();
-		array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
-		image_data_buffer_mutex_NV12.unlock();
-
-		if (!array_output_success)
-		{
-			TRM_utils::console("Error converting sample to array.");
-			continue_function = false;
-		}
-	}
-
-	if (pH264sample)
-	{
-		pH264sample->Release();
-		pH264sample = nullptr;
-	}
 	if (pNV12sample)
 	{
 		pNV12sample->Release();
 		pNV12sample = nullptr;
 	}
-	if (pmedbufH264)
+	if (poutputtype)
 	{
-		pmedbufH264->Release();
-		pmedbufH264 = nullptr;
+		poutputtype->Release();
+		poutputtype = nullptr;
 	}
-	return true;
+	if (pbackbuffer)
+	{
+		pbackbuffer->Release();
+		pbackbuffer = nullptr;
+	}
+}
+
+bool ImageStream::HandleH264StreamChange()
+{
+	HRESULT hr;
+	bool retval = true;
+
+	//https://msdn.microsoft.com/en-us/library/windows/desktop/ms699875(v=vs.85).aspx
+	TRM_utils::console("New output streams created.");
+	DWORD instreamcount;
+	DWORD outstreamcount;
+	p_MFh264decoder->GetStreamCount(&instreamcount, &outstreamcount);
+	std::vector<DWORD> instreamIDs(instreamcount);
+	std::vector<DWORD> outstreamIDs(outstreamcount);
+	p_MFh264decoder->GetStreamIDs(instreamcount, instreamIDs.data(), outstreamcount, outstreamIDs.data());
+
+	IMFMediaType* outputtype;
+	hr = MFCreateMediaType(&outputtype);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't create media type.");
+		retval = false;
+	}
+	outputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	outputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
+
+	for (auto it = outstreamIDs.begin(); it != outstreamIDs.end(); it++)
+	{
+		hr = p_MFh264decoder->GetOutputAvailableType(*it, 0, &outputtype);
+		if (hr != S_OK)
+		{
+			TRM_utils::debug("Couldn't get output available type during stream change.");
+			retval = false;
+		}
+		else
+		{
+			hr = p_MFh264decoder->SetOutputType(*it, outputtype, 0);
+			if (hr == S_OK)
+			{
+				break;
+			}
+			else
+			{
+				TRM_utils::debug("Couldn't set output available type during stream change.");
+				retval = false;
+			}
+		}
+	}
+
+	IMFAttributes* pattributes;
+	hr = p_MFh264decoder->GetAttributes(&pattributes);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't get attributes.");
+	}
+	BOOL lowlatency = true;
+	hr = pattributes->SetUINT32(MF_LOW_LATENCY, lowlatency);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't set low latency mode.");
+	}
+
+	if (pattributes)
+	{
+		pattributes->Release();
+		pattributes = nullptr;
+	}
+
+	if (outputtype)
+	{
+		outputtype->Release();
+		outputtype = nullptr;
+	}
+
+	return retval;
 }

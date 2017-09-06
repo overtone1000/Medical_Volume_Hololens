@@ -2,7 +2,7 @@
 #include "MF_Functions.h"
 #include "MF_Functions.h"
 
-bool MF_Functions::sample_to_array_H264(std::vector<unsigned char>* databuffer, IMFSample * pSample, int* size)
+bool MF_Functions::sample_to_array_compressedgeneric(std::vector<unsigned char>* databuffer, IMFSample * pSample, int* size)
 {
 	HRESULT hr;
 	bool retval = true;
@@ -61,7 +61,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Contiguous buffer conversion failed.");
-		retval = false;
+		return false;
 	}
 
 	IMF2DBuffer2 * p2DBuffer;

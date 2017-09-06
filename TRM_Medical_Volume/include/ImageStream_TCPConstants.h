@@ -7,6 +7,7 @@ namespace ImageStream_TCPConstants
 	{
 		set_image_parameters,
 		update_image_dataNV12,
-		update_image_dataH264
+		update_image_dataH264,
+		update_image_dataWMV9
 	};
 };
