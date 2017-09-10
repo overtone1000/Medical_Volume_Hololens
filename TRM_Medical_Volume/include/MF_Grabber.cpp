@@ -9,6 +9,7 @@ MF_Grabber::MF_Grabber()
 MF_Grabber::~MF_Grabber()
 {
 	CoUninitialize();
+	ReleaseResources();
 }
 
 void MF_Grabber::ReleaseResources()
@@ -60,6 +61,17 @@ void MF_Grabber::ReleaseResources()
 		it->Release();
 	}
 	input_streams.clear();
+
+	if (h_jpegCompressor)
+	{
+		tjDestroy(h_jpegCompressor);
+	}
+
+	if (jpeg_buffer)
+	{
+		tjFree(jpeg_buffer);
+		jpeg_buffer = nullptr;
+	}
 
 	MFShutdown();
 }
@@ -467,199 +479,76 @@ bool MF_Grabber::InitializeH264Encoder()
 	return true;
 }
 
-bool MF_Grabber::InitializeWMV9Encoder()
+bool MF_Grabber::InitializeJPEGEncoder()
 {
-	CLSID* pCLSIDs;
-	UINT32 results_count;
-	IMFActivate** results;
-	//Not using right now to see all types...
-	MFT_REGISTER_TYPE_INFO input_encoderInfo;
-	input_encoderInfo.guidMajorType = MFMediaType_Video;
-	input_encoderInfo.guidSubtype = MFVideoFormat_NV12;
-	//Not using right now to see all types...
-	MFT_REGISTER_TYPE_INFO output_encoderInfo;
-	output_encoderInfo.guidMajorType = MFMediaType_Video;
-	output_encoderInfo.guidSubtype = MFVideoFormat_WMV3;
+	if (h_jpegCompressor)
+	{
+		tjDestroy(h_jpegCompressor);
+	}
+	h_jpegCompressor = tjInitCompress();
+	return true;
+}
 
-	bool encoder_created = false;
-
-	// H.264 Encoder class id is not exposed, so we have to enumerate	
-	//On the Dell, this returns none
-	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, NULL, &output_encoderInfo, &results, &results_count);
-	if (hr != S_OK)
+bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
+{
+	if (!MF_Functions::sample_to_array_uncompressedgeneric(&YV12_buffer, p_sample_YV12, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 	{
-		TRM_utils::console("Couldn't enumerate hardware video encoders.");
-	}
-	if (results_count <= 0) {
-		TRM_utils::console("No hardware WMV9 encoder found. Trying software.");
-	}
-	else
-	{
-		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
-		encoder_created = CreateTransform(&p_WMV9transform, results, results_count);
-	}
-	for (UINT32 n = 0; n < results_count; n++)
-	{
-		results[n]->ShutdownObject();
-		results[n]->Release();
-		results[n] = nullptr;
-	}
-	CoTaskMemFree(results);
-
-	if (!encoder_created)
-	{
-		hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ALL, NULL, &output_encoderInfo, &results, &results_count);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Couldn't enumerate software video encoders.");
-		}
-		if (results_count <= 0)
-		{
-			TRM_utils::console("No software WMV9 encoder found.");
-		}
-		else
-		{
-			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
-			encoder_created = CreateTransform(&p_WMV9transform, results, results_count);
-		}
-		for (UINT32 n = 0; n < results_count; n++)
-		{
-			results[n]->ShutdownObject();
-			results[n]->Release();
-			results[n] = nullptr;
-		}
-		CoTaskMemFree(results);
-	}
-
-	if (!encoder_created)
-	{
+		TRM_utils::console("Contiguous buffer copy failed.");
 		return false;
 	}
 
-	bool parameters_set_without_error = true;
+	int width = GetResizedImageWidth();
+	int height = GetResizedImageHeight();
 
-	IMFMediaType* p_InputType;
-	hr = MFCreateMediaType(&p_InputType);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error creating media type.");
-		parameters_set_without_error = false;
-	}
-	input_streams[preserved_stream_index].mediatype->CopyAllItems(p_InputType);
+	int PADDING = 1;
 
-	hr = p_InputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting major type.");
-		parameters_set_without_error = false;
-	}
-	hr = p_InputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting subtype.");
-		parameters_set_without_error = false;
-	}
+	unsigned char* planes[3];
+	planes[0] = YV12_buffer.data();
+	planes[2] = planes[0] + width*height;
+	planes[1] = planes[2] + width*height/4;
 
-	IMFMediaType* p_OutputType;
-	hr = MFCreateMediaType(&p_OutputType);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error creating media type.");
-		parameters_set_without_error = false;
-	}
-	input_streams[preserved_stream_index].mediatype->CopyAllItems(p_OutputType);
+	//jpegcompressortestor.start();
 
-	hr = p_OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	if (hr != S_OK)
+	int result = tjCompressFromYUVPlanes(
+		h_jpegCompressor,
+		(const unsigned char**)planes,
+		width,
+		NULL, //trying null empirically
+		height,
+		TJSAMP_420, //420 should be right for NV12
+		&jpeg_buffer,
+		&jpeg_buffer_size,
+		JPEG_QUALITY,
+		TJFLAG_FASTDCT);
+
+	//jpegcompressortestor.stop();
+	//TRM_utils::console("JPEG compression took " + TRM_utils::tostring(jpegcompressortestor.elapsed()) + " ms.");
+	//jpegcompressortestor.reset();
+
+	if (result != 0)
 	{
-		TRM_utils::debug("Error setting major type.");
-		parameters_set_without_error = false;
-	}
-	hr = p_OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_WMV3);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting subtype.");
-		parameters_set_without_error = false;
+		TRM_utils::console("TurboJPEG compression error: " + TRM_utils::tostring(tjGetErrorStr()));
 	}
 
 	/*
-	UINT32 bitrate;
-	bitrate = input_streams[preserved_stream_index].output_max_framerate*GetResizedImagePixelCount() * 12; //NV12 bitrate
-	hr = p_OutputType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
-	if (hr != S_OK)
+	//for testing
+	std::ofstream file;
+	std::string file_path = "C:\\Users\\Tyler\\Desktop\\test.jpg";
+
+	//Delete the file if it exists
+	if (TRM_utils::fileexists(file_path.c_str()))
 	{
-		TRM_utils::debug("Error setting bitrate.");
-		parameters_set_without_error = false;
+		std::remove(file_path.c_str());
 	}
 
-	UINT64 frame_rate;
-	hr = input_streams[preserved_stream_index].mediatype->GetUINT64(MF_MT_FRAME_RATE, &frame_rate);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error getting framerate.");
-		parameters_set_without_error = false;
-	}
-	hr = p_OutputType->SetUINT64(MF_MT_FRAME_RATE, frame_rate);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting framerate.");
-		parameters_set_without_error = false;
-	}
+	//Open in binary mode (no character type processing such as newline)
+	file.open(file_path, std::fstream::basic_ios::binary);
+
+	file.write((char*)(jpeg_buffer), jpeg_buffer_size);
+
+	//Close when finished
+	file.close();
 	*/
-
-	MFSetAttributeSize(p_OutputType, MF_MT_FRAME_SIZE, GetResizedImageWidth(), GetResizedImageHeight());
-
-	/*
-	UINT32 interlace_mode = MFVideoInterlaceMode::MFVideoInterlace_Progressive;
-	hr = p_OutputType->SetUINT32(MF_MT_INTERLACE_MODE, interlace_mode);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting interlaced mode to progressive.");
-		parameters_set_without_error = false;
-	}
-
-	UINT32 mpeg2_profile = eAVEncH264VProfile::eAVEncH264VProfile_Base;
-	hr = p_OutputType->SetUINT32(MF_MT_MPEG2_PROFILE, mpeg2_profile);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting encoding profile.");
-		parameters_set_without_error = false;
-	}
-	*/
-
-	hr = p_WMV9transform->SetOutputType(0, p_OutputType, 0);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting output type.");
-		parameters_set_without_error = false;
-	}
-
-	//For now, just convert to NV12 and then to H264
-	//hr = p_H264transform->SetInputType(0, streams[stream_index].mediatype, 0);
-	hr = p_WMV9transform->SetInputType(0, p_InputType, 0);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting input type.");
-		parameters_set_without_error = false;
-	}
-
-	ICodecAPI* p_transformCodecAPI;
-	hr = p_WMV9transform->QueryInterface<ICodecAPI>(&p_transformCodecAPI);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error getting codec API interface.");
-		parameters_set_without_error = false;
-	}
-	VARIANT latencymode;
-	latencymode.boolVal = VARIANT_TRUE;
-	latencymode.vt = VT_BOOL;
-	GUID latguid = CODECAPI_AVLowLatencyMode;
-	hr = p_transformCodecAPI->SetValue(&latguid, &latencymode);
-	if (hr != S_OK)
-	{
-		TRM_utils::debug("Error setting latency mode.");
-		parameters_set_without_error = false;
-	}
 
 	return true;
 }
@@ -881,22 +770,34 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 	hr = pReader->SetCurrentMediaType(input_streams[stream_index].index, NULL, input_streams[stream_index].mediatype);
 
+	//NV12 conversion
 	IMFMediaType* pColorDSPNV12OutputType;
-
-	//DSP output MediaType
 	hr = MFCreateMediaType(&pColorDSPNV12OutputType);
 	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPNV12OutputType);
 	hr = pColorDSPNV12OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
 	hr = pColorDSPNV12OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
-
 	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_NV12DSP));
 	hr = m_p_to_NV12DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
 	hr = m_p_to_NV12DSP->SetOutputType(0, pColorDSPNV12OutputType, 0);
-	
 	if (pColorDSPNV12OutputType)
 	{
 		pColorDSPNV12OutputType->Release();
 		pColorDSPNV12OutputType = nullptr;
+	}
+
+	//YV12 conversion
+	IMFMediaType* pColorDSPYV12OutputType;
+	hr = MFCreateMediaType(&pColorDSPYV12OutputType);
+	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPYV12OutputType);
+	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_YV12);
+	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_YV12DSP));
+	hr = m_p_to_YV12DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
+	hr = m_p_to_YV12DSP->SetOutputType(0, pColorDSPYV12OutputType, 0);
+	if (pColorDSPYV12OutputType)
+	{
+		pColorDSPYV12OutputType->Release();
+		pColorDSPYV12OutputType = nullptr;
 	}
 
 
@@ -905,62 +806,62 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	//
 	InitializeH264Encoder();
 
-	//MJPEG Transform Initialization
-	InitializeWMV9Encoder();
+	//MJPEG
+	InitializeJPEGEncoder();
 
 	return retval;
 }
 
-IMFSample* MF_Grabber::Convert_SourceSample_To_NV12(IMFSample * sample)
+IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTransform* p_colorspace_transform)
 {
-	MFT_OUTPUT_DATA_BUFFER pNV12data;
-	IMFSample* pconvertedNV12sample = nullptr;
-	IMFMediaBuffer* pmedbufNV12 = nullptr;
+	MFT_OUTPUT_DATA_BUFFER poutputdata;
+	IMFSample* pconvertedsample = nullptr;
+	IMFMediaBuffer* pmedbufoutput = nullptr;
 
-	HRESULT hr = MFCreateSample(&pconvertedNV12sample);
+	HRESULT hr = MFCreateSample(&pconvertedsample);
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error creating sample.");
 		return nullptr;
 	}
 
-	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufNV12);
+	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufoutput);
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error creating 2D media buffer.");
 		return nullptr;
 	}
 
-	hr = pconvertedNV12sample->AddBuffer(pmedbufNV12);
+	hr = pconvertedsample->AddBuffer(pmedbufoutput);
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error adding buffer.");
 		return nullptr;
 	}
 
-	pNV12data.dwStreamID = 0;
-	pNV12data.dwStatus = 0;
-	pNV12data.pEvents = NULL;
-	pNV12data.pSample = pconvertedNV12sample;
+	poutputdata.dwStreamID = 0;
+	poutputdata.dwStatus = 0;
+	poutputdata.pEvents = NULL;
+	poutputdata.pSample = pconvertedsample;
 
 	DWORD dwDSPStatus = 0;
 	//IMFSample* pIYUVSample = NULL;
 	MFT_INPUT_STREAM_INFO info;
-	hr = m_p_to_NV12DSP->GetInputStreamInfo(0, &info);
+	hr = p_colorspace_transform->GetInputStreamInfo(0, &info);
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error getting input stream info.");
 		return nullptr;
 	}
 
-	hr = m_p_to_NV12DSP->ProcessInput(0, sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
+	hr = p_colorspace_transform->ProcessInput(0, sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error processing input.");
 		return nullptr;
 	}
 
-	hr = m_p_to_NV12DSP->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
+	hr = p_colorspace_transform->ProcessOutput(0, 1, &poutputdata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
 	if (hr != S_OK)
 	{
 		TRM_utils::console("Error processing output.");
@@ -968,13 +869,13 @@ IMFSample* MF_Grabber::Convert_SourceSample_To_NV12(IMFSample * sample)
 	}
 
 	
-	if (pmedbufNV12)
+	if (pmedbufoutput)
 	{
-		pmedbufNV12->Release();
-		pmedbufNV12 = nullptr;
+		pmedbufoutput->Release();
+		pmedbufoutput = nullptr;
 	}
 
-	return pNV12data.pSample;
+	return poutputdata.pSample;
 }
 
 int MF_Grabber::Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform)
@@ -1204,14 +1105,16 @@ float MF_Grabber::GetMaxFrameRate()
 
 int MF_Grabber::Get_Frame_Size()
 {
+	int retval;
 	switch (output_format)
 	{
 	case NV12:
 		return ceil(1.5*GetResizedImagePixelCount());
 	case H264:
 		return Get_Max_Transform_Output_Sample_Size(p_H264transform);
-	case WMV9:
-		return Get_Max_Transform_Output_Sample_Size(p_WMV9transform);
+	case MJPG:
+		retval = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
+		return retval;
 	default:
 		return -1;
 	}
@@ -1226,7 +1129,7 @@ bool MF_Grabber::SampleImage()
 
 	IMFSample* psourcesample=nullptr;
 
-	IMFSample* pNV12sample = nullptr;
+	IMFSample* p_colorspace_converted_sample = nullptr;
 	
 	
 	sw_read.start();
@@ -1284,25 +1187,23 @@ bool MF_Grabber::SampleImage()
 	}
 	else
 	{
-		//Pixel format conversion
-		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
-		{
-			pNV12sample = Convert_SourceSample_To_NV12(psourcesample);
-		}
-		else
-		{
-			pNV12sample = psourcesample;
-			psourcesample = nullptr; //So disposal works at the end of the function.
-		}
-
-		
-
 		switch (output_format)
 		{
 		case NV12:
+			//Pixel format conversion
+			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
+			{
+				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_NV12DSP);
+			}
+			else
+			{
+				p_colorspace_converted_sample = psourcesample;
+				psourcesample = nullptr; //So disposal works at the end of the function.
+			}
+
 			sw_decode.start();
 			data_mutex.lock();
-			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, pNV12sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_colorspace_converted_sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 			{
 				TRM_utils::console("Contiguous buffer copy failed.");
 				return false;
@@ -1312,11 +1213,45 @@ bool MF_Grabber::SampleImage()
 			sw_decode.stop();
 			break;
 		case H264:
-			CompressedSample_To_Array(p_H264transform, pNV12sample);
+			//Pixel format conversion
+			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
+			{
+				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_NV12DSP);
+			}
+			else
+			{
+				p_colorspace_converted_sample = psourcesample;
+				psourcesample = nullptr; //So disposal works at the end of the function.
+			}
+			CompressedSample_To_Array(p_H264transform, p_colorspace_converted_sample);
 			break;
-		case WMV9:
-			CompressedSample_To_Array(p_WMV9transform, pNV12sample);
-			break;
+		case MJPG:
+			//Pixel format conversion, libjpeg takes YV12 as input
+			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
+			{
+				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_YV12DSP);
+			}
+			else
+			{
+				p_colorspace_converted_sample = psourcesample;
+				psourcesample = nullptr; //So disposal works at the end of the function.
+			}
+			sw_decode.start();
+			YV12_to_JPEG(p_colorspace_converted_sample);
+			data_mutex.lock();
+			if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
+			{
+				int maxsize = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
+				asynchronous_data_backbuffer.resize(maxsize);
+				if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
+				{
+					asynchronous_data_backbuffer.resize(jpeg_buffer_size);
+				}
+			}
+			current_backbuffer_size = jpeg_buffer_size;
+			memcpy(asynchronous_data_backbuffer.data(), jpeg_buffer, jpeg_buffer_size);
+			data_mutex.unlock();
+			sw_decode.stop();
 		default:
 			break;
 		}
@@ -1329,10 +1264,10 @@ bool MF_Grabber::SampleImage()
 		psourcesample = nullptr;
 	}
 
-	if (pNV12sample)
+	if (p_colorspace_converted_sample)
 	{
-		pNV12sample->Release();
-		pNV12sample = nullptr;
+		p_colorspace_converted_sample->Release();
+		p_colorspace_converted_sample = nullptr;
 	}
 
 
@@ -1370,7 +1305,7 @@ void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputf
 		discard_frames = true;
 		break;
 	case H264:
-	case WMV9:
+	case MJPG:
 		discard_frames = false;
 		break;
 	default:

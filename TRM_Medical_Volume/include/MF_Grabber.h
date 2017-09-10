@@ -29,6 +29,12 @@
 #pragma comment(lib, "Mf.lib")
 #pragma comment(lib, "Mfreadwrite.lib")
 
+//libjpeg-turbo
+#include <C:\libjpeg-turbo\include\turbojpeg.h>
+#pragma comment(lib, "C:\\libjpeg-turbo\\lib\\turbojpeg.lib")
+
+#include "fstream"
+
 class MF_Grabber
 {
 public:
@@ -54,7 +60,7 @@ public:
 	{
 		NV12,
 		H264,
-		WMV9
+		MJPG
 	};
 
 	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
@@ -98,9 +104,10 @@ private:
 	IMFMediaSource *ppSource = nullptr;
 	IMFActivate **ppDevices = nullptr;
 
-	//NV12 transform
+	//Color space transforms
 	IMFTransform* m_p_to_NV12DSP;
-	IMFSample* Convert_SourceSample_To_NV12(IMFSample* sample);
+	IMFTransform* m_p_to_YV12DSP;
+	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
 
 	//Compressed General
 	struct Stream
@@ -129,10 +136,15 @@ private:
 	bool InitializeH264Encoder();
 	//bool CreateH264Transform(IMFActivate** results, UINT32 results_count);
 
-	//MJPEG transform
-	IMFTransform* p_WMV9transform;
-	bool InitializeWMV9Encoder();
-	//bool CreateMJPEGTransform(IMFActivate** results, UINT32 results_count);
+	//JPEG transform
+	bool InitializeJPEGEncoder();
+	bool YV12_to_JPEG(IMFSample* p_sample_YV12);
+	tjhandle h_jpegCompressor;
+	unsigned long jpeg_buffer_size=0;
+	std::vector<unsigned char> YV12_buffer;
+	unsigned char* jpeg_buffer=nullptr;
+	const int JPEG_QUALITY = 75;
+	TRM_utils::stopwatch jpegcompressortestor;
 
 	unsigned int devicecount=0;
 

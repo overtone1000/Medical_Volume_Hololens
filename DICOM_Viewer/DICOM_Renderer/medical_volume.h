@@ -141,7 +141,7 @@ public:
 	void SetSliceOrientation(Anatomic_Orientation new_orientation);
 
 	//The slice
-	Mesh<VertexType_tex> mesh_slice = Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	Mesh<VertexType_tex> mesh_slice = Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK);
 	bool UpdateSliceBuffers(ID3D11Device* device, Slice_Orientation orientation);
 	void OrientSliceTowardCamera(long long currenttime);
 	void OrientSliceTowardCamera(long long currenttime, Transform_Transition::View cameraview);
@@ -155,21 +155,21 @@ public:
 	bool UpdateSliceBuffersDemo(ID3D11Device* device);
 
 	//Cube around slice
-	Mesh<VertexType_col> mesh_slicerim = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+	Mesh<VertexType_col> mesh_slicerim = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_NONE);
 	bool UpdateSliceRimBuffers(ID3D11Device* device);
 	bool UpdateSliceRimBuffers(ID3D11Device* device, XMFLOAT3* points, int point_count);
 
 	//Cube around slice
-	Mesh<VertexType_col> mesh_cube = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+	Mesh<VertexType_col> mesh_cube = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_NONE);
 	bool UpdateCubeBuffers(ID3D11Device* device);
 
 	//3D cursor
-	Mesh<VertexType_col> mesh_3Dcursor = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+	Mesh<VertexType_col> mesh_3Dcursor = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_NONE);
 	bool Update3DcursorBuffers(ID3D11Device * device, XMFLOAT3 point, float size);
 	bool Update3DcursorBuffers(ID3D11Device * device, int numberofcursors, XMFLOAT3* points, float size);
 
 	//Axes
-	Mesh<VertexType_col> mesh_axes = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+	Mesh<VertexType_col> mesh_axes = Mesh<VertexType_col>(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_NONE);
 	bool UpdateAxesBuffers(ID3D11Device* device, float size);
 
 protected:

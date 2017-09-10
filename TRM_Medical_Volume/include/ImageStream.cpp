@@ -68,7 +68,8 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	SetTextureParameters(device, 0.5f);
 	
 	CreateNV12ImageDataBuffer();
-	CreateSoftwareVideoDecoder();
+	Create_h264toNV12_SoftwareVideoDecoder();
+	Create_MJPEGtoNV12_SoftwareVideoDecoder();
 
 	//CreateHardwareVideoDecoder(device);
 
@@ -881,6 +882,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		image_width = data_as_ints[0];
 		image_height = data_as_ints[1];
 		CreateNV12ImageDataBuffer();
+		Update_MJPEGtoNV12_SoftwareVideoDecoder();
 		set_texture_parameters_flag = true;
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataNV12:
@@ -896,8 +898,14 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 	case ImageStream_TCPConstants::Commands::update_image_dataH264:
 		if (!set_texture_parameters_flag)
 		{
-			
 			DecodeH264((unsigned char*)data.data(), data.size());
+			update_texture_NV12 = true;
+		}
+		break;
+	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
+		if (!set_texture_parameters_flag)
+		{
+			DecodeMJPEG((unsigned char*)data.data(), data.size());
 			update_texture_NV12 = true;
 		}
 		break;
@@ -907,7 +915,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 	}
 }
 
-void ImageStream::CreateSoftwareVideoDecoder()
+void ImageStream::Create_h264toNV12_SoftwareVideoDecoder()
 {
 	UINT32 results_count;
 	IMFActivate** results;
@@ -931,7 +939,7 @@ void ImageStream::CreateSoftwareVideoDecoder()
 	else
 	{
 		TRM_utils::console(TRM_utils::tostring(results_count) + " decoders found.");
-		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count);
+		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count, &p_MFh264decoder);
 	}
 	for (UINT32 n = 0; n < results_count; n++)
 	{
@@ -940,41 +948,6 @@ void ImageStream::CreateSoftwareVideoDecoder()
 		results[n] = nullptr;
 	}
 	CoTaskMemFree(results);
-	
-	//ICodecAPI is not available on UWP. Can't set AVLowLatencyMode flag.
-	/*
-	if (decoder_created)
-	{
-		bool parameters_set_without_error = true;
-		//ICodecAPI* p_H264transformCodecAPI;
-		//hr = p_MFh264decoder->QueryInterface<ICodecAPI>(&p_H264transformCodecAPI);
-		//if (hr != S_OK)
-		//{
-		//	TRM_utils::debug("Error getting codec API interface.");
-		//	parameters_set_without_error = false;
-		//}
-		VARIANT latencymode;
-		latencymode.boolVal = VARIANT_TRUE;
-		latencymode.vt = VT_BOOL;
-		//GUID latguid = CODECAPI_AVLowLatencyMode;
-		//IMFAttributes	* p_encoder_att;
-		//hr = p_MFh264decoder->QueryInterface<IMFAttributes>(&p_encoder_att);
-		//if (hr != S_OK)
-		//{
-		//	TRM_utils::debug("Couldn't get attributes interface.");
-		//	parameters_set_without_error = false;
-		//}
-		//hr=p_encoder_att->SetBlob(CODECAPI_AVLowLatencyMode, (const UINT8*)&latencymode, sizeof(latencymode));
-		//hr = p_H264transformCodecAPI->SetValue(&latguid, &latencymode);
-		//p_MFh264decoder->GetAttributes()
-		//if (hr != S_OK)
-		//{
-		//	TRM_utils::debug("Error setting latency mode.");
-		//	parameters_set_without_error = false;
-		//}
-		//TRM_utils::debug("Create software video decoder completed.");
-	}
-	*/
 
 	if (decoder_created)
 	{
@@ -988,41 +961,6 @@ void ImageStream::CreateSoftwareVideoDecoder()
 		}
 		inputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
 		inputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_H264);
-
-		//Further input type details should be optional.
-		/*
-		UINT64 framesize;
-		UINT32* framesizes = (UINT32*)&framesize;
-		framesizes[0] = image_height;
-		framesizes[1] = image_width;
-		hr = inputtype->SetUINT64(MF_MT_FRAME_SIZE, framesize);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't set frame size.");
-		}
-
-		UINT64 framerate;
-		UINT32* framerates = (UINT32*)&framerate;
-		framesizes[0] = 1;
-		framesizes[1] = 30;
-		hr = inputtype->SetUINT64(MF_MT_FRAME_RATE, framerate);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't set frame rate");
-		}
-
-		hr = inputtype->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't set interlace mode.");
-		}
-
-		hr = MFSetAttributeRatio(inputtype, MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't set pixel aspect ratio.");
-		}
-		*/
 
 		hr = inputtype->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE);
 		if (hr != S_OK)
@@ -1118,36 +1056,18 @@ void ImageStream::CreateSoftwareVideoDecoder()
 				pattributes = nullptr;
 			}
 		}
-
-		/*
-		hr = p_MFh264decoder->ProcessMessage(MFT_MESSAGE_COMMAND_FLUSH, NULL);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't flush.");
-		}
-		hr = p_MFh264decoder->ProcessMessage(MFT_MESSAGE_NOTIFY_BEGIN_STREAMING, NULL);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't begin streaming.");
-		}
-		hr = p_MFh264decoder->ProcessMessage(MFT_MESSAGE_NOTIFY_START_OF_STREAM, NULL);
-		if (hr != S_OK)
-		{
-			TRM_utils::debug("Couldn't start stream.");
-		}
-		*/
 	}
 }
 
-bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count)
+bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count, IMFTransform** p_videodecoder)
 {
 	bool retval = false;
 
 	//Create H.264 Encoder MFT instance
-	if (p_MFh264decoder)
+	if (*p_videodecoder)
 	{
-		p_MFh264decoder->Release();
-		p_MFh264decoder = nullptr;
+		(*p_videodecoder)->Release();
+		(*p_videodecoder) = nullptr;
 	}
 
 	for (UINT32 n = 0; n < decoder_count; n++)
@@ -1164,7 +1084,7 @@ bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, U
 			if (castoutputtypes[m].guidSubtype == MFVideoFormat_NV12)
 			{
 				//TRM_utils::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
-				HRESULT hr = decoders[n]->ActivateObject(IID_PPV_ARGS(&p_MFh264decoder));
+				HRESULT hr = decoders[n]->ActivateObject(IID_PPV_ARGS(p_videodecoder));
 				if (hr != S_OK)
 				{
 					TRM_utils::console("Decoder creation failed.");
@@ -1185,7 +1105,7 @@ bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, U
 	return retval;
 }
 
-bool ImageStream::CreateHardwareVideoDecoder(ID3D11Device * device)
+bool ImageStream::Create_h264toNV12_HardwareVideoDecoder(ID3D11Device * device)
 {
 	if (p_videodecoder)
 	{
@@ -1304,8 +1224,8 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 {
 	HRESULT hr;
 
-	IMFSample * pH264sample=nullptr;
-	
+	IMFSample * pH264sample = nullptr;
+
 	IMFMediaBuffer* pmedbufH264 = nullptr;
 
 	bool continue_function = true;
@@ -1338,7 +1258,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 			TRM_utils::console("Couldn't remove buffers.");
 			continue_function = false;
 		}
-		
+
 		long currentesampletime = TRM_utils::millis();
 		hr = pH264sample->SetSampleTime(currentesampletime);
 		if (hr != S_OK)
@@ -1346,7 +1266,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 			TRM_utils::console("Error setting sample time.");
 			continue_function = false;
 		}
-		hr = pH264sample->SetSampleDuration(currentesampletime-lastsampletime);
+		hr = pH264sample->SetSampleDuration(currentesampletime - lastsampletime);
 		lastsampletime = currentesampletime;
 		if (hr != S_OK)
 		{
@@ -1359,7 +1279,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	{
 		BYTE* p_dest;
 		DWORD maxsize = 0;
-		DWORD length=0;
+		DWORD length = 0;
 		hr = pmedbufH264->Lock(&p_dest, &maxsize, &length);
 		if (hr != S_OK)
 		{
@@ -1368,7 +1288,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 		}
 
 		memcpy(p_dest, data, data_length);
-		
+
 		hr = pmedbufH264->Unlock();
 		if (hr != S_OK)
 		{
@@ -1399,31 +1319,31 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 		hr = pH264sample->GetUINT64(MFSampleExtension_VideoEncodePictureType, &vpt);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Error getting MFSampleExtension_VideoEncodePictureType.");
-			continue_function = false;
+		TRM_utils::console("Error getting MFSampleExtension_VideoEncodePictureType.");
+		continue_function = false;
 		}
 		UINT64 veqp;
 		hr = pH264sample->GetUINT64(MFSampleExtension_VideoEncodeQP, &veqp);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Error getting MFSampleExtension_VideoEncodeQP.");
-			continue_function = false;
+		TRM_utils::console("Error getting MFSampleExtension_VideoEncodeQP.");
+		continue_function = false;
 		}
 		UINT32 cleanpoint;
 		hr = pH264sample->GetUINT32(MFSampleExtension_CleanPoint, &cleanpoint);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Error getting MFSampleExtension_CleanPoint.");
-			continue_function = false;
+		TRM_utils::console("Error getting MFSampleExtension_CleanPoint.");
+		continue_function = false;
 		}
 		*/
 
-		/* Not sure this is right. 
+		/* Not sure this is right.
 		hr = pH264sample->SetUINT32(MFSampleExtension_CleanPoint, TRUE);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Error setting MFSampleExtension_CleanPoint.");
-			continue_function = false;
+		TRM_utils::console("Error setting MFSampleExtension_CleanPoint.");
+		continue_function = false;
 		}
 		*/
 	}
@@ -1437,7 +1357,7 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	if (continue_function)
 	{
 		DWORD inputstatus;
-		p_MFh264decoder->GetInputStatus(0,&inputstatus);
+		p_MFh264decoder->GetInputStatus(0, &inputstatus);
 		if (hr != S_OK)
 		{
 			TRM_utils::console("Couldn't get input status.");
@@ -1470,13 +1390,13 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	{
 		ProcessH264Output();
 	}
-	
+
 	if (pH264sample)
 	{
 		pH264sample->Release();
 		pH264sample = nullptr;
 	}
-	
+
 	if (pmedbufH264)
 	{
 		pmedbufH264->Release();
@@ -1719,4 +1639,376 @@ bool ImageStream::HandleH264StreamChange()
 	}
 
 	return retval;
+}
+
+void ImageStream::Create_MJPEGtoNV12_SoftwareVideoDecoder()
+{
+	UINT32 results_count;
+	IMFActivate** results;
+	MFT_REGISTER_TYPE_INFO input_decoderInfo;
+	input_decoderInfo.guidMajorType = MFMediaType_Video;
+	input_decoderInfo.guidSubtype = MFVideoFormat_MJPG;
+	MFT_REGISTER_TYPE_INFO output_decoderInfo;
+	output_decoderInfo.guidMajorType = MFMediaType_Video;
+	output_decoderInfo.guidSubtype = MFVideoFormat_NV12;
+
+	bool decoder_created = false;
+
+	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL, &input_decoderInfo, &output_decoderInfo, &results, &results_count);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Couldn't enumerate video decoders.");
+	}
+	if (results_count <= 0) {
+		TRM_utils::console("No MJPG decoder found.");
+	}
+	else
+	{
+		TRM_utils::console(TRM_utils::tostring(results_count) + " decoders found.");
+		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count, &p_MF_MJPEGdecoder);
+	}
+	for (UINT32 n = 0; n < results_count; n++)
+	{
+		results[n]->ShutdownObject();
+		results[n]->Release();
+		results[n] = nullptr;
+	}
+	CoTaskMemFree(results);
+}
+
+void ImageStream::Update_MJPEGtoNV12_SoftwareVideoDecoder()
+{
+	if (!p_MF_MJPEGdecoder)
+	{
+		TRM_utils::debug("No valid MJPEG decoder.");
+		return;
+	}
+
+	DWORD flags = 0;
+
+	IMFMediaType* inputtype;
+	HRESULT hr = MFCreateMediaType(&inputtype);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't create media type.");
+	}
+	inputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	inputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_MJPG);
+
+	hr = MFSetAttributeSize(inputtype, MF_MT_FRAME_SIZE, image_width, image_height);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't set frame size.");
+	}
+
+	hr = p_MF_MJPEGdecoder->SetInputType(0, inputtype, flags);
+	if (hr == MF_E_INVALIDTYPE)
+	{
+		TRM_utils::debug("Invalid input type.");
+	}
+	else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
+	{
+		TRM_utils::debug("Need to set output type first");
+	}
+	else if (hr == MF_E_INVALIDSTREAMNUMBER)
+	{
+		TRM_utils::debug("Invalid stream number.");
+	}
+	else if (hr == MF_E_INVALIDMEDIATYPE)
+	{
+		TRM_utils::debug("Invalid media type.");
+	}
+	else if (hr == MF_E_UNSUPPORTED_D3D_TYPE)
+	{
+		TRM_utils::debug("Unsupported D3D type");
+	}
+	else if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't set input type.");
+	}
+
+	IMFMediaType* outputtype;
+	hr = MFCreateMediaType(&outputtype);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't create media type.");
+	}
+	outputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	outputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
+	hr = p_MF_MJPEGdecoder->GetOutputAvailableType(0, 0, &outputtype);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't get output available type.");
+	}
+	hr = p_MF_MJPEGdecoder->SetOutputType(0, outputtype, flags);
+	if (hr != S_OK)
+	{
+		TRM_utils::debug("Couldn't set output type.");
+	}
+}
+
+bool ImageStream::DecodeMJPEG(unsigned char * data, int data_length)
+{
+	HRESULT hr;
+
+	IMFSample * pMJPGsample = nullptr;
+
+	IMFMediaBuffer* pmedbufMJPG = nullptr;
+
+	bool continue_function = true;
+
+	if (continue_function)
+	{
+		hr = MFCreateSample(&pMJPGsample);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating sample.");
+			continue_function = false;
+		}
+	}
+
+	if (continue_function)
+	{
+		hr = MFCreateMemoryBuffer(data_length, &pmedbufMJPG);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating memory buffer.");
+			continue_function = false;
+		}
+	}
+
+	if (continue_function)
+	{
+		hr = pMJPGsample->RemoveAllBuffers();
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Couldn't remove buffers.");
+			continue_function = false;
+		}
+	}
+
+	if (continue_function)
+	{
+		BYTE* p_dest;
+		DWORD maxsize = 0;
+		DWORD length = 0;
+		hr = pmedbufMJPG->Lock(&p_dest, &maxsize, &length);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error locking buffer.");
+			continue_function = false;
+		}
+
+		memcpy(p_dest, data, data_length);
+
+		hr = pmedbufMJPG->Unlock();
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error unlocking buffer.");
+			continue_function = false;
+		}
+
+		hr = pmedbufMJPG->SetCurrentLength(data_length);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Couldn't set buffer length.");
+			continue_function = false;
+		}
+
+		hr = pMJPGsample->AddBuffer(pmedbufMJPG);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error adding buffer.");
+			continue_function = false;
+		}
+	}
+
+	if (continue_function)
+	{
+		hr = p_MF_MJPEGdecoder->ProcessInput(0, pMJPGsample, 0);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error processing input.");
+			//continue_function = false;
+		}
+	}
+
+	if (continue_function)
+	{
+		ProcessMJPGOutput();
+	}
+
+	if (pMJPGsample)
+	{
+		pMJPGsample->Release();
+		pMJPGsample = nullptr;
+	}
+
+	if (pmedbufMJPG)
+	{
+		pmedbufMJPG->Release();
+		pmedbufMJPG = nullptr;
+	}
+	return true;
+}
+
+void ImageStream::ProcessMJPGOutput()
+{
+	bool continue_function = true;
+	HRESULT hr;
+
+	IMFSample * pNV12sample = nullptr;
+	IMFMediaType* poutputtype = nullptr;
+	IMFMediaBuffer* pbackbuffer = nullptr;
+
+	DWORD outputstatus;
+	hr = p_MF_MJPEGdecoder->GetOutputStatus(&outputstatus);
+	if (hr != S_OK)
+	{
+		if (hr == MF_E_NOTACCEPTING)
+		{
+			TRM_utils::console("MF_E_NOTACCEPTING");
+		}
+		else if (hr == E_NOTIMPL)
+		{
+			TRM_utils::console("GetOutputStatus not implemented. Call to ProcessOutput will determine whether ouptut is available.");
+		}
+		else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
+		{
+			TRM_utils::console("Transform type not set.");
+		}
+		else
+		{
+			TRM_utils::console("Couldn't get output status.");
+		}
+	}
+	else if (outputstatus != MFT_OUTPUT_STATUS_SAMPLE_READY)
+	{
+		TRM_utils::console("Output isn't available.");
+		//continue_function = false; //one sample described that this flag never gets set.
+	}
+
+	MFT_OUTPUT_STREAM_INFO osi;
+	hr = p_MF_MJPEGdecoder->GetOutputStreamInfo(0, &osi);
+
+	if (osi.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+	{
+		//Transform should be able to allocate samples on its own
+	}
+	else
+	{
+		hr = MFCreateSample(&pNV12sample);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating sample.");
+			continue_function = false;
+		}
+
+		hr = p_MF_MJPEGdecoder->GetOutputCurrentType(0, &poutputtype);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error getting urrent output type");
+			continue_function = false;
+		}
+
+		hr = MFCreateMediaBufferFromMediaType(poutputtype, 0, 0, 0, &pbackbuffer);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error creating media backbuffer.");
+			continue_function = false;
+		}
+
+		hr = pNV12sample->RemoveAllBuffers();
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error removing buffers.");
+			continue_function = false;
+		}
+
+		hr = pNV12sample->AddBuffer(pbackbuffer);
+		if (hr != S_OK)
+		{
+			TRM_utils::console("Error adding backbuffer");
+			continue_function = false;
+		}
+	}
+
+
+	MFT_OUTPUT_DATA_BUFFER pNV12data;
+	pNV12data.dwStreamID = 0;
+	pNV12data.dwStatus = 0;
+	pNV12data.pEvents = NULL;
+	pNV12data.pSample = pNV12sample;
+	DWORD dwDSPStatus = 0;
+
+	if (continue_function)
+	{
+		bool keep_processing = true;
+		bool valid_image_acquired = false;
+		while (keep_processing && continue_function)
+		{
+			hr = p_MF_MJPEGdecoder->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus);
+			if (hr == E_FAIL)
+			{
+				TRM_utils::debug("Not sure why process output is failing here.");
+				continue_function = false;
+			}
+			else if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
+			{
+				continue_function = false;
+				keep_processing = false;
+			}
+			else if (hr == MF_E_TRANSFORM_STREAM_CHANGE)
+			{
+				TRM_utils::console("Stream renegotiation required. This shouldn't have happened.");
+				//continue_function = false;
+			}
+			else if (hr != S_OK)
+			{
+				TRM_utils::console("Error processing output.");
+				continue_function = false;
+			}
+			else if (hr == S_OK)
+			{
+				valid_image_acquired = true;
+			}
+
+			if (dwDSPStatus & MFT_PROCESS_OUTPUT_STATUS_NEW_STREAMS)
+			{
+				//continue_function = HandleH264StreamChange();
+				TRM_utils::console("Stream renegotiation required. This shouldn't have happened.");
+			}
+		}
+
+		if (valid_image_acquired)
+		{
+			bool array_output_success;
+			image_data_buffer_mutex_NV12.lock();
+			array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			image_data_buffer_mutex_NV12.unlock();
+
+			if (!array_output_success)
+			{
+				TRM_utils::console("Error converting sample to array.");
+				continue_function = false;
+			}
+		}
+	}
+
+
+	if (pNV12sample)
+	{
+		pNV12sample->Release();
+		pNV12sample = nullptr;
+	}
+	if (poutputtype)
+	{
+		poutputtype->Release();
+		poutputtype = nullptr;
+	}
+	if (pbackbuffer)
+	{
+		pbackbuffer->Release();
+		pbackbuffer = nullptr;
+	}
 }

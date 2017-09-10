@@ -33,8 +33,6 @@
 //#pragma comment(lib, "Mf.lib")
 //#pragma comment(lib, "Mfreadwrite.lib")
 
-//Trying MF....
-
 using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
@@ -67,18 +65,28 @@ private:
 	ID3D11VideoDevice* p_videodevice;
 	ID3D11VideoContext* p_videocontext; //To avoid thread safety, don't keep a reference to this.
 
+	//Generic video decompression
+	static bool CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count, IMFTransform** p_videodecoder);
+	
+
 	//Video decoding stuff
 	//For converting H264 to NV12
 	IMFTransform* p_MFh264decoder;
 	ID3D11VideoDecoder* p_videodecoder;
-	void CreateSoftwareVideoDecoder();
-	bool CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count);
-	bool CreateHardwareVideoDecoder(ID3D11Device* device);
+	void Create_h264toNV12_SoftwareVideoDecoder();
+	bool Create_h264toNV12_HardwareVideoDecoder(ID3D11Device* device);
 	bool CreateHardwareDecoderFromDescription(ID3D11VideoDevice* vd, D3D11_VIDEO_DECODER_DESC decoderdescription);
 	bool DecodeH264(unsigned char* data, int data_length);
 	void ProcessH264Output();
 	bool HandleH264StreamChange();
 	long lastsampletime=0;
+
+	//For converting MJPEG to NV12
+	IMFTransform* p_MF_MJPEGdecoder;
+	void Create_MJPEGtoNV12_SoftwareVideoDecoder();
+	void Update_MJPEGtoNV12_SoftwareVideoDecoder();
+	bool DecodeMJPEG(unsigned char* data, int data_length);
+	void ProcessMJPGOutput();
 
 	//Video processor stuff. This was a previous attempt to convert NV12 to RGB.
 	//The object creation succeeded on the HoloLens but failed on the emulator.

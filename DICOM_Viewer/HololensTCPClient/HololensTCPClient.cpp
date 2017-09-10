@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 #include "thread"
-const bool enable_TCP = true;
+const bool enable_TCP = false;
 
 
 bool sending_message = false;
@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
 	std::cout << "\n";
 	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << ". Uncompressed (NV12)\n"; 
 	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << ". Compressed (h.264)\n";
-	std::cout << MF_Grabber::ImageStream_OutputFormat::WMV9 << ". Compressed (WMV9)\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << ". Compressed (MJPG)\n";
 	std::cout << "Select output format:";
 	std::cin >> user_selected_output_format_int;
 	MF_Grabber::ImageStream_OutputFormat user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)user_selected_output_format_int;
@@ -169,8 +169,8 @@ int main(int argc, char* argv[])
 			case MF_Grabber::ImageStream_OutputFormat::H264:
 				ch.command = ImageStream_TCPConstants::Commands::update_image_dataH264;
 				break;
-			case MF_Grabber::ImageStream_OutputFormat::WMV9:
-				ch.command = ImageStream_TCPConstants::Commands::update_image_dataWMV9;
+			case MF_Grabber::ImageStream_OutputFormat::MJPG:
+				ch.command = ImageStream_TCPConstants::Commands::update_image_dataMJPG;
 				break;
 			default:
 				return EXIT_FAILURE;

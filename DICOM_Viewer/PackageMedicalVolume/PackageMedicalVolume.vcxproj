@@ -71,7 +71,7 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>..\..\TRM_Medical_Volume\include;..\..\TRM_Medical_Volume\include_DCMTK;$(VC_IncludePath);$(IncludePath);C:\Program Files (x86)\DCMTK\include</IncludePath>
+    <IncludePath>..\..\TRM_Medical_Volume\include;..\..\TRM_Medical_Volume\include_DCMTK;$(VC_IncludePath);$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
