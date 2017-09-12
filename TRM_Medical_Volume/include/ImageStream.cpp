@@ -1529,7 +1529,17 @@ void ImageStream::ProcessH264Output()
 
 			if (dwDSPStatus & MFT_PROCESS_OUTPUT_STATUS_NEW_STREAMS)
 			{
-				continue_function = HandleH264StreamChange();
+				continue_function = false;
+				HandleH264StreamChange();
+				if (continue_function)
+				{
+					TRM_utils::console("Stream changed.");
+					
+				}
+				else
+				{
+					TRM_utils::console("Error processing output.");
+				}
 			}
 		}
 

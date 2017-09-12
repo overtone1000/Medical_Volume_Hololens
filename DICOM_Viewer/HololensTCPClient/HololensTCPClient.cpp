@@ -6,7 +6,7 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 #include "thread"
-const bool enable_TCP = false;
+const bool enable_TCP = true;
 
 
 bool sending_message = false;
@@ -182,7 +182,7 @@ int main(int argc, char* argv[])
 			initialize_TCP = false;
 		}
 
-		else if (sw_total.elapsed() >= target_millis_between_frames)
+		else if (true) //sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
 		{
 			sw_idle.stop();
 			

@@ -27,7 +27,7 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_speechRecognizer = ref new SpeechRecognizer();
 	m_speechCommandList = ref new Vector<String^>();
 	m_speechCommandList->Clear();
-	m_speechCommandList->Append(StringReference(L"Reposition"));
+	m_speechCommandList->Append(StringReference(L"RepositionVolume"));
 	m_speechCommandList->Append(StringReference(L"Test"));
 	m_speechCommandList->Append(StringReference(L"AxialView"));
 	m_speechCommandList->Append(StringReference(L"SagittalView"));
@@ -53,12 +53,12 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_speechCommandList->Append(StringReference(L"InteractionModeThreshold"));
 	m_speechCommandList->Append(StringReference(L"InteractionModeRotation"));
 	m_speechCommandList->Append(StringReference(L"BuildMarchingCubes"));
-
+	
 	m_speechCommandList->Append(StringReference(L"ShowVolume"));
 	m_speechCommandList->Append(StringReference(L"HideVolume"));
 	m_speechCommandList->Append(StringReference(L"ShowStream"));
 	m_speechCommandList->Append(StringReference(L"HideStream"));
-
+	m_speechCommandList->Append(StringReference(L"RepositionStream"));
 
 	spConstraint = ref new SpeechRecognitionListConstraint(m_speechCommandList);
 	m_speechRecognizer->Constraints->Clear();
@@ -339,6 +339,13 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 				image_stream->DisableRendering();
 			}
 			break;
+			case 30://Reposition stream
+			{
+				TRM_utils::debug("Reposition stream request receied.");
+				SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+				image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+			}
+			break;
 			default:
 			{
 				TRM_utils::debug("Recognized verbal request, but no corresponding defined action.");
@@ -367,17 +374,17 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
-		med_vol->EnableRendering();
-		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		ChangePosition(spp);
+		//med_vol->EnableRendering();
+		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		//ChangePosition(spp);
 		//med_vol->RunMC();
 	}
 	if(args->TapCount == 2)
 	{ 
 		//Double tap is a good place for debug stuff
-		med_vol->DisableRendering();
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		med_vol->DisableRendering();
 
 		//Sets position two meters ahead
 		

@@ -82,7 +82,7 @@ private:
 	ImageStream_OutputFormat output_format = ImageStream_OutputFormat::NV12;
 	bool discard_frames = false;
 
-	bool SampleImage();
+	bool ProcessSample();
 	void Asynchronous_Acquisition();
 	std::mutex data_mutex;
 	std::vector<unsigned char> asynchronous_data_frontbuffer;
@@ -144,20 +144,24 @@ private:
 	std::vector<unsigned char> YV12_buffer;
 	unsigned char* jpeg_buffer=nullptr;
 	const int JPEG_QUALITY = 75;
-	TRM_utils::stopwatch jpegcompressortestor;
+	//TRM_utils::stopwatch jpegcompressortestor;
 
 	unsigned int devicecount=0;
 
-	
+	//Sampling Thread
+	void SampleLoop();
+	bool SampleSource();
+	bool continue_sampling = false;
+	std::thread samplethread;
+	IMFSample* p_lastsourcesample_backbuffer;
+	IMFSample* p_lastsourcesample_frontbuffer;
+	std::mutex lastsourcesamplemutex;	
 
 	int preserved_stream_index;
 	std::vector<Stream> input_streams;
 
 	bool FindDeviceStreams();
 
-	TRM_utils::stopwatch sw_grab;
-	TRM_utils::stopwatch sw_read;
-	TRM_utils::stopwatch sw_decode;
 	LONG resize_ratio = 1;
 
 	std::string VideoSubtype_to_String(GUID subtype);

@@ -62,6 +62,17 @@ void MF_Grabber::ReleaseResources()
 	}
 	input_streams.clear();
 
+	if (p_lastsourcesample_backbuffer)
+	{
+		p_lastsourcesample_backbuffer->Release();
+		p_lastsourcesample_backbuffer = nullptr;
+	}
+	if (p_lastsourcesample_frontbuffer)
+	{
+		p_lastsourcesample_frontbuffer->Release();
+		p_lastsourcesample_frontbuffer = nullptr;
+	}
+
 	if (h_jpegCompressor)
 	{
 		tjDestroy(h_jpegCompressor);
@@ -553,6 +564,85 @@ bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 	return true;
 }
 
+void MF_Grabber::SampleLoop()
+{
+	while (continue_sampling)
+	{
+		//TRM_utils::console("Sampling source.");
+		SampleSource();
+	}
+}
+
+bool MF_Grabber::SampleSource()
+{
+	DWORD streamIndex, flags;
+	LONGLONG llTimeStamp;
+
+	HRESULT hr = MFCreateSample(&p_lastsourcesample_backbuffer);
+	if (hr != S_OK)
+	{
+		TRM_utils::console("Error creating sample.");
+		return false;
+	}
+
+	hr = pReader->ReadSample(
+		input_streams[preserved_stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
+		0,                              // Flags.
+		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
+		&flags,                         // Receives status flags.
+		&llTimeStamp,                   // Receives the time stamp
+		&p_lastsourcesample_backbuffer                        // Receives the sample or NULL.
+	);
+
+	if (FAILED(hr))
+	{
+		return false;
+	}
+
+	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
+	{
+		TRM_utils::console("Reached end of stream.");
+		return false;
+	}
+	if (flags & MF_SOURCE_READERF_NEWSTREAM)
+	{
+		TRM_utils::console("Reached new stream.");
+	}
+	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
+	{
+		TRM_utils::console("Native type changed.");
+	}
+	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
+	{
+		TRM_utils::console("Current type changed.");
+	}
+	if (flags & MF_SOURCE_READERF_STREAMTICK)
+	{
+		TRM_utils::console("Stream tick..");
+	}
+
+	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
+	{
+		// The format changed. Reconfigure the decoder.
+		TRM_utils::console("Format changed. Reconfiguring decoder.");
+		if (!InitializeStream(preserved_stream_index))
+		{
+			TRM_utils::console("Decoder reconfiguration failed.");
+			return false;
+		}
+	}
+
+	while (p_lastsourcesample_frontbuffer!=nullptr)
+	{
+		std::this_thread::yield();
+	}
+
+	lastsourcesamplemutex.lock();
+	p_lastsourcesample_frontbuffer = p_lastsourcesample_backbuffer;
+	lastsourcesamplemutex.unlock();
+	p_lastsourcesample_backbuffer = nullptr;
+}
+
 bool MF_Grabber::FindDeviceStreams()
 {
 	for (auto it = input_streams.begin(); it != input_streams.end(); it++)
@@ -982,7 +1072,6 @@ bool MF_Grabber::CompressedSample_To_Array(IMFTransform * ptransform, IMFSample 
 	p_outputsample = Transform_NV12Sample(ptransform, pNV12sample, streamsize);
 	if (p_outputsample != nullptr) //Not elegant, but while initially buffering, the function returns nullptr
 	{
-		sw_decode.start();
 		data_mutex.lock();
 		//asynchronous_data_backbuffer.resize(streamsize);
 		if (!MF_Functions::sample_to_array_compressedgeneric(&asynchronous_data_backbuffer, p_outputsample, &current_backbuffer_size))
@@ -991,7 +1080,6 @@ bool MF_Grabber::CompressedSample_To_Array(IMFTransform * ptransform, IMFSample 
 			return false;
 		}
 		data_mutex.unlock();
-		sw_decode.stop();
 		//TRM_utils::console("Successfully output. Now...do something with it!");
 	}
 
@@ -1120,167 +1208,103 @@ int MF_Grabber::Get_Frame_Size()
 	}
 }
 
-bool MF_Grabber::SampleImage()
+bool MF_Grabber::ProcessSample()
 {
-	sw_grab.start();
-
-	DWORD streamIndex, flags;
-	LONGLONG llTimeStamp;
-
-	IMFSample* psourcesample=nullptr;
+	if (p_lastsourcesample_frontbuffer == nullptr)
+	{
+		return false;
+	}
 
 	IMFSample* p_colorspace_converted_sample = nullptr;
-	
-	
-	sw_read.start();
-	HRESULT hr = pReader->ReadSample(
-		input_streams[preserved_stream_index].index,//MF_SOURCE_READER_FIRST_VIDEO_STREAM, //setting this to stream_index doesn't work. MF_SOURCE_READER_ANY_STREAM,    // Stream index.
-		0,                              // Flags.
-		&streamIndex,                   // Receives the actual stream index. This isn't the same as the types that are enumerated above...
-		&flags,                         // Receives status flags.
-		&llTimeStamp,                   // Receives the time stamp
-		&psourcesample                        // Receives the sample or NULL.
-	);
-	sw_read.stop();
 
-	if (FAILED(hr))
+	//Do pixelspace conversion inside the last source sample mutex lock.
+	lastsourcesamplemutex.lock();
+	switch (output_format)
 	{
-		return false;
-	}
-
-	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
-	{
-		TRM_utils::console("Reached end of stream.");
-		return false;
-	}
-	if (flags & MF_SOURCE_READERF_NEWSTREAM)
-	{
-		TRM_utils::console("Reached new stream.");
-	}
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Native type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
-	{
-		TRM_utils::console("Current type changed.");
-	}
-	if (flags & MF_SOURCE_READERF_STREAMTICK)
-	{
-		TRM_utils::console("Stream tick..");
-	}
-
-	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
-	{
-		// The format changed. Reconfigure the decoder.
-		TRM_utils::console("Format changed. Reconfiguring decoder.");
-		if (!InitializeStream(preserved_stream_index))
+	case NV12:
+	case H264:
+		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
 		{
-			TRM_utils::console("Decoder reconfiguration failed.");
+			p_colorspace_converted_sample = Convert_SourceSample_Colorspace(p_lastsourcesample_frontbuffer, m_p_to_NV12DSP);
+			p_lastsourcesample_frontbuffer->Release();
+			p_lastsourcesample_frontbuffer = nullptr;
+		}
+		else
+		{
+			p_colorspace_converted_sample = p_lastsourcesample_frontbuffer;
+			p_lastsourcesample_frontbuffer = nullptr; //So disposal works at the end of the function.
+		}
+		break;
+	case MJPG:
+		//Pixel format conversion, libjpeg takes YV12 as input
+		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
+		{
+			p_colorspace_converted_sample = Convert_SourceSample_Colorspace(p_lastsourcesample_frontbuffer, m_p_to_YV12DSP);
+			p_lastsourcesample_frontbuffer->Release();
+			p_lastsourcesample_frontbuffer = nullptr;
+		}
+		else
+		{
+			p_colorspace_converted_sample = p_lastsourcesample_frontbuffer;
+			p_lastsourcesample_frontbuffer = nullptr; //So disposal works at the end of the function.
+		}
+
+		break;
+	default:
+		break;
+	}
+	if (p_lastsourcesample_frontbuffer)
+	{
+		p_lastsourcesample_frontbuffer->Release();
+		p_lastsourcesample_frontbuffer = nullptr;
+	}
+	lastsourcesamplemutex.unlock();
+
+	//Mutex has been unlocked. Now get sample to an array.
+	switch (output_format)
+	{
+	case NV12:
+		
+
+		data_mutex.lock();
+		if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_colorspace_converted_sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+		{
+			TRM_utils::console("Contiguous buffer copy failed.");
 			return false;
 		}
-	}
+		current_backbuffer_size = Get_Frame_Size();
+		data_mutex.unlock();
 
-	if (psourcesample == nullptr)
-	{
-		return false;
-	}
-	else
-	{
-		switch (output_format)
+		break;
+	case H264:
+		CompressedSample_To_Array(p_H264transform, p_colorspace_converted_sample);
+		
+		break;
+	case MJPG:
+		YV12_to_JPEG(p_colorspace_converted_sample);
+		data_mutex.lock();
+		if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
 		{
-		case NV12:
-			//Pixel format conversion
-			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
-			{
-				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_NV12DSP);
-			}
-			else
-			{
-				p_colorspace_converted_sample = psourcesample;
-				psourcesample = nullptr; //So disposal works at the end of the function.
-			}
-
-			sw_decode.start();
-			data_mutex.lock();
-			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_colorspace_converted_sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
-			{
-				TRM_utils::console("Contiguous buffer copy failed.");
-				return false;
-			}
-			current_backbuffer_size = Get_Frame_Size();
-			data_mutex.unlock();
-			sw_decode.stop();
-			break;
-		case H264:
-			//Pixel format conversion
-			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
-			{
-				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_NV12DSP);
-			}
-			else
-			{
-				p_colorspace_converted_sample = psourcesample;
-				psourcesample = nullptr; //So disposal works at the end of the function.
-			}
-			CompressedSample_To_Array(p_H264transform, p_colorspace_converted_sample);
-			break;
-		case MJPG:
-			//Pixel format conversion, libjpeg takes YV12 as input
-			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
-			{
-				p_colorspace_converted_sample = Convert_SourceSample_Colorspace(psourcesample, m_p_to_YV12DSP);
-			}
-			else
-			{
-				p_colorspace_converted_sample = psourcesample;
-				psourcesample = nullptr; //So disposal works at the end of the function.
-			}
-			sw_decode.start();
-			YV12_to_JPEG(p_colorspace_converted_sample);
-			data_mutex.lock();
+			int maxsize = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
+			asynchronous_data_backbuffer.resize(maxsize);
 			if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
 			{
-				int maxsize = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
-				asynchronous_data_backbuffer.resize(maxsize);
-				if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
-				{
-					asynchronous_data_backbuffer.resize(jpeg_buffer_size);
-				}
+				asynchronous_data_backbuffer.resize(jpeg_buffer_size);
 			}
-			current_backbuffer_size = jpeg_buffer_size;
-			memcpy(asynchronous_data_backbuffer.data(), jpeg_buffer, jpeg_buffer_size);
-			data_mutex.unlock();
-			sw_decode.stop();
-		default:
-			break;
 		}
+		current_backbuffer_size = jpeg_buffer_size;
+		memcpy(asynchronous_data_backbuffer.data(), jpeg_buffer, jpeg_buffer_size);
+		data_mutex.unlock();
+
+	default:
+		break;
 	}
-
-
-	if (psourcesample)
-	{
-		psourcesample->Release();
-		psourcesample = nullptr;
-	}
-
+	
 	if (p_colorspace_converted_sample)
 	{
 		p_colorspace_converted_sample->Release();
 		p_colorspace_converted_sample = nullptr;
 	}
-
-
-	sw_grab.stop();
-
-
-	//For NV12, it's all read...
-	//TRM_utils::console("Grab(" + TRM_utils::tostring(sw_grab.elapsed()) + ") Read (" + TRM_utils::tostring(sw_read.elapsed()) + ") Decode(" + TRM_utils::tostring(sw_decode.elapsed()) + ")");
-
-	sw_grab.reset();
-	sw_read.reset();
-	sw_decode.reset();
-
 	return true;
 }
 
@@ -1297,15 +1321,21 @@ void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputf
 		asynchronous_image_acquisition_thread.join();
 	}
 
+	continue_sampling = false;
+	if (samplethread.joinable())
+	{
+		samplethread.join();
+	}
+
 	this->output_format = outputformat;
 
 	switch (outputformat)
 	{
 	case NV12:
+	case MJPG:
 		discard_frames = true;
 		break;
 	case H264:
-	case MJPG:
 		discard_frames = false;
 		break;
 	default:
@@ -1316,6 +1346,9 @@ void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputf
 	asynchronous_data_frontbuffer.resize(Get_Frame_Size());
 	asynchronous_data_backbuffer.resize(asynchronous_data_frontbuffer.size());
 	data_mutex.unlock();
+
+	continue_sampling = true;
+	samplethread = std::thread(&MF_Grabber::SampleLoop, this);
 	
 	continue_asynchronous_image_acquisition = true;
 	asynchronous_image_acquisition_thread = std::thread(&MF_Grabber::Asynchronous_Acquisition, this);
@@ -1351,7 +1384,8 @@ void MF_Grabber::Asynchronous_Acquisition()
 	{
 		while (continue_asynchronous_image_acquisition)
 		{
-			if (SampleImage())
+			//TRM_utils::console("Processing sample.");
+			if (ProcessSample())
 			{
 				asynchronous_image_available = true;
 			}
@@ -1361,13 +1395,14 @@ void MF_Grabber::Asynchronous_Acquisition()
 	{
 		while (continue_asynchronous_image_acquisition)
 		{
+			//TRM_utils::console("Processing sample.");
 			if (asynchronous_image_available)
 			{
 				std::this_thread::yield();
 			}
 			else
 			{
-				if (SampleImage())
+				if (ProcessSample())
 				{
 					asynchronous_image_available = true;
 				}
