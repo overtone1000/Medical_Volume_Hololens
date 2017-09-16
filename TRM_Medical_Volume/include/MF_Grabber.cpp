@@ -1260,6 +1260,15 @@ bool MF_Grabber::ProcessSample()
 	}
 	lastsourcesamplemutex.unlock();
 
+	//If frames should not be discarded, wait until the last image has been sent
+	if (!discard_frames)
+	{
+		while (asynchronous_image_available)
+		{
+			std::this_thread::yield();
+		}
+	}
+
 	//Mutex has been unlocked. Now get sample to an array.
 	switch (output_format)
 	{
@@ -1380,33 +1389,13 @@ void MF_Grabber::Asynchronous_Acquisition()
 {
 	asynchronous_image_available = false;
 
-	if (discard_frames)
+
+	while (continue_asynchronous_image_acquisition)
 	{
-		while (continue_asynchronous_image_acquisition)
+		//TRM_utils::console("Processing sample.");
+		if (ProcessSample())
 		{
-			//TRM_utils::console("Processing sample.");
-			if (ProcessSample())
-			{
-				asynchronous_image_available = true;
-			}
-		}
-	}
-	else
-	{
-		while (continue_asynchronous_image_acquisition)
-		{
-			//TRM_utils::console("Processing sample.");
-			if (asynchronous_image_available)
-			{
-				std::this_thread::yield();
-			}
-			else
-			{
-				if (ProcessSample())
-				{
-					asynchronous_image_available = true;
-				}
-			}
+			asynchronous_image_available = true;
 		}
 	}
 }
