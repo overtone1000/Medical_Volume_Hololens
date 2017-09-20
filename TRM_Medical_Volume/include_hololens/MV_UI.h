@@ -70,6 +70,22 @@ private:
 
 	DirectX::XMFLOAT3 two_meters_ahead(SpatialPointerPose^ spp);
 
-	SpatialGestureRecognizer^		m_spatialgesturerecognizer;
+	SpatialGestureRecognizer^ m_spatialgesturerecognizer;
 	SpatialInteractionManager^ m_interactionManager;
+	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>^ m_InteractionDetectedHandler;
+	TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>^ m_InteractionTappedHandler;
+	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>^ m_InteractionNavigationStartedHandler;
+	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationUpdatedEventArgs^>^ m_InteractionNavigationUpdatedHandler;
+	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCompletedEventArgs^>^ m_InteractionNavigationCompletedHandler;
+	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>^ m_InteractionNavigationCanceledHandler;
+	TypedEventHandler<SpeechRecognizer ^, SpeechRecognizerStateChangedEventArgs ^>^ m_SpeechRecognzerStateChangedHandler;
+	TypedEventHandler<SpeechContinuousRecognitionSession ^, SpeechContinuousRecognitionResultGeneratedEventArgs ^>^ m_SpeechRecognzerResultGeneratedHandler;
+	Windows::Foundation::EventRegistrationToken m_InteractionDetectedToken;
+	Windows::Foundation::EventRegistrationToken m_InteractionTappedToken;
+	Windows::Foundation::EventRegistrationToken m_InteractionNavigationStartedToken;
+	Windows::Foundation::EventRegistrationToken m_InteractionNavigationUpdatedToken;
+	Windows::Foundation::EventRegistrationToken m_InteractionNavigationCompletedToken;
+	Windows::Foundation::EventRegistrationToken m_InteractionNavigationCanceledToken;
+	Windows::Foundation::EventRegistrationToken m_SpeechRecognzerStateChangedToken;
+	Windows::Foundation::EventRegistrationToken m_SpeechRecognzerResultGeneratedToken;
 };

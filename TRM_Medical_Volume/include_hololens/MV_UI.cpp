@@ -10,19 +10,27 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
 
 	m_interactionManager = SpatialInteractionManager::GetForCurrentView();
-	m_interactionManager->InteractionDetected += ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>
+	
+	m_InteractionDetectedHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>
 		(std::bind(&MV_UI::SpatialInteractionDetected, this, std::placeholders::_1, std::placeholders::_2));
-
-	m_spatialgesturerecognizer->Tapped += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>
+	m_InteractionDetectedToken = m_interactionManager->InteractionDetected += m_InteractionDetectedHandler;
+		 
+	m_InteractionTappedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>
 		(std::bind(&MV_UI::Tapped, this, std::placeholders::_1, std::placeholders::_2));
-	m_spatialgesturerecognizer->NavigationStarted += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>
+	m_InteractionNavigationStartedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>
 		(std::bind(&MV_UI::NavigationStarted, this, std::placeholders::_1, std::placeholders::_2));
-	m_spatialgesturerecognizer->NavigationUpdated += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationUpdatedEventArgs^>
+	m_InteractionNavigationUpdatedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationUpdatedEventArgs^>
 		(std::bind(&MV_UI::NavigationUpdated, this, std::placeholders::_1, std::placeholders::_2));
-	m_spatialgesturerecognizer->NavigationCompleted += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCompletedEventArgs^>
+	m_InteractionNavigationCompletedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCompletedEventArgs^>
 		(std::bind(&MV_UI::NavigationCompleted, this, std::placeholders::_1, std::placeholders::_2));
-	m_spatialgesturerecognizer->NavigationCanceled += ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>
+	m_InteractionNavigationCanceledHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>
 		(std::bind(&MV_UI::NavigationCanceled, this, std::placeholders::_1, std::placeholders::_2));
+
+	m_InteractionTappedToken=	m_spatialgesturerecognizer->Tapped += m_InteractionTappedHandler;
+	m_InteractionNavigationStartedToken =m_spatialgesturerecognizer->NavigationStarted += m_InteractionNavigationStartedHandler;
+	m_InteractionNavigationUpdatedToken =m_spatialgesturerecognizer->NavigationUpdated += m_InteractionNavigationUpdatedHandler;
+	m_InteractionNavigationCompletedToken =m_spatialgesturerecognizer->NavigationCompleted += m_InteractionNavigationCompletedHandler;
+	m_InteractionNavigationCanceledToken =m_spatialgesturerecognizer->NavigationCanceled += m_InteractionNavigationCanceledHandler;
 
 	m_speechRecognizer = ref new SpeechRecognizer();
 	m_speechCommandList = ref new Vector<String^>();
@@ -78,17 +86,29 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 		}
 	});
 
-	m_speechRecognizer->StateChanged +=
-		ref new TypedEventHandler<SpeechRecognizer ^, SpeechRecognizerStateChangedEventArgs ^>
+	m_SpeechRecognzerStateChangedHandler =   ref new TypedEventHandler<SpeechRecognizer ^, SpeechRecognizerStateChangedEventArgs ^>
 		(std::bind(&MV_UI::VerbalInputStateChange, this, std::placeholders::_1, std::placeholders::_2));
 
-	m_speechRecognizer->ContinuousRecognitionSession->ResultGenerated +=
-		ref new TypedEventHandler<SpeechContinuousRecognitionSession^, SpeechContinuousRecognitionResultGeneratedEventArgs^>
+	m_SpeechRecognzerResultGeneratedHandler =	ref new TypedEventHandler<SpeechContinuousRecognitionSession^, SpeechContinuousRecognitionResultGeneratedEventArgs^>
 		(std::bind(&MV_UI::VerbalInputReceived, this, std::placeholders::_1, std::placeholders::_2));
+
+	m_SpeechRecognzerStateChangedToken = m_speechRecognizer->StateChanged += m_SpeechRecognzerStateChangedHandler;
+	m_SpeechRecognzerResultGeneratedToken= m_speechRecognizer->ContinuousRecognitionSession->ResultGenerated += m_SpeechRecognzerResultGeneratedHandler;
 }
 
 MV_UI::~MV_UI()
 {
+	m_interactionManager->InteractionDetected -= m_InteractionDetectedToken;
+	m_spatialgesturerecognizer->Tapped -= m_InteractionDetectedToken;
+	m_spatialgesturerecognizer->NavigationStarted -= m_InteractionDetectedToken;
+	m_spatialgesturerecognizer->NavigationUpdated -= m_InteractionDetectedToken;
+	m_spatialgesturerecognizer->NavigationCompleted -= m_InteractionDetectedToken;
+	m_spatialgesturerecognizer->NavigationCanceled -= m_InteractionDetectedToken;
+	m_speechRecognizer->StateChanged -= m_InteractionDetectedToken;
+	m_speechRecognizer->ContinuousRecognitionSession->ResultGenerated -= m_InteractionDetectedToken;
+	m_speechRecognizer->StateChanged -= m_SpeechRecognzerStateChangedToken;
+	m_speechRecognizer->ContinuousRecognitionSession->ResultGenerated -= m_SpeechRecognzerResultGeneratedToken;
+
 	this->Release();
 }
 
@@ -385,7 +405,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		med_vol->DisableRendering();
-
+		
 		//Sets position two meters ahead
 		
 		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
