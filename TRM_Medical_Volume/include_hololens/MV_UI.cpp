@@ -185,7 +185,8 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 0: //Reposition
 			{TRM_utils::debug("Verbal reposition requested.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			ChangePosition(spp); }
+			med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+			}
 			break;
 			case 1: //Test
 			{TRM_utils::debug("Verbal request test functional if this output is visible."); }
@@ -376,12 +377,6 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 	}
 }
 
-void MV_UI::ChangePosition(SpatialPointerPose^ spp)
-{
-	
-	TRM_utils::debug("Changing position.");
-	med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
-}
 
 void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
 {
@@ -394,17 +389,18 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
 	if (args->TapCount == 1)
 	{
-		//med_vol->EnableRendering();
-		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		//ChangePosition(spp);
+		med_vol->EnableRendering();
+		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 		//med_vol->RunMC();
 	}
 	if(args->TapCount == 2)
 	{ 
 		//Double tap is a good place for debug stuff
+		med_vol->DisableRendering();
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		med_vol->DisableRendering();
+		
 		
 		//Sets position two meters ahead
 		

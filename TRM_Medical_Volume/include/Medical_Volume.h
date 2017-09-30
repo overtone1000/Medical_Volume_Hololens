@@ -126,7 +126,7 @@ private:
 	};
 
 public:
-	void Update(ID3D11Device* device, Transform_Transition::View camera_view, long long currenttime);
+	void Update(ID3D11Device* device, XMFLOAT3 camera_position, Transform_Transition::View camera_view, long long currenttime);
 	void SetSliceOrientation(Anatomic_Orientation new_orientation);
 
 	//The slice

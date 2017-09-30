@@ -51,7 +51,6 @@ private:
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
 	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);
 	void VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args);
-	void ChangePosition(SpatialPointerPose^ spp);
 
 	void SpatialInteractionDetected(SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^);
 	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);

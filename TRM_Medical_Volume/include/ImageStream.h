@@ -10,6 +10,7 @@
 #include "TCP.h"
 #include "ImageStream_TCPConstants.h"
 #include "MF_Functions.h"
+#include "DebugRenderer.h"
 
 //For video decoder
 #include "Mfapi.h"
@@ -51,7 +52,7 @@ public:
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
 	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState);
+	void Update(ID3D11Device* device, XMFLOAT3 camera_position, XMFLOAT3 camera_direction, long long currenttime);
 	//Gets rid of all created resources
 	void ReleaseResources();
 
@@ -153,6 +154,7 @@ private:
 	
 	Mesh<VertexType_tex> mesh_image; //= Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	Mesh<VertexType_col> mesh_frame;
+	Mesh<VertexType_col> mesh_frame_selected;
 
 	//Default and dynamic buffers
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
@@ -161,6 +163,7 @@ private:
 	ShaderSet_Hololens t_shader_hl;
 	ShaderSet_Hololens tNV12_shader_hl;
 	ShaderSet_Hololens cline_shader_hl;
+	ShaderSet_Hololens cline_shader_hl_notransform;
 	
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
 

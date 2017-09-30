@@ -347,9 +347,27 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 #endif
     });
 
-	mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
-	m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
-	image_stream->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState);
+	long long currenttime = holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime;
+
+	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
+	
+	if (spp)
+	{
+		DirectX::XMFLOAT3 cam_position;
+		DirectX::XMFLOAT3 cam_forward;
+		DirectX::XMFLOAT3 cam_up;
+
+		float3 f = spp->Head->Position;
+		cam_position = DirectX::XMFLOAT3(f.x, f.y, f.z);
+		f = spp->Head->ForwardDirection;
+		cam_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
+		f = spp->Head->UpDirection;
+		cam_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
+
+		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
+		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, cam_position, cam_forward, cam_up, currenttime);
+		image_stream->Update(m_deviceResources->GetD3DDevice(), cam_position, cam_forward, currenttime);
+	}
 
     // This sample uses default image stabilization settings, and does not set the focus point.
 

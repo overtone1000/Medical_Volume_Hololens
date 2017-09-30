@@ -3,7 +3,8 @@
 
 ImageStream::ImageStream() :
 	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
-	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
+	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE),
+	mesh_frame_selected(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
 {
 }
 
@@ -166,7 +167,16 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 	//TRM_utils::debug("Rendering lines.");
 	cline_shader_hl.PushToContext(deviceContext);
-	mesh_frame.Render(deviceContext, 2);
+	if (Intersected())
+	{
+		mesh_frame_selected.Render(deviceContext, 2);
+	}
+	else
+	{
+		mesh_frame.Render(deviceContext, 2);
+	}
+	cline_shader_hl_notransform.PushToContext(deviceContext);
+	debug_renderer.Render(deviceContext, 2);
 
 	//TRM_utils::debug("Rendering texture.");
 	//t_shader_hl.PushToContext(deviceContext);
@@ -177,11 +187,11 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	//TRM_utils::debug("Rendering NV12 texture.");
 	tNV12_shader_hl.PushToContext(deviceContext);
 	mesh_image.Render(deviceContext, 2);
-
+	
 	//TRM_utils::debug("Finished ImageStream rednering.");
 }
 
-void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFrame, SpatialInteractionSourceState ^ pointerState)
+void ImageStream::Update(ID3D11Device * device, XMFLOAT3 camera_position, XMFLOAT3 camera_direction, long long currenttime)
 {
 	if (!rendering_enabled)
 	{
@@ -193,6 +203,8 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 		return;
 	}
 
+	debug_renderer.Clear();
+
 	if (set_texture_parameters_flag)
 	{
 		SetTextureParameters(device, 0.5f);
@@ -200,8 +212,30 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 		video_processor_context_initialized = false;
 	}
 
-	UpdateModelTransform(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	//
+	UpdateModelTransform(currenttime);
 
+	/*
+	
+	*/
+
+	UpdateIntersectionTest(camera_position,camera_direction);
+
+	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.
+	XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
+	
+	//This successfully positions the cursor 2 meters in front of the model when using the shader the performs model-to-world transform
+	//XMFLOAT3 cursorpos = XMFLOAT3(0, 0, 2);
+
+	/*
+	debug_renderer.AddCursor(cursorpos, 0.05, XMFLOAT4(1, 0, 0, 1));
+	XMFLOAT3 testcursorpos = DXMathHelper::xmfloat3_component_add(camera_position, XMFLOAT3(0,0,1));
+	debug_renderer.AddCursor(testcursorpos, 0.05, XMFLOAT4(0, 1, 0, 1));
+	std::vector<XMFLOAT3> curve;
+	curve.push_back(cursorpos);
+	curve.push_back(testcursorpos);
+	debug_renderer.AddCurve(curve, XMFLOAT4(0, 0, 1, 1));
+	*/
 	
 
 	//Testing whether input texture is populated
@@ -221,6 +255,8 @@ void ImageStream::Update(ID3D11Device * device, HolographicFrame ^ holographicFr
 		}
 	}
 	*/
+
+	debug_renderer.FinalizeMesh(device);
 }
 
 void ImageStream::CreateVideoProcessor(ID3D11Device* device)
@@ -543,6 +579,14 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	mesh_frame.Clear();
 	mesh_frame.Update(device, frame_vertices, frame_indices);
 
+	for (auto it = frame_vertices.begin(); it != frame_vertices.end(); it++)
+	{
+		it->color = XMFLOAT4(1, 0, 0, 1);
+	}
+
+	mesh_frame_selected.Clear();
+	mesh_frame_selected.Update(device, frame_vertices, frame_indices);
+
 	//Image mesh
 	std::vector<unsigned long> image_indices;
 	std::vector<VertexType_tex> image_vertices;
@@ -645,7 +689,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	sp.model_voxelcounts[0] = image_width;
 	sp.model_voxelcounts[1] = image_height;
 	sp.model_voxelcounts[2] = 1;
-	sp.model_voxeldimensions = XMFLOAT3(width/(float)image_width, height/(float)image_height, 0);
+	sp.model_voxeldimensions = XMFLOAT3(width/(float)image_width, height/(float)image_height, 0.0001);
 	sp.scale_ratio = 1.0;
 	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
 	
@@ -740,6 +784,9 @@ void ImageStream::InitializeShaders(ID3D11Device * device, bool devicesupportsVP
 		Medical_Texture3D::color_input_description()
 	};
 	cline_shader_hl.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
+
+	std::wstring vertexShaderFileName_color_nomodeltransform = devicesupportsVPRT ? L"ms-appx:///VPRTVertexShader_NoModelTransform.cso" : L"ms-appx:///VertexShader_NoModelTransform.cso";
+	cline_shader_hl_notransform.InitializeAsynchronously(device, colorinputelements, ARRAYSIZE(colorinputelements), vertexShaderFileName_color_nomodeltransform, geometryShaderFileName_color, pixelShaderFileName_color, devicesupportsVPRT);
 }
 
 ID3D11SamplerState * ImageStream::GetSamplerState(ID3D11Device * dev)

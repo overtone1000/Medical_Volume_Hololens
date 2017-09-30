@@ -1,6 +1,93 @@
 #include "pch.h"
 #include "RegularGrid_SpatialModel.h"
 
+SpatialModel_Primitives::SpatialModel_Primitives()
+{
+	InitializeToTexturespace();
+	ConvertCornersToPlanes();
+}
+
+SpatialModel_Primitives::SpatialModel_Primitives(XMMATRIX* Texturespace_To_Desiredspace)
+{
+	InitializeToTexturespace();
+	
+	center = XMVector4Transform(center, *Texturespace_To_Desiredspace);
+	XMStoreFloat3(&center_xmf3, center);
+	for (int n = 0; n < 8; n++)
+	{
+		corners[n] = XMVector4Transform(corners[n],*Texturespace_To_Desiredspace);
+		XMStoreFloat4(&corners_xmf[n], corners[n]);
+	}
+	ConvertCornersToPlanes();
+}
+
+SpatialModel_Primitives::~SpatialModel_Primitives()
+{
+}
+
+void SpatialModel_Primitives::InitializeToTexturespace()
+{
+	XMFLOAT4 cent = XMFLOAT4(0.5, 0.5, 0.5, 1);
+	center=XMLoadFloat4(&cent);
+	XMStoreFloat3(&center_xmf3, center);
+
+	corners_xmf[0] = XMFLOAT4(0, 0, 0, 1);
+	corners_xmf[1] = XMFLOAT4(1, 0, 0, 1);
+	corners_xmf[2] = XMFLOAT4(0, 1, 0, 1);
+	corners_xmf[3] = XMFLOAT4(1, 1, 0, 1);
+	corners_xmf[4] = XMFLOAT4(0, 0, 1, 1);
+	corners_xmf[5] = XMFLOAT4(1, 0, 1, 1);
+	corners_xmf[6] = XMFLOAT4(0, 1, 1, 1);
+	corners_xmf[7] = XMFLOAT4(1, 1, 1, 1);
+	
+	for (int n = 0; n < 8; n++)
+	{
+		corners[n] = XMLoadFloat4(&(corners_xmf[n]));
+	}
+}
+
+void SpatialModel_Primitives::ConvertCornersToPlanes()
+{
+	//Front
+	planes[0] = XMPlaneFromPoints(
+		corners[0],
+		corners[1],
+		corners[2]
+	);
+	//Back
+	planes[1] = XMPlaneFromPoints(
+		corners[4],
+		corners[5],
+		corners[6]
+	);
+	//Top
+	planes[2] = XMPlaneFromPoints(
+		corners[0],
+		corners[1],
+		corners[4]
+	);
+	//Bottom
+	planes[3] = XMPlaneFromPoints(
+		corners[2],
+		corners[3],
+		corners[6]
+	);
+	//Left
+	planes[4] = XMPlaneFromPoints(
+		corners[0],
+		corners[4],
+		corners[2]
+	);
+	//Right
+	planes[5] = XMPlaneFromPoints(
+		corners[1],
+		corners[5],
+		corners[3]
+	);
+}
+
+SpatialModel_Primitives RegularGrid_SpatialModel::texturespace_primitives; //must define the static member
+
 RegularGrid_SpatialModel::RegularGrid_SpatialModel()
 {
 }
@@ -27,7 +114,7 @@ bool RegularGrid_SpatialModel::UpdateSpatialBuffer(ID3D11DeviceContext * deviceC
 	if (update_transform_buffer)
 	{
 		//TRM_utils::debug("Updating transform buffer.");
-		deviceContext->UpdateSubresource(m_modelworldtransformbuffer, 0, nullptr, &dtransforms, 0, 0);
+		deviceContext->UpdateSubresource(m_modelworldtransformbuffer, 0, nullptr, &dtransforms_for_shaders, 0, 0);
 		update_transform_buffer = false;
 	}
 
@@ -61,7 +148,7 @@ void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, Reg
 		m_modelworldtransformbuffer->Release();
 		m_modelworldtransformbuffer = nullptr;
 	}
-	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms), D3D11_BIND_CONSTANT_BUFFER);
+	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms_for_shaders), D3D11_BIND_CONSTANT_BUFFER);
 	HRESULT h1 = device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_modelworldtransformbuffer);
 
 	if (h1 != S_OK)
@@ -76,16 +163,16 @@ void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, Reg
 		m_modeltexturetransformbuffer = nullptr;
 	}
 	CD3D11_BUFFER_DESC constantBufferDesc_transformbuffer;
-	constantBufferDesc_transformbuffer.ByteWidth = sizeof(TransformData);
+	constantBufferDesc_transformbuffer.ByteWidth = sizeof(StaticTransforms);
 	constantBufferDesc_transformbuffer.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 	constantBufferDesc_transformbuffer.Usage = D3D11_USAGE_IMMUTABLE;
 	constantBufferDesc_transformbuffer.CPUAccessFlags = 0;// D3D11_CPU_ACCESS_FLAG::D3D11_CPU_ACCESS_WRITE;
 	constantBufferDesc_transformbuffer.MiscFlags = 0;
-	TransformData td;
-	td.textureToModelspace = XMMatrixTranspose(Texturespace_to_Modelspace_Transform);
-	td.textureToModelspace_normal = XMMatrixTranspose(Texturespace_to_Modelspace_Transform_Normal);
-	td.modelToTexturespace = XMMatrixTranspose(Modelspace_to_Texturespace_Transform);
-	td.modelToTexturespace_normal = XMMatrixTranspose(Modelspace_to_Texturespace_Transform_Normal);
+	StaticTransforms td;
+	td.textureToModelspace = XMMatrixTranspose(stransforms_for_DXfunctions.textureToModelspace);
+	td.textureToModelspace_normal = XMMatrixTranspose(stransforms_for_DXfunctions.textureToModelspace_normal);
+	td.modelToTexturespace = XMMatrixTranspose(stransforms_for_DXfunctions.modelToTexturespace);
+	td.modelToTexturespace_normal = XMMatrixTranspose(stransforms_for_DXfunctions.modelToTexturespace_normal);
 	td.model_dimensions[0] = spatial_parameters.model_voxelcounts[0];
 	td.model_dimensions[1] = spatial_parameters.model_voxelcounts[1];
 	td.model_dimensions[2] = spatial_parameters.model_voxelcounts[2];
@@ -103,14 +190,124 @@ void RegularGrid_SpatialModel::InitializeSpatialModel(ID3D11Device * device, Reg
 	UpdateModelTransform(transitioner.FinalState());
 }
 
+bool RegularGrid_SpatialModel::Intersected()
+{
+	return intersected;
+}
+void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection)
+{
+	//XMVECTOR describing the plane coefficients (A, B, C, D) for the plane equation Ax+By+Cz+D=0
+
+	//Transform the gaze origin and direction to texture space
+	XMFLOAT4 worldspace_points[2];
+	worldspace_points[0] = XMFLOAT4(
+		headposition.x, 
+		headposition.y,
+		headposition.z,
+		1.0f);
+	worldspace_points[1] = XMFLOAT4(
+		headposition.x+gazedirection.x, 
+		headposition.y+gazedirection.y, 
+		headposition.z+gazedirection.z, 
+		1.0f);
+
+	XMFLOAT3 cursor;
+	cursor.x = worldspace_points[1].x;
+	cursor.y = worldspace_points[1].y;
+	cursor.z = worldspace_points[1].z;
+
+	//debug_renderer.AddCursor(cursor, 0.05, XMFLOAT4(1, 0, 0, 1));
+	
+	XMVECTOR mspace_points[2];
+	
+	for (int n = 0; n < 2; n++)
+	{
+		mspace_points[n] = XMLoadFloat4(&worldspace_points[n]);
+		mspace_points[n] = XMVector4Transform(mspace_points[n], dtransforms_for_DXfunctions.worldToModel);
+		//tspace_points[n] = XMVector4Transform(tspace_points[n], Modelspace_to_Texturespace_Transform);
+	}
+
+	XMFLOAT3 l1, l2;
+	XMFLOAT3 p1, p2, p3;
+
+	XMStoreFloat3(&l1, mspace_points[0]);
+	XMStoreFloat3(&l2, mspace_points[1]);
+	XMStoreFloat3(&p1, modelspace_primitives.corners[0]);
+	XMStoreFloat3(&p2, modelspace_primitives.corners[1]);
+	XMStoreFloat3(&p3, modelspace_primitives.corners[2]);
+
+	XMFLOAT3 intersection_rayplanespace = RayPlaneIntersection(l1, l2, p1, p2, p3);
+	intersected = false;
+
+	if (
+		intersection_rayplanespace.x > 0 &&
+		intersection_rayplanespace.y >= 0 &&
+		intersection_rayplanespace.y <= 1 &&
+		intersection_rayplanespace.z >= 0 &&
+		intersection_rayplanespace.z <= 1)
+	{
+		XMFLOAT3 result;
+		result = DXMathHelper::xmfloat3_component_subtract(l2, l1);
+		result = DXMathHelper::xmfloat3_component_multiply(result, intersection_rayplanespace.x);
+		result = DXMathHelper::xmfloat3_component_add(l1, result);
+		XMVECTOR result_wspace = XMLoadFloat3(&result);
+		result_wspace.m128_f32[3] = 1;
+		result_wspace = XMVector4Transform(result_wspace, dtransforms_for_DXfunctions.modelToWorld);
+		XMFLOAT3 result_wspace_xmf3;
+		XMStoreFloat3(&result_wspace_xmf3, result_wspace);
+		debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
+		intersected = true;
+	}
+
+	for (int n = 0; n < 8; n++)
+	{
+		XMFLOAT3 corner_wspace_xmf3;
+		XMVECTOR corner_wspace = XMVector4Transform(modelspace_primitives.corners[n], dtransforms_for_DXfunctions.modelToWorld);
+		XMStoreFloat3(&corner_wspace_xmf3, corner_wspace);
+		debug_renderer.AddCursor(corner_wspace_xmf3, 0.05, XMFLOAT4(0, 0, 1, 1));
+	}
+
+	return;
+
+	for (int n = 0; n < 6; n++)
+	{
+		XMVECTOR result = XMPlaneIntersectLine(modelspace_primitives.planes[n], mspace_points[0], mspace_points[1]);
+		XMFLOAT3 result_f3;
+		XMStoreFloat3(&result_f3, result);
+
+		XMVECTOR result_world = XMVector4Transform(result, dtransforms_for_DXfunctions.modelToWorld);
+		XMFLOAT3 result_world_f3;
+		XMStoreFloat3(&result_world_f3, result_world);
+		debug_renderer.AddCursor(result_world_f3, 0.1, XMFLOAT4(0, 1, 0, 1));
+		std::vector<XMFLOAT3> curve;
+		curve.push_back(cursor);
+		curve.push_back(result_world_f3);
+		debug_renderer.AddCurve(curve, XMFLOAT4(0, 0, 1, 1));
+
+		if (result_f3.x >= 0 &&
+			result_f3.x <= 1 &&
+			result_f3.y >= 0 &&
+			result_f3.y <= 1 &&
+			result_f3.z >= 0 &&
+			result_f3.z <= 1)
+		{
+			intersected = true;
+			return;
+		}
+	}
+
+	intersected = false;
+	return;
+}
+
 XMFLOAT3 RegularGrid_SpatialModel::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
 {
-	return DXMathHelper::Transform(realspace_vector, &Modelspace_to_Texturespace_Transform);
+	return DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
 }
 
 XMFLOAT3 RegularGrid_SpatialModel::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
 {
-	return DXMathHelper::Transform(texturespace_vector, &Texturespace_to_Modelspace_Transform);
+	return DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
 }
 
 XMFLOAT3 RegularGrid_SpatialModel::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
@@ -136,7 +333,7 @@ XMFLOAT3 RegularGrid_SpatialModel::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_
 
 XMFLOAT3 RegularGrid_SpatialModel::Modelspace_Center()
 {
-	return modelspace_model_center;
+	return modelspace_primitives.center_xmf3;
 }
 
 bool RegularGrid_SpatialModel::Texturespace_Modelspace_Handedness_IsOpposite()
@@ -165,13 +362,14 @@ void RegularGrid_SpatialModel::ConfigureTransforms()
 	TRM_utils::debug("Defining voxelspace to modelspace");
 	Define_Voxelspace_to_Modelspace_Transform(); //has to be defined after Voxelspace_to_Texturespace (dependent)
 	TRM_utils::debug("Defining modelspace center");
-	modelspace_model_center = Texturespace_to_Modelspace(XMFLOAT3(0.5, 0.5, 0.5));	
+
+	modelspace_primitives = SpatialModel_Primitives(&stransforms_for_DXfunctions.textureToModelspace);
 }
 
 void RegularGrid_SpatialModel::Define_Modelspace_to_Texturespace_Transform()
 {
-	Modelspace_to_Texturespace_Transform = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform);
-	Modelspace_to_Texturespace_Transform_Normal = XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform_Normal);
+	stransforms_for_DXfunctions.modelToTexturespace = XMMatrixInverse(nullptr, stransforms_for_DXfunctions.textureToModelspace);
+	stransforms_for_DXfunctions.modelToTexturespace_normal = XMMatrixInverse(nullptr, stransforms_for_DXfunctions.textureToModelspace_normal);
 }
 
 void RegularGrid_SpatialModel::Define_Texturespace_to_Modelspace_Transform()
@@ -190,11 +388,11 @@ void RegularGrid_SpatialModel::Define_Texturespace_to_Modelspace_Transform()
 	XMFLOAT3 realspace_orig = DXMathHelper::xmfloat3_component_multiply(modelspace_origin(), spatial_parameters.scale_ratio);
 	XMFLOAT3 realspace_dim = DXMathHelper::xmfloat3_component_multiply(modelspace_dimensions(), spatial_parameters.scale_ratio);
 
-	Texturespace_to_Modelspace_Transform = CreateTransform(
+	stransforms_for_DXfunctions.textureToModelspace = CreateTransform(
 		texturespace_origin(), realspace_orig, texturespace_dimensions(), realspace_dim,
 		from_to_to_normals);
 
-	Texturespace_to_Modelspace_Transform_Normal = XMMatrixTranspose(XMMatrixInverse(nullptr, Texturespace_to_Modelspace_Transform));
+	stransforms_for_DXfunctions.textureToModelspace_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, stransforms_for_DXfunctions.textureToModelspace));
 }
 
 void RegularGrid_SpatialModel::Define_Voxelspace_to_Texturespace_Transform()
@@ -340,7 +538,7 @@ void RegularGrid_SpatialModel::UpdateModelTransform(Transform_Transition::Transf
 	//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
 	//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
 
-	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(modelspace_model_center, -1.0f);
+	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(modelspace_primitives.center_xmf3, -1.0f);
 
 	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
 	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(state.transform.position)));
@@ -395,15 +593,59 @@ void RegularGrid_SpatialModel::UpdateModelTransform(Transform_Transition::Transf
 	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
 	modelTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
 	modelTransform = XMMatrixMultiply(modelTransform, worldTranslation); //Now translate within space after rotation around the center
-	dtransforms.worldToModel = XMMatrixTranspose(modelTransform);
-	dtransforms.modelToWorld = XMMatrixTranspose(XMMatrixInverse(nullptr, modelTransform));
+	
+	
+	dtransforms_for_DXfunctions.modelToWorld = modelTransform;
+	dtransforms_for_shaders.modelToWorld = XMMatrixTranspose(dtransforms_for_DXfunctions.modelToWorld);
+	dtransforms_for_DXfunctions.worldToModel = XMMatrixInverse(nullptr, modelTransform);
+	dtransforms_for_shaders.worldToModel = XMMatrixTranspose(dtransforms_for_DXfunctions.worldToModel);
 
 	XMMATRIX normalTransform;
 	normalTransform = XMMatrixMultiply(modelRotation, cameraDeRotation);
-	dtransforms.worldToModel_normal = XMMatrixTranspose(normalTransform);
-	dtransforms.modelToWorld_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, normalTransform));
+	dtransforms_for_DXfunctions.modelToWorld_normal = normalTransform;
+	dtransforms_for_shaders.modelToWorld_normal = XMMatrixTranspose(dtransforms_for_DXfunctions.modelToWorld_normal);
+	dtransforms_for_DXfunctions.worldToModel_normal = XMMatrixInverse(nullptr, normalTransform);
+	dtransforms_for_shaders.worldToModel_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, dtransforms_for_DXfunctions.worldToModel_normal));
 
 	update_transform_buffer = true;
+}
+
+XMFLOAT3 RegularGrid_SpatialModel::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3)
+{
+	
+		//ray_plane_solution is not in a cartesian space; rayplane_solution.rayplanespace_position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
+		//in other words, the position is S_tex + position[0]*K_tex
+		
+	XMMATRIX A;
+	XMVECTOR B;
+
+	//A.r[0]={ l2.x-l1.x, p2.x - p1.x, p3.x - p1.x, 0 };
+	//A.r[1] = { l2.y - l1.y, p2.y - p1.y, p3.y - p1.y, 0 };
+	//A.r[2] = { l2.z - l1.z, p2.z - p1.z, p3.z - p1.z, 0 };
+	A.r[0] = { l1.x-l2.x,l1.y-l2.y,l1.z-l2.z,0 };
+	A.r[1] = { p2.x - p1.x,p2.y - p1.y,p2.z - p1.z,0 };
+	A.r[2] = { p3.x - p1.x, p3.y - p1.y, p3.z - p1.z,0 };
+	A.r[3] = { 0,0,0,1 };
+
+	B = { l1.x - p1.x, l1.y - p1.y, l1.z - p1.z };
+
+	XMVECTOR vdet;
+
+	XMMATRIX invA = XMMatrixInverse(&vdet, A);
+
+	float det = vdet.m128_f32[0];
+
+	if (det != 0)
+	{
+		XMVECTOR rayplanespace_position = XMVector3Transform(B, invA);
+		XMFLOAT3 result;
+		XMStoreFloat3(&result, rayplanespace_position);
+		return result;
+	}
+	else
+	{
+		return XMFLOAT3(NAN, NAN, NAN);
+	}
 }
 
 void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
@@ -415,4 +657,3 @@ void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)
 	
 	UpdateModelTransform(transitioner.CurrentTransform(currenttime));
 }
-

@@ -826,7 +826,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	}
 }
 
-void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState)
+void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 camera_position, XMFLOAT3 camera_forward, XMFLOAT3 camera_up, long long currenttime)
 {
 	if (!rendering_enabled)
 	{
@@ -857,17 +857,13 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
 	Transform_Transition::View camview;
-	if (spp != nullptr)
-	{
-		camview.forward = XMFLOAT3(spp->Head->ForwardDirection.x, spp->Head->ForwardDirection.y, spp->Head->ForwardDirection.z);
-		//camview.forward = XMFLOAT3(spp->Head->Position.x, spp->Head->Position.y, spp->Head->Position.z);
-		//camview.forward = DXMathHelper::xmfloat3_component_subtract(Realspace_VolumeCenter(),camview.forward);
-		camview.up = XMFLOAT3(spp->Head->UpDirection.x, spp->Head->UpDirection.y, spp->Head->UpDirection.z);
-	}
+	
 
-	Medical_Volume::Update(device, camview, holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	camview.forward = camera_forward;
+	camview.up = camera_up;
+
+	Medical_Volume::Update(device, camera_position, camview, currenttime);
 
 	if (updateMC)
 	{

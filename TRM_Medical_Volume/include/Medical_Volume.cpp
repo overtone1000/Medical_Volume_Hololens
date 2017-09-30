@@ -76,10 +76,11 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 
 
 
-void Medical_Volume::Update(ID3D11Device* device, Transform_Transition::View camera_view, long long currenttime) //camera_view should actually provide the vector from the camera to the center of the model
+void Medical_Volume::Update(ID3D11Device* device, XMFLOAT3 camera_position, Transform_Transition::View camera_view, long long currenttime) //camera_view should actually provide the vector from the camera to the center of the model
 {
 	UpdateModelTransform(currenttime);
-	
+	UpdateIntersectionTest(camera_position, camera_view.forward);
+
 	switch (mode)
 	{
 	case DisplayMode::Demonstration:
