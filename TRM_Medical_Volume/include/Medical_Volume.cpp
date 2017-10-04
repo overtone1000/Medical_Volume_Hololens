@@ -242,8 +242,8 @@ void Medical_Volume::OrientSliceTowardCamera(long long currenttime)
 	XMMATRIX modelRotation = XMMatrixLookAtRH(eye, focus, up);
 	XMMATRIX invertmodelRotation = XMMatrixInverse(nullptr, modelRotation);
 
-	focus = XMLoadFloat3(&current_state.transform.camera.forward);
-	up = XMLoadFloat3(&current_state.transform.camera.up);
+	focus = XMLoadFloat3(&current_state.transform.head.forward);
+	up = XMLoadFloat3(&current_state.transform.head.up);
 	XMMATRIX cameratransform1 = XMMatrixLookAtRH(eye, focus, up);
 	XMMATRIX invertcameratransform1 = XMMatrixInverse(nullptr, cameratransform1);
 

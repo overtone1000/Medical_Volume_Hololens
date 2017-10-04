@@ -30,6 +30,7 @@ private:
 	ID3D11RasterizerState *rsstate = nullptr;
 	bool initialized = false;
 	D3D_PRIMITIVE_TOPOLOGY top;
+	bool empty_mesh;
 };
 
 template<typename VertexType>
@@ -98,6 +99,16 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device, std::vector<VertexTy
 		device->CreateRasterizerState(&desc, &rsstate);
 
 		initialized = true;
+	}
+
+	if (vertices.size() <= 0 || indices.size() <= 0)
+	{
+		empty_mesh = true;
+		return false;
+	}
+	else
+	{
+		empty_mesh = false;
 	}
 
 	MeshObjects* new_mo = new MeshObjects;
@@ -248,7 +259,7 @@ inline void Mesh<VertexType>::Clear()
 template<typename VertexType>
 inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int indexed_count)
 {
-	if (!rendering_on) { return; }
+	if (!rendering_on || empty_mesh) { return; }
 	unsigned int stride;
 	unsigned int offset;
 

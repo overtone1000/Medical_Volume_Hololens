@@ -18,20 +18,17 @@
 
 #include <d3d11_4.h>
 
-#define DRAW_SAMPLE_CONTENT
-
 #include "Common\DeviceResources.h"
 #include "Common\StepTimer.h"
 
-#ifdef DRAW_SAMPLE_CONTENT
 #include "Content\SpatialInputHandler.h"
 #include "Content\RealtimeSurfaceMeshRenderer.h"
-#endif
 
 #include "Medical_Volume_Hololens.h"
 #include "ImageStream.h"
 #include "MV_UI.h"
 #include "ViewProjection.h"
+#include "Holographic_Cursor.h"
 
 // Updates, renders, and presents holographic content using Direct3D.
 namespace HolographicSpatialMapping
@@ -66,6 +63,7 @@ namespace HolographicSpatialMapping
     private:
 		//TRM Content
 
+		std::unique_ptr<Holographic_Cursor> cursor;
 		std::unique_ptr<ViewProjection> view_projection;
 		std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
 		std::unique_ptr<ImageStream> image_stream;
@@ -92,13 +90,11 @@ namespace HolographicSpatialMapping
         // and when tearing down AppMain.
         void UnregisterHolographicEventHandlers();
 
-#ifdef DRAW_SAMPLE_CONTENT
         // Listens for the Pressed spatial input event.
         std::shared_ptr<SpatialInputHandler>                                m_spatialInputHandler;
 
         // A data handler for surface meshes.
         std::unique_ptr<WindowsHolographicCodeSamples::RealtimeSurfaceMeshRenderer> m_meshRenderer;
-#endif
 
         // Cached pointer to device resources.
         std::shared_ptr<DX::DeviceResources>                                m_deviceResources;

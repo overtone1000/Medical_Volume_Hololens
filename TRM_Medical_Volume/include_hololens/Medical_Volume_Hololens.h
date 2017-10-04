@@ -64,7 +64,7 @@ public:
 	
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 camera_position, XMFLOAT3 camera_forward, XMFLOAT3 camera_up, long long currenttime);
+	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime);
 	
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();

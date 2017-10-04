@@ -17,12 +17,19 @@ public:
 	~SpatialModel_Primitives();
 	XMFLOAT4 corners_xmf[8];
 	XMVECTOR corners[8];
-	XMVECTOR planes[6];
 	XMVECTOR center;
 	XMFLOAT3 center_xmf3;
 private:
 	void InitializeToTexturespace();
-	void ConvertCornersToPlanes();
+public:
+	struct Plane
+	{
+		int indices[3];
+	};
+	XMFLOAT3 get_plane_point(int plane_index, int point_index);
+	static const Plane plane_corner_indices[6];
+	static const XMFLOAT4 texturespace_corners[8];
+	static const XMFLOAT4 texturespace_center;
 };
 
 class RegularGrid_SpatialModel
@@ -67,7 +74,13 @@ protected:
 
 private:
 	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
-	static XMFLOAT3 RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3);
+
+	struct RayPlaneIntersectionSolution
+	{
+		bool exists;
+		XMFLOAT3 rayplanespace_intersection; //x is the lerp along the line, y is the lerp along the first two plane points, z is the lerp along the first and third plane points
+	};
+	RayPlaneIntersectionSolution RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3);
 
 public:
 	bool Intersected();

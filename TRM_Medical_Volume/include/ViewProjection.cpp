@@ -13,16 +13,26 @@ ViewProjection::~ViewProjection()
 void ViewProjection::Initialize(ID3D11Device * device, Windows::Perception::Spatial::SpatialLocator^ locator)
 {
 	// Create a constant buffer to store view and projection matrices for the camera.
-	const CD3D11_BUFFER_DESC constantBufferDesc_projection(sizeof(viewProjectionConstantBufferData), D3D11_BIND_CONSTANT_BUFFER);
+	const CD3D11_BUFFER_DESC constantBufferDesc_viewprojection(sizeof(viewProjectionConstantBufferData), D3D11_BIND_CONSTANT_BUFFER);
 	DX::ThrowIfFailed(
 		device->CreateBuffer(
-			&constantBufferDesc_projection,
+			&constantBufferDesc_viewprojection,
 			nullptr,
 			&m_viewProjectionConstantBuffer
 		)
 	);
 
-	m_referenceFrame = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
+	const CD3D11_BUFFER_DESC constantBufferDesc_projection(sizeof(projectionConstantBufferData), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&constantBufferDesc_projection,
+			nullptr,
+			&m_projectionConstantBuffer
+		)
+	);
+
+	m_referenceFrame_stationary = locator->CreateStationaryFrameOfReferenceAtCurrentLocation(); //For reference later...
+	//m_referenceFrame_attached = locator->CreateAttachedFrameOfReferenceAtCurrentHeading();
 
 	initialized = true;
 }
@@ -33,6 +43,11 @@ void ViewProjection::ReleaseResources()
 	{
 		m_viewProjectionConstantBuffer->Release();
 		m_viewProjectionConstantBuffer = nullptr;
+	}
+	if (m_projectionConstantBuffer)
+	{
+		m_projectionConstantBuffer->Release();
+		m_projectionConstantBuffer = nullptr;
 	}
 }
 
@@ -56,13 +71,22 @@ void ViewProjection::Update(ID3D11DeviceContext * deviceContext, HolographicCame
 
 	// Get a container object with the view and projection matrices for the given
 	// pose in the given coordinate system.
-	Platform::IBox<HolographicStereoTransform>^ viewTransformContainer = cameraPose->TryGetViewTransform(m_referenceFrame->CoordinateSystem); //Use the static coordinate system so the object stays put
+	Platform::IBox<HolographicStereoTransform>^ viewTransformContainer = cameraPose->TryGetViewTransform(m_referenceFrame_stationary->CoordinateSystem); //Use the static coordinate system so the object stays put
 																																	  // If TryGetViewTransform returns a null pointer, that means the pose and coordinate
+	
 	bool viewTransformAcquired = viewTransformContainer != nullptr;
 	if (viewTransformAcquired)
 	{
 		// Otherwise, the set of view transforms can be retrieved.
 		HolographicStereoTransform viewCoordinateSystemTransform = viewTransformContainer->Value;
+
+		XMStoreFloat4x4(
+			&projectionConstantBufferData.projectionTransform[0],
+			XMMatrixTranspose(XMLoadFloat4x4((XMFLOAT4X4*)&cameraProjectionTransform.Left)));
+
+		XMStoreFloat4x4(
+			&projectionConstantBufferData.projectionTransform[1],
+			XMMatrixTranspose(XMLoadFloat4x4((XMFLOAT4X4*)&cameraProjectionTransform.Right)));
 
 		// Update the view matrices. Holographic cameras (such as Microsoft HoloLens) are
 		// constantly moving relative to the world. The view matrices need to be updated
@@ -105,23 +129,44 @@ void ViewProjection::Update(ID3D11DeviceContext * deviceContext, HolographicCame
 	}
 
 	// Loading is asynchronous. Resources must be created before they can be updated.
-	if (deviceContext != nullptr && m_viewProjectionConstantBuffer != nullptr && viewTransformAcquired) {
+	if (deviceContext != nullptr && viewTransformAcquired) {
 		// Update the view and projection matrices.
-		deviceContext->UpdateSubresource(
-			m_viewProjectionConstantBuffer,
-			0,
-			nullptr,
-			&viewProjectionConstantBufferData,
-			0,
-			0
-		);
+		if (m_viewProjectionConstantBuffer != nullptr)
+		{
+			deviceContext->UpdateSubresource(
+				m_viewProjectionConstantBuffer,
+				0,
+				nullptr,
+				&viewProjectionConstantBufferData,
+				0,
+				0
+			);
+		}
+		if (m_projectionConstantBuffer != nullptr)
+		{
+			deviceContext->UpdateSubresource(
+				m_projectionConstantBuffer,
+				0,
+				nullptr,
+				&projectionConstantBufferData,
+				0,
+				0
+			);
+		}
 	}
 }
 
-ID3D11Buffer ** ViewProjection::ViewProjectionBuffer()
+ID3D11Buffer ** ViewProjection::CurrentViewProjectionTransformBuffer()
 {
 	return &m_viewProjectionConstantBuffer;
 }
+
+/*
+ID3D11Buffer ** ViewProjection::CurrentProjectionTransformBuffer()
+{
+	return &m_projectionConstantBuffer;
+}
+*/
 
 D3D11_VIEWPORT* ViewProjection::Viewport()
 {
@@ -130,5 +175,5 @@ D3D11_VIEWPORT* ViewProjection::Viewport()
 
 Windows::Perception::Spatial::SpatialStationaryFrameOfReference ^ ViewProjection::ReferenceFrame()
 {
-	return m_referenceFrame;
+	return m_referenceFrame_stationary;
 }

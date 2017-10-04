@@ -188,9 +188,9 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 
 	TRM_utils::debug("Setting orientation.");
 	float3 f = head->ForwardDirection;
-	DirectX::XMFLOAT3 cam_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
+	DirectX::XMFLOAT3 head_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
 	float3 u = head->UpDirection;
-	DirectX::XMFLOAT3 cam_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
+	DirectX::XMFLOAT3 head_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
 
 	Transform_Transition::View orientation_view = GetOrientationView(orientation);
 	TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
@@ -198,8 +198,8 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.camera.forward = cam_forward;
-	transform.camera.up = cam_up;
+	transform.head.forward = head_forward;
+	transform.head.up = head_up;
 	transform.orientation.forward = orientation_view.forward;
 	transform.orientation.up = orientation_view.up;
 	Medical_Volume::SetTransform(transform, currenttime, 10000000);
@@ -756,11 +756,11 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		return;
 	}
 
+	float bf[4] = { 0, 0, 0, 0 };
+	UINT sampleMask = 0xffffffff;
+	deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
 	if (!context_initialized)
 	{
-		float bf[4] = { 0, 0, 0, 0 };
-		UINT sampleMask = 0xffffffff;
-		deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
 		context_initialized = true;
 	}
 
@@ -772,10 +772,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->VSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
+	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
 	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
+	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
 	deviceContext->PSSetShaderResources(0, 1, t3D->get_textureview_pp());
@@ -815,7 +815,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Rendering raycasting.");
 		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
 		deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-		deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
+		deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
 
 		raycast_shader_hl.PushToContext(deviceContext);
@@ -826,7 +826,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	}
 }
 
-void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 camera_position, XMFLOAT3 camera_forward, XMFLOAT3 camera_up, long long currenttime)
+void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime)
 {
 	if (!rendering_enabled)
 	{
@@ -857,13 +857,13 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	Transform_Transition::View camview;
+	Transform_Transition::View headview;
 	
 
-	camview.forward = camera_forward;
-	camview.up = camera_up;
+	headview.forward = head_forward;
+	headview.up = head_up;
 
-	Medical_Volume::Update(device, camera_position, camview, currenttime);
+	Medical_Volume::Update(device, head_position, headview, currenttime);
 
 	if (updateMC)
 	{

@@ -17,7 +17,7 @@ public:
 	struct TransformParameters
 	{
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
-		View camera;
+		View head;
 		View orientation;
 	};
 

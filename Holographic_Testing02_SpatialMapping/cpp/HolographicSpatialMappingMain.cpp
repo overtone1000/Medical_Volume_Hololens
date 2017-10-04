@@ -49,12 +49,10 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 
     m_holographicSpace = holographicSpace;
 
-#ifdef DRAW_SAMPLE_CONTENT
     // Initialize the sample hologram.
     m_meshRenderer = std::make_unique<RealtimeSurfaceMeshRenderer>(m_deviceResources);
 
     m_spatialInputHandler = std::make_unique<SpatialInputHandler>();
-#endif
 
     // Use the default SpatialLocator to track the motion of the device.
     m_locator = SpatialLocator::GetDefault();
@@ -109,7 +107,7 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
     //   occurred.
 
 	//TRM code
-
+	cursor = std::make_unique<Holographic_Cursor>();
 	m_med_vol = std::make_unique<Medical_Volume_Hololens>();
 	image_stream = std::make_unique<ImageStream>();
 	mvui = std::make_unique<MV_UI>(m_med_vol.get(), image_stream.get());
@@ -119,7 +117,7 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 
 	view_projection = std::make_unique<ViewProjection>();
 	view_projection->Initialize(dev, m_locator);
-		
+	cursor->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 	image_stream->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
 }
@@ -330,7 +328,6 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
         //     m_surfaceObserver->SetBoundingVolume(bounds);
     }
 
-#ifdef DRAW_SAMPLE_CONTENT
     // Check for new input state since the last frame.
     SpatialInteractionSourceState^ pointerState = m_spatialInputHandler->CheckForInput();
     if (pointerState != nullptr)
@@ -338,13 +335,10 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
         // When a Pressed gesture is detected, the rendering mode will be changed to wireframe.
         m_drawWireframe = !m_drawWireframe;
     }
-#endif
 
     m_timer.Tick([&] ()
     {
-#ifdef DRAW_SAMPLE_CONTENT
         m_meshRenderer->Update(m_timer, currentCoordinateSystem);
-#endif
     });
 
 	long long currenttime = holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime;
@@ -353,20 +347,21 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 	
 	if (spp)
 	{
-		DirectX::XMFLOAT3 cam_position;
-		DirectX::XMFLOAT3 cam_forward;
-		DirectX::XMFLOAT3 cam_up;
+		DirectX::XMFLOAT3 head_position;
+		DirectX::XMFLOAT3 head_forward;
+		DirectX::XMFLOAT3 head_up;
 
 		float3 f = spp->Head->Position;
-		cam_position = DirectX::XMFLOAT3(f.x, f.y, f.z);
+		head_position = DirectX::XMFLOAT3(f.x, f.y, f.z);
 		f = spp->Head->ForwardDirection;
-		cam_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
+		head_forward = DirectX::XMFLOAT3(f.x, f.y, f.z);
 		f = spp->Head->UpDirection;
-		cam_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
+		head_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
 
+		cursor->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, head_up, currenttime);
 		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
-		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, cam_position, cam_forward, cam_up, currenttime);
-		image_stream->Update(m_deviceResources->GetD3DDevice(), cam_position, cam_forward, currenttime);
+		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, head_position, head_forward, head_up, currenttime);
+		image_stream->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, currenttime);
 	}
 
     // This sample uses default image stabilization settings, and does not set the focus point.
@@ -448,6 +443,7 @@ bool HolographicSpatialMappingMain::Render(
 				context->OMSetRenderTargets(1, targets, depthStencilView);
 				m_med_vol->Render(m_deviceResources->GetD3DDeviceContext(), cameraPose);
 				image_stream->Render(m_deviceResources->GetD3DDeviceContext(), cameraPose);
+				cursor->Render(m_deviceResources->GetD3DDeviceContext());
 				atLeastOneCameraRendered = true;
             }	
            
@@ -471,10 +467,9 @@ void HolographicSpatialMappingMain::LoadAppState()
 // need to be released before this method returns.
 void HolographicSpatialMappingMain::OnDeviceLost()
 {
-#ifdef DRAW_SAMPLE_CONTENT
     m_meshRenderer->ReleaseDeviceDependentResources();
-#endif
 	view_projection->ReleaseResources();
+	cursor->ReleaseResources();
 	m_med_vol->ReleaseResources();
 	image_stream->ReleaseResources();
 }
@@ -483,10 +478,11 @@ void HolographicSpatialMappingMain::OnDeviceLost()
 // may now be recreated.
 void HolographicSpatialMappingMain::OnDeviceRestored()
 {
-#ifdef DRAW_SAMPLE_CONTENT
+
     m_meshRenderer->CreateDeviceDependentResources();
-#endif
+
 	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
+	cursor->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
 	image_stream->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
 }

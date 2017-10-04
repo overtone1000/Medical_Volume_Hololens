@@ -1,10 +1,33 @@
 #include "pch.h"
 #include "RegularGrid_SpatialModel.h"
 
+const SpatialModel_Primitives::Plane SpatialModel_Primitives::plane_corner_indices[6] =
+{
+	{ 0,1,2 }, //Font
+	{ 4,5,6 }, //Back
+	{ 0,1,4 }, //Top
+	{ 2,3,6 }, //Bottom
+	{ 0,4,2 }, //Left
+	{ 1,5,3 }, //Right
+};
+
+const XMFLOAT4 SpatialModel_Primitives::texturespace_corners[8] =
+{
+	XMFLOAT4(0,0,0,1),
+	XMFLOAT4(1,0,0,1),
+	XMFLOAT4(0,1,0,1),
+	XMFLOAT4(1,1,0,1),
+	XMFLOAT4(0,0,1,1),
+	XMFLOAT4(1,0,1,1),
+	XMFLOAT4(0,1,1,1),
+	XMFLOAT4(1,1,1,1)
+};
+
+const XMFLOAT4 SpatialModel_Primitives::texturespace_center = XMFLOAT4(0.5, 0.5, 0.5, 1);
+
 SpatialModel_Primitives::SpatialModel_Primitives()
 {
 	InitializeToTexturespace();
-	ConvertCornersToPlanes();
 }
 
 SpatialModel_Primitives::SpatialModel_Primitives(XMMATRIX* Texturespace_To_Desiredspace)
@@ -18,7 +41,6 @@ SpatialModel_Primitives::SpatialModel_Primitives(XMMATRIX* Texturespace_To_Desir
 		corners[n] = XMVector4Transform(corners[n],*Texturespace_To_Desiredspace);
 		XMStoreFloat4(&corners_xmf[n], corners[n]);
 	}
-	ConvertCornersToPlanes();
 }
 
 SpatialModel_Primitives::~SpatialModel_Primitives()
@@ -27,63 +49,21 @@ SpatialModel_Primitives::~SpatialModel_Primitives()
 
 void SpatialModel_Primitives::InitializeToTexturespace()
 {
-	XMFLOAT4 cent = XMFLOAT4(0.5, 0.5, 0.5, 1);
-	center=XMLoadFloat4(&cent);
-	XMStoreFloat3(&center_xmf3, center);
-
-	corners_xmf[0] = XMFLOAT4(0, 0, 0, 1);
-	corners_xmf[1] = XMFLOAT4(1, 0, 0, 1);
-	corners_xmf[2] = XMFLOAT4(0, 1, 0, 1);
-	corners_xmf[3] = XMFLOAT4(1, 1, 0, 1);
-	corners_xmf[4] = XMFLOAT4(0, 0, 1, 1);
-	corners_xmf[5] = XMFLOAT4(1, 0, 1, 1);
-	corners_xmf[6] = XMFLOAT4(0, 1, 1, 1);
-	corners_xmf[7] = XMFLOAT4(1, 1, 1, 1);
+	center_xmf3 = XMFLOAT3(texturespace_center.x,texturespace_center.y,texturespace_center.z);
+	center= XMLoadFloat4((XMFLOAT4*)&texturespace_center);
 	
 	for (int n = 0; n < 8; n++)
 	{
+		corners_xmf[n] = texturespace_corners[n];
 		corners[n] = XMLoadFloat4(&(corners_xmf[n]));
 	}
 }
 
-void SpatialModel_Primitives::ConvertCornersToPlanes()
+XMFLOAT3 SpatialModel_Primitives::get_plane_point(int plane_index, int point_index)
 {
-	//Front
-	planes[0] = XMPlaneFromPoints(
-		corners[0],
-		corners[1],
-		corners[2]
-	);
-	//Back
-	planes[1] = XMPlaneFromPoints(
-		corners[4],
-		corners[5],
-		corners[6]
-	);
-	//Top
-	planes[2] = XMPlaneFromPoints(
-		corners[0],
-		corners[1],
-		corners[4]
-	);
-	//Bottom
-	planes[3] = XMPlaneFromPoints(
-		corners[2],
-		corners[3],
-		corners[6]
-	);
-	//Left
-	planes[4] = XMPlaneFromPoints(
-		corners[0],
-		corners[4],
-		corners[2]
-	);
-	//Right
-	planes[5] = XMPlaneFromPoints(
-		corners[1],
-		corners[5],
-		corners[3]
-	);
+	XMFLOAT3 retval;
+	XMStoreFloat3(&retval, corners[plane_corner_indices[plane_index].indices[point_index]]);
+	return retval;
 }
 
 SpatialModel_Primitives RegularGrid_SpatialModel::texturespace_primitives; //must define the static member
@@ -227,77 +207,50 @@ void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMF
 		//tspace_points[n] = XMVector4Transform(tspace_points[n], Modelspace_to_Texturespace_Transform);
 	}
 
-	XMFLOAT3 l1, l2;
-	XMFLOAT3 p1, p2, p3;
-
-	XMStoreFloat3(&l1, mspace_points[0]);
-	XMStoreFloat3(&l2, mspace_points[1]);
-	XMStoreFloat3(&p1, modelspace_primitives.corners[0]);
-	XMStoreFloat3(&p2, modelspace_primitives.corners[1]);
-	XMStoreFloat3(&p3, modelspace_primitives.corners[2]);
-
-	XMFLOAT3 intersection_rayplanespace = RayPlaneIntersection(l1, l2, p1, p2, p3);
-	intersected = false;
-
-	if (
-		intersection_rayplanespace.x > 0 &&
-		intersection_rayplanespace.y >= 0 &&
-		intersection_rayplanespace.y <= 1 &&
-		intersection_rayplanespace.z >= 0 &&
-		intersection_rayplanespace.z <= 1)
-	{
-		XMFLOAT3 result;
-		result = DXMathHelper::xmfloat3_component_subtract(l2, l1);
-		result = DXMathHelper::xmfloat3_component_multiply(result, intersection_rayplanespace.x);
-		result = DXMathHelper::xmfloat3_component_add(l1, result);
-		XMVECTOR result_wspace = XMLoadFloat3(&result);
-		result_wspace.m128_f32[3] = 1;
-		result_wspace = XMVector4Transform(result_wspace, dtransforms_for_DXfunctions.modelToWorld);
-		XMFLOAT3 result_wspace_xmf3;
-		XMStoreFloat3(&result_wspace_xmf3, result_wspace);
-		debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
-		intersected = true;
-	}
-
-	for (int n = 0; n < 8; n++)
-	{
-		XMFLOAT3 corner_wspace_xmf3;
-		XMVECTOR corner_wspace = XMVector4Transform(modelspace_primitives.corners[n], dtransforms_for_DXfunctions.modelToWorld);
-		XMStoreFloat3(&corner_wspace_xmf3, corner_wspace);
-		debug_renderer.AddCursor(corner_wspace_xmf3, 0.05, XMFLOAT4(0, 0, 1, 1));
-	}
-
-	return;
-
 	for (int n = 0; n < 6; n++)
 	{
-		XMVECTOR result = XMPlaneIntersectLine(modelspace_primitives.planes[n], mspace_points[0], mspace_points[1]);
-		XMFLOAT3 result_f3;
-		XMStoreFloat3(&result_f3, result);
+		XMFLOAT3 l1, l2;
+		XMFLOAT3 p1, p2, p3;
 
-		XMVECTOR result_world = XMVector4Transform(result, dtransforms_for_DXfunctions.modelToWorld);
-		XMFLOAT3 result_world_f3;
-		XMStoreFloat3(&result_world_f3, result_world);
-		debug_renderer.AddCursor(result_world_f3, 0.1, XMFLOAT4(0, 1, 0, 1));
-		std::vector<XMFLOAT3> curve;
-		curve.push_back(cursor);
-		curve.push_back(result_world_f3);
-		debug_renderer.AddCurve(curve, XMFLOAT4(0, 0, 1, 1));
+		XMStoreFloat3(&l1, mspace_points[0]);
+		XMStoreFloat3(&l2, mspace_points[1]);
 
-		if (result_f3.x >= 0 &&
-			result_f3.x <= 1 &&
-			result_f3.y >= 0 &&
-			result_f3.y <= 1 &&
-			result_f3.z >= 0 &&
-			result_f3.z <= 1)
+		RayPlaneIntersectionSolution solution = RayPlaneIntersection(l1, l2, 
+			modelspace_primitives.get_plane_point(n, 0),
+			modelspace_primitives.get_plane_point(n, 1),
+			modelspace_primitives.get_plane_point(n, 2));
+		intersected = false;
+
+		if (
+			solution.rayplanespace_intersection.x > 0 &&
+			solution.rayplanespace_intersection.y >= 0 &&
+			solution.rayplanespace_intersection.y <= 1 &&
+			solution.rayplanespace_intersection.z >= 0 &&
+			solution.rayplanespace_intersection.z <= 1)
 		{
+			XMFLOAT3 result;
+			result = DXMathHelper::xmfloat3_component_subtract(l2, l1);
+			result = DXMathHelper::xmfloat3_component_multiply(result, solution.rayplanespace_intersection.x);
+			result = DXMathHelper::xmfloat3_component_add(l1, result);
+			XMVECTOR result_wspace = XMLoadFloat3(&result);
+			result_wspace.m128_f32[3] = 1;
+			result_wspace = XMVector4Transform(result_wspace, dtransforms_for_DXfunctions.modelToWorld);
+			XMFLOAT3 result_wspace_xmf3;
+			XMStoreFloat3(&result_wspace_xmf3, result_wspace);
+			debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
+
+			for (int n = 0; n < 8; n++)
+			{
+				XMFLOAT3 corner_wspace_xmf3;
+				XMVECTOR corner_wspace = XMVector4Transform(modelspace_primitives.corners[n], dtransforms_for_DXfunctions.modelToWorld);
+				XMStoreFloat3(&corner_wspace_xmf3, corner_wspace);
+				debug_renderer.AddCursor(corner_wspace_xmf3, 0.05, XMFLOAT4(0, 0, 1, 1));
+			}
+			
 			intersected = true;
 			return;
 		}
 	}
-
-	intersected = false;
-	return;
 }
 
 XMFLOAT3 RegularGrid_SpatialModel::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
@@ -571,13 +524,13 @@ void RegularGrid_SpatialModel::UpdateModelTransform(Transform_Transition::Transf
 		modelRotation = XMMatrixIdentity();
 	}
 
-	DXMathHelper::xmfloat3_cross(state.transform.camera.forward, state.transform.camera.up, &testvec);
+	DXMathHelper::xmfloat3_cross(state.transform.head.forward, state.transform.head.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&state.transform.camera.forward);
-		XMVECTOR up = XMLoadFloat3(&state.transform.camera.up);
+		XMVECTOR focus = XMLoadFloat3(&state.transform.head.forward);
+		XMVECTOR up = XMLoadFloat3(&state.transform.head.up);
 		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
 		//TRM_utils::debug("Successful camera lookat.");
 		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
@@ -610,12 +563,14 @@ void RegularGrid_SpatialModel::UpdateModelTransform(Transform_Transition::Transf
 	update_transform_buffer = true;
 }
 
-XMFLOAT3 RegularGrid_SpatialModel::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3)
+RegularGrid_SpatialModel::RayPlaneIntersectionSolution RegularGrid_SpatialModel::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3)
 {
 	
 		//ray_plane_solution is not in a cartesian space; rayplane_solution.rayplanespace_position[0] is the lerp quantity starting at S_tex with a spatial derivative of K_tex
 		//in other words, the position is S_tex + position[0]*K_tex
-		
+
+	RayPlaneIntersectionSolution retval;
+
 	XMMATRIX A;
 	XMVECTOR B;
 
@@ -637,15 +592,16 @@ XMFLOAT3 RegularGrid_SpatialModel::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2
 
 	if (det != 0)
 	{
+		retval.exists = true;
 		XMVECTOR rayplanespace_position = XMVector3Transform(B, invA);
-		XMFLOAT3 result;
-		XMStoreFloat3(&result, rayplanespace_position);
-		return result;
+		XMStoreFloat3(&retval.rayplanespace_intersection, rayplanespace_position);
 	}
 	else
 	{
-		return XMFLOAT3(NAN, NAN, NAN);
+		retval.exists = false;
+		retval.rayplanespace_intersection = XMFLOAT3(NAN, NAN, NAN);
 	}
+	return retval;
 }
 
 void RegularGrid_SpatialModel::UpdateModelTransform(long long  currenttime)

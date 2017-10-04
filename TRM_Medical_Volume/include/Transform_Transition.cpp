@@ -9,8 +9,8 @@ Transform_Transition::Transform_Transition()
 	initialstate.transform.position = XMFLOAT3(0,0,0);
 	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
 	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
-	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.head.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.head.up = XMFLOAT3(0, 1, 0);
 
 	this->start = initialstate;
 	this->stop = initialstate;
@@ -75,12 +75,12 @@ Transform_Transition::TransformState Transform_Transition::FinalState()
 
 bool Transform_Transition::ParametersValid(TransformParameters par)
 {
-	if (DXMathHelper::xmfloat3_length(par.camera.forward) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.camera.up) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.head.forward) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.head.up) == 0) { return false; }
 	if (DXMathHelper::xmfloat3_length(par.orientation.forward) == 0) { return false; }
 	if (DXMathHelper::xmfloat3_length(par.orientation.up) == 0) { return false; }
 	XMFLOAT3 cross;
-	DXMathHelper::xmfloat3_cross(par.camera.forward, par.camera.up, &cross);
+	DXMathHelper::xmfloat3_cross(par.head.forward, par.head.up, &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
 	DXMathHelper::xmfloat3_cross(par.orientation.forward, par.orientation.up, &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
@@ -105,8 +105,8 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);
-	retval.transform.camera.forward = DXMathHelper::xmfloat3_lerp(start.transform.camera.forward, stop.transform.camera.forward, along);
-	retval.transform.camera.up = DXMathHelper::xmfloat3_lerp(start.transform.camera.up, stop.transform.camera.up, along);
+	retval.transform.head.forward = DXMathHelper::xmfloat3_lerp(start.transform.head.forward, stop.transform.head.forward, along);
+	retval.transform.head.up = DXMathHelper::xmfloat3_lerp(start.transform.head.up, stop.transform.head.up, along);
 	retval.transform.orientation.forward = DXMathHelper::xmfloat3_lerp(start.transform.orientation.forward, stop.transform.orientation.forward, along);
 	retval.transform.orientation.up = DXMathHelper::xmfloat3_lerp(start.transform.orientation.up, stop.transform.orientation.up, along);
 	retval.time = thistime;

@@ -113,42 +113,42 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		return;
 	}
 
+	float bf[4] = { 0, 0, 0, 0 };
+	UINT sampleMask = 0xffffffff;
+	deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
 	if (!context_initialized)
 	{
-		float bf[4] = { 0, 0, 0, 0 };
-		UINT sampleMask = 0xffffffff;
-		deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
 		context_initialized = true;
 		TRM_utils::debug("Context initialized.");
 	}
 
-		if (!video_processor_context_initialized)
+	if (!video_processor_context_initialized)
+	{
+		if (!set_texture_parameters_flag)//Don't do this if we're waiting for texture parameters to be set.
 		{
-			if (!set_texture_parameters_flag)//Don't do this if we're waiting for texture parameters to be set.
-			{
-				ConfigureVideoProcessorContext(deviceContext);
-				ConfigureVideoProcessorSRVs(deviceContext);
-				video_processor_context_initialized = true;
-				//perform_blit = true; //Blit at least once, even with dummy data.
-			}
+			ConfigureVideoProcessorContext(deviceContext);
+			ConfigureVideoProcessorSRVs(deviceContext);
+			video_processor_context_initialized = true;
+			//perform_blit = true; //Blit at least once, even with dummy data.
 		}
-		else if (perform_blit) //Only perform blit if video processor context is initialized.
-		{
-			TRM_utils::debug("Performing blit.");
+	}
+	else if (perform_blit) //Only perform blit if video processor context is initialized.
+	{
+		TRM_utils::debug("Performing blit.");
 
-			HRESULT hr = S_FALSE;
-			//This succeeds (although never resulted in a functional image) on the HoloLens but not the emulator
-			//hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
-			if (hr != S_OK)
-			{
-				TRM_utils::debug("Problem with blit.");
-			}
-			else
-			{
-				TRM_utils::debug("Blit reports success.");
-			}
-			perform_blit = false;
+		HRESULT hr = S_FALSE;
+		//This succeeds (although never resulted in a functional image) on the HoloLens but not the emulator
+		//hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
+		if (hr != S_OK)
+		{
+			TRM_utils::debug("Problem with blit.");
 		}
+		else
+		{
+			TRM_utils::debug("Blit reports success.");
+		}
+		perform_blit = false;
+	}
 	
 
 	//TRM_utils::debug("Setting context.");
@@ -157,10 +157,10 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->VSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
+	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
 	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
-	deviceContext->PSSetConstantBuffers(1, 1, view_projection->ViewProjectionBuffer());
+	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	
 	//deviceContext->PSSetShaderResources(0, 1, &srv);
 	deviceContext->PSSetSamplers(0, 1, &sampler);
@@ -908,8 +908,8 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.camera.forward = cam_forward;
-	transform.camera.up = cam_up;
+	transform.head.forward = cam_forward;
+	transform.head.up = cam_up;
 	transform.orientation.forward = orientation_view.forward;
 	transform.orientation.up = orientation_view.up;
 	SetTransform(transform, currenttime, 10000000);
