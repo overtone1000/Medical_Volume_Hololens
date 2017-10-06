@@ -84,6 +84,7 @@ private:
 
 public:
 	bool Intersected();
+	float IntersectionDistance();
 
 	//Transform functions
 	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);
@@ -105,6 +106,7 @@ public:
 private:
 	//These functions are publicly available from the child class
 	bool intersected=false;
+	float intersectiondistance = FLT_MAX;
 
 	Transform_Transition transitioner;	
 

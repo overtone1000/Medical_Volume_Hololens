@@ -1,8 +1,9 @@
 #include "pch.h"
 #include "MV_UI.h"
 
-MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream)
+MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream)
 {
+	this->cursor = hcursor;
 	this->med_vol = medical_volume;
 	this->image_stream = image_stream;
 
@@ -10,11 +11,22 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
 
 	m_interactionManager = SpatialInteractionManager::GetForCurrentView();
+
+	//These handle basic stuff for all sources (gestures, voice, and device)
+	m_SourceDetectedHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>
+		(std::bind(&MV_UI::SourceDetected, this, std::placeholders::_1, std::placeholders::_2));
+	m_SourcePressedHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>
+		(std::bind(&MV_UI::SourcePressed, this, std::placeholders::_1, std::placeholders::_2));
+	m_SourceReleasedHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>
+		(std::bind(&MV_UI::SourceReleased, this, std::placeholders::_1, std::placeholders::_2));
+	m_SourceLostHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>
+		(std::bind(&MV_UI::SourceLost, this, std::placeholders::_1, std::placeholders::_2));
 	
+	//These is the initial filter for specific interactions from all sources
 	m_InteractionDetectedHandler = ref new TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>
 		(std::bind(&MV_UI::SpatialInteractionDetected, this, std::placeholders::_1, std::placeholders::_2));
-	m_InteractionDetectedToken = m_interactionManager->InteractionDetected += m_InteractionDetectedHandler;
-		 
+	
+	//These are specific interactions that are child events of the above interaction detected event
 	m_InteractionTappedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>
 		(std::bind(&MV_UI::Tapped, this, std::placeholders::_1, std::placeholders::_2));
 	m_InteractionNavigationStartedHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>
@@ -26,6 +38,11 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 	m_InteractionNavigationCanceledHandler = ref new TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>
 		(std::bind(&MV_UI::NavigationCanceled, this, std::placeholders::_1, std::placeholders::_2));
 
+	m_SourceDetectedToken = m_interactionManager->SourceDetected += m_SourceDetectedHandler;
+	m_SourcePressedToken = m_interactionManager->SourcePressed += m_SourcePressedHandler;
+	m_SourceReleasedToken = m_interactionManager->SourceReleased += m_SourceReleasedHandler;
+	m_SourceLostToken = m_interactionManager->SourceLost += m_SourceLostHandler;
+	m_InteractionDetectedToken = m_interactionManager->InteractionDetected += m_InteractionDetectedHandler;
 	m_InteractionTappedToken=	m_spatialgesturerecognizer->Tapped += m_InteractionTappedHandler;
 	m_InteractionNavigationStartedToken =m_spatialgesturerecognizer->NavigationStarted += m_InteractionNavigationStartedHandler;
 	m_InteractionNavigationUpdatedToken =m_spatialgesturerecognizer->NavigationUpdated += m_InteractionNavigationUpdatedHandler;
@@ -98,6 +115,10 @@ MV_UI::MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const i
 
 MV_UI::~MV_UI()
 {
+	m_interactionManager->SourceDetected -= m_SourceDetectedToken;
+	m_interactionManager->SourcePressed -= m_SourcePressedToken;
+	m_interactionManager->SourceReleased -= m_SourceReleasedToken;
+	m_interactionManager->SourceLost -= m_SourceLostToken;
 	m_interactionManager->InteractionDetected -= m_InteractionDetectedToken;
 	m_spatialgesturerecognizer->Tapped -= m_InteractionDetectedToken;
 	m_spatialgesturerecognizer->NavigationStarted -= m_InteractionDetectedToken;
@@ -132,15 +153,15 @@ void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
 			//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		}
 	}
-		//For debugging
-		
-		SpatialPointerPose^ spp_d = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		if (spp_d != nullptr)
-		{
-			//handler->SetOrientation(two_meters_ahead(spp_d), Medical_Structs::Anatomic_Orientation::Default, spp_d->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-			//TRM_utils::debug("Debug reorientation");
-			//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp_d->Head);
-		}
+	
+	//For debugging	
+	SpatialPointerPose^ spp_d = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+	if (spp_d != nullptr)
+	{
+		//handler->SetOrientation(two_meters_ahead(spp_d), Medical_Structs::Anatomic_Orientation::Default, spp_d->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//TRM_utils::debug("Debug reorientation");
+		//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp_d->Head);
+	}
 		
 }
 
@@ -381,16 +402,20 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
 {
 	TRM_utils::debug("Interaction detected");
+
 	m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
 }
 
 void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ args)
 {
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
+	
+	//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+	SpatialPointerPose^ spp = args->TryGetPointerPose(this->coordinateSystem); //This is preferred. This is the position when the gesture was detected.
+
 	if (args->TapCount == 1)
 	{
 		med_vol->EnableRendering();
-		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 		//med_vol->RunMC();
 	}
@@ -398,7 +423,6 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	{ 
 		//Double tap is a good place for debug stuff
 		med_vol->DisableRendering();
-		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		
 		
@@ -414,7 +438,6 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		imode = Threshold;
 
 		//handler->StartRayCastingTest1();
-		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		med_vol->StartRayCastingTest2();
 		
@@ -426,6 +449,38 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		//handler->RunMC(-200); //0 was too high, lots of triangles in the skin; -200 looked great
 		//handler->StartMarchingCubesTest();
 		*/
+	}
+}
+
+void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	if (args->State->Source->Kind==Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
+	{
+		cursor->ShowCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+}
+
+void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
+	{
+		cursor->ClickDown(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+}
+
+void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
+	{
+		cursor->ClickRelease(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+}
+
+void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
+	{
+		cursor->HideCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
 }
 

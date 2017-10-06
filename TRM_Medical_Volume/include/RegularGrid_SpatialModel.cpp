@@ -174,11 +174,19 @@ bool RegularGrid_SpatialModel::Intersected()
 {
 	return intersected;
 }
+float RegularGrid_SpatialModel::IntersectionDistance()
+{
+	return intersectiondistance;
+}
 void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection)
 {
 	//XMVECTOR describing the plane coefficients (A, B, C, D) for the plane equation Ax+By+Cz+D=0
 
-	//Transform the gaze origin and direction to texture space
+	//normalize gazedirection
+	XMVECTOR gazedir_v = XMLoadFloat3(&gazedirection);
+	gazedir_v=XMVector4Normalize(gazedir_v);
+	XMStoreFloat3(&gazedirection, gazedir_v);
+
 	XMFLOAT4 worldspace_points[2];
 	worldspace_points[0] = XMFLOAT4(
 		headposition.x, 
@@ -207,6 +215,9 @@ void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMF
 		//tspace_points[n] = XMVector4Transform(tspace_points[n], Modelspace_to_Texturespace_Transform);
 	}
 
+	intersected = false;
+	intersectiondistance = FLT_MAX;
+
 	for (int n = 0; n < 6; n++)
 	{
 		XMFLOAT3 l1, l2;
@@ -219,7 +230,6 @@ void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMF
 			modelspace_primitives.get_plane_point(n, 0),
 			modelspace_primitives.get_plane_point(n, 1),
 			modelspace_primitives.get_plane_point(n, 2));
-		intersected = false;
 
 		if (
 			solution.rayplanespace_intersection.x > 0 &&
@@ -248,7 +258,11 @@ void RegularGrid_SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMF
 			}
 			
 			intersected = true;
-			return;
+			if (solution.rayplanespace_intersection.x < intersectiondistance)
+			{
+				intersectiondistance = solution.rayplanespace_intersection.x;
+			}
+
 		}
 	}
 }

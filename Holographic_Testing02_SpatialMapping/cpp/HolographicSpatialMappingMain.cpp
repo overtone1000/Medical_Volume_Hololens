@@ -110,7 +110,7 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	cursor = std::make_unique<Holographic_Cursor>();
 	m_med_vol = std::make_unique<Medical_Volume_Hololens>();
 	image_stream = std::make_unique<ImageStream>();
-	mvui = std::make_unique<MV_UI>(m_med_vol.get(), image_stream.get());
+	mvui = std::make_unique<MV_UI>(cursor.get(), m_med_vol.get(), image_stream.get());
 
 	ID3D11Device* dev = m_deviceResources->GetD3DDevice();
 	ID3D11DeviceContext* devcon = m_deviceResources->GetD3DDeviceContext();
@@ -358,10 +358,16 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 		f = spp->Head->UpDirection;
 		head_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
 
-		cursor->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, head_up, currenttime);
 		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
 		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, head_position, head_forward, head_up, currenttime);
 		image_stream->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, currenttime);
+
+		float distance = image_stream->IntersectionDistance();
+
+		if (distance >= 2.0f) { distance = 2.0f; }
+		if (distance <= 0.5f) { distance = 0.5f; }
+
+		cursor->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, head_up, distance, currenttime);
 	}
 
     // This sample uses default image stabilization settings, and does not set the focus point.

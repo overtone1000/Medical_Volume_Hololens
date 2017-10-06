@@ -86,7 +86,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 	//test.Render(deviceContext, 2);
 }
 
-void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, long long currenttime)
+void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, float intersection_distance, long long currenttime)
 {
 	if (!initialized)
 	{
@@ -103,6 +103,8 @@ void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, X
 		current_vp = *(view_projection->Viewport());
 		BuildCursor(device);
 	}
+
+	/*
 	double milliseconds = double(currenttime / 1000);
 	Holographic_Cursorcbuff.col_lerp = (1.0 + sin(milliseconds / 3000.0f)) / 2.0;
 	//Holographic_Cursorcbuff.position_lerp = (1.0+sin(milliseconds /1000.0f))/2.0;
@@ -111,11 +113,43 @@ void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, X
 	Holographic_Cursorcbuff.head_position = head_position;
 	Holographic_Cursorcbuff.gaze_direction = gaze_direction;
 	Holographic_Cursorcbuff.head_up_direction = head_up_direction;
+	Holographic_Cursorcbuff.alpha = (1.0 + sin(milliseconds / 2000.0f)) / 2.0;
+	*/
+
+	
+	Holographic_Cursorcbuff.alpha = show.Sinusoidal_Progress(currenttime);
+	Holographic_Cursorcbuff.col_lerp = 0.0;
+	Holographic_Cursorcbuff.pos_lerp = click.Sinusoidal_Progress(currenttime);
+	Holographic_Cursorcbuff.distance = intersection_distance;
+	Holographic_Cursorcbuff.head_position = head_position;
+	Holographic_Cursorcbuff.gaze_direction = gaze_direction;
+	Holographic_Cursorcbuff.head_up_direction = head_up_direction;
+	
 }
 
 void Holographic_Cursor::ReleaseResources()
 {
 	ctriangle_shader_hl.Shutdown();
+}
+
+void Holographic_Cursor::ClickDown(long long current_time)
+{
+	click.StartForwardAction(current_time);
+}
+
+void Holographic_Cursor::ClickRelease(long long current_time)
+{
+	click.StartReverseAction(current_time);
+}
+
+void Holographic_Cursor::ShowCursor(long long current_time)
+{
+	show.StartForwardAction(current_time);
+}
+
+void Holographic_Cursor::HideCursor(long long current_time)
+{
+	show.StartReverseAction(current_time);
 }
 
 void Holographic_Cursor::BuildCursor(ID3D11Device * device)

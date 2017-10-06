@@ -8,7 +8,6 @@
 
 class Holographic_Cursor
 {
-
 public:
 	Holographic_Cursor();
 	~Holographic_Cursor();
@@ -17,11 +16,18 @@ public:
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, ViewProjection* view_projection);
 	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext);
-	void Update(ID3D11Device* device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, long long currenttime); //Currently, this looks unnecessary.
+	void Update(ID3D11Device* device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, float intersection_distance, long long currenttime); //Currently, this looks unnecessary.
 	//Gets rid of all created resources
 	void ReleaseResources();
 
+	void ClickDown(long long current_time);
+	void ClickRelease(long long current_time);
+	void ShowCursor(long long current_time);
+	void HideCursor(long long current_time);
+
 private:
+	TRM_utils::TimeTransition<long long> click=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
+	TRM_utils::TimeTransition<long long> show=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
 	std::thread initialization_thread;
 	bool initialized = false;
 	bool context_initialized = false;
@@ -36,14 +42,17 @@ private:
 	{
 		XMFLOAT3 head_position;
 		float packing1;
+
 		XMFLOAT3 gaze_direction;
 		float packing2;
+		
 		XMFLOAT3 head_up_direction;
 		float packing3;
+		
 		float pos_lerp;
 		float col_lerp;
 		float distance;
-		float packing4;
+		float alpha;
 	};
 	static_assert((sizeof(Holographic_Cursor_constantbuffer) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
 	Holographic_Cursor_constantbuffer Holographic_Cursorcbuff;

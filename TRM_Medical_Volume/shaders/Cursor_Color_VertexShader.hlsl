@@ -3,13 +3,17 @@ cbuffer HUD_Constant_Buffer : register(b0)
 {
 	float3 head_position;
 	float packing1;
+	
 	float3 gaze_direction;
 	float packing2;
+	
 	float3 head_up_direction;
 	float packing3;
+
 	float pos_lerp;
 	float col_lerp;
 	float distance;
+	float alpha;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -65,6 +69,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	output.pos.z = 0.0; //Force it to render
 
 	output.color = lerp(input.color_1, input.color_2, col_lerp);
+	output.color[3] *= alpha;
 
 	return output;
 }

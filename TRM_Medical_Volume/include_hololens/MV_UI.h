@@ -5,6 +5,7 @@
 #include "ProjectIncludes.h"
 #include "Medical_Volume_Hololens.h"
 #include "ImageStream.h"
+#include "Holographic_Cursor.h"
 
 using namespace Platform;
 using namespace Platform::Collections;
@@ -28,7 +29,7 @@ public:
 		Solid
 	};
 
-	MV_UI(Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream);
+	MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream);
 	~MV_UI();
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
@@ -45,6 +46,7 @@ private:
 
 	MeshDisplayMode meshdisplaymode = MV_UI::MeshDisplayMode::Solid;
 
+	Holographic_Cursor* cursor;
 	Medical_Volume_Hololens* med_vol;
 	ImageStream* image_stream;
 
@@ -55,6 +57,11 @@ private:
 	void SpatialInteractionDetected(SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^);
 	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
 	float last_scroll_value = 0;
+
+	void SourceDetected(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourcePressed(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceReleased(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceLost(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
 
 	void NavigationStarted(SpatialGestureRecognizer^ sender, SpatialNavigationStartedEventArgs^ args);
 	void NavigationUpdated(SpatialGestureRecognizer^ sender, SpatialNavigationUpdatedEventArgs^ args);
@@ -71,6 +78,10 @@ private:
 
 	SpatialGestureRecognizer^ m_spatialgesturerecognizer;
 	SpatialInteractionManager^ m_interactionManager;
+	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>^ m_SourceDetectedHandler;
+	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>^ m_SourcePressedHandler;
+	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>^ m_SourceReleasedHandler;
+	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionSourceEventArgs^>^ m_SourceLostHandler;
 	TypedEventHandler<SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^>^ m_InteractionDetectedHandler;
 	TypedEventHandler<SpatialGestureRecognizer^, SpatialTappedEventArgs^>^ m_InteractionTappedHandler;
 	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationStartedEventArgs^>^ m_InteractionNavigationStartedHandler;
@@ -79,6 +90,10 @@ private:
 	TypedEventHandler<SpatialGestureRecognizer^, SpatialNavigationCanceledEventArgs^>^ m_InteractionNavigationCanceledHandler;
 	TypedEventHandler<SpeechRecognizer ^, SpeechRecognizerStateChangedEventArgs ^>^ m_SpeechRecognzerStateChangedHandler;
 	TypedEventHandler<SpeechContinuousRecognitionSession ^, SpeechContinuousRecognitionResultGeneratedEventArgs ^>^ m_SpeechRecognzerResultGeneratedHandler;
+	Windows::Foundation::EventRegistrationToken m_SourceDetectedToken;
+	Windows::Foundation::EventRegistrationToken m_SourcePressedToken;
+	Windows::Foundation::EventRegistrationToken m_SourceReleasedToken;
+	Windows::Foundation::EventRegistrationToken m_SourceLostToken;
 	Windows::Foundation::EventRegistrationToken m_InteractionDetectedToken;
 	Windows::Foundation::EventRegistrationToken m_InteractionTappedToken;
 	Windows::Foundation::EventRegistrationToken m_InteractionNavigationStartedToken;
