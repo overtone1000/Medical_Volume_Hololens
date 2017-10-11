@@ -159,7 +159,9 @@ private:
 	ShaderSet_Hololens cline_shader_hl;
 	ShaderSet_Hololens mc_shader_hl;
 	ShaderSet_Hololens mc_shader_fancy_hl;
-	ShaderSet_Hololens raycast_shader_hl;
+	ShaderSet_Hololens raycast_isosurface_shader_hl;
+	ShaderSet_Hololens raycast_summation_shader_hl;
+	ShaderSet_Hololens raycast_MIP_shader_hl;
 	
 	std::string GetVolumeFileName(); //temporary function
 };

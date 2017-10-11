@@ -142,9 +142,13 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	}
 	else
 	{
-		TRM_utils::debug("Loading minmax tree.");
-		t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
-		t3D->rc.CreateRaycastingBuffers(device);
+		TRM_utils::debug("Loading minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
+		std::thread t([this,mmt_filename,device] 
+		{
+			t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
+			t3D->rc.CreateRaycastingBuffers(device);
+		});
+		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
 
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
@@ -818,7 +822,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
 
-		raycast_shader_hl.PushToContext(deviceContext);
+		raycast_MIP_shader_hl.PushToContext(deviceContext);
 		deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
 		deviceContext->PSSetShaderResources(2, 1, t3D->rc.get_volume_minmax_view_pp());
 		deviceContext->PSSetShaderResources(3, 1, t3D->rc.get_skips_view_pp());
@@ -975,15 +979,21 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	};
 	mc_shader_fancy_hl.InitializeAsynchronously(device, fancymeshinputelements, ARRAYSIZE(fancymeshinputelements), vertexShaderFileName_fancymesh, geometryShaderFileName_fancymesh, pixelShaderFileName_fancymesh, devicesupportsVPRT);
 
-	std::wstring vertexShaderFileName_raycast= devicesupportsVPRT ? L"ms-appx:///RayCast_VPRTVertexShader.cso" : L"ms-appx:///RayCast_VertexShader.cso";
-	std::wstring pixelShaderFileName_raycast = L"ms-appx:///RayCast_PixelShader.cso";
-	std::wstring geometryShaderFileName_raycast = L"ms-appx:///RayCast_GeometryShader.cso";
+	std::wstring vertexShaderFileName_raycast= devicesupportsVPRT ? L"ms-appx:///Raycast_VPRT_vs.cso" : L"ms-appx:///Raycast_vs.cso";
+	std::wstring pixelShaderFileName_raycast_isosurface = L"ms-appx:///Raycast_Lin-Iso_ps.cso";
+	std::wstring geometryShaderFileName_raycast = L"ms-appx:///Raycast_gs.cso";
 	static const D3D11_INPUT_ELEMENT_DESC raycastinputelements[] =
 	{
 		Medical_Texture3D::vertex_input_description(),
 		Medical_Texture3D::uinteger_input_description()
 	};
-	raycast_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
+	raycast_isosurface_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast_isosurface, devicesupportsVPRT);
+
+	std::wstring pixelShaderFileName_raycast_MIP = L"ms-appx:///Raycast_Lin-MIP_ps.cso";
+	raycast_MIP_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast_MIP, devicesupportsVPRT);
+
+	//std::wstring pixelShaderFileName_raycast = L"ms-appx:///RayCast_Summation_PixelShader.cso";
+	//raycast_summation_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
 
 	TRM_utils::debug("Medical volume hololens initialization threads started.");
 }

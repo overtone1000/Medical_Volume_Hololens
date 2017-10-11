@@ -422,10 +422,13 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 	if(args->TapCount == 2)
 	{ 
 		//Double tap is a good place for debug stuff
-		med_vol->DisableRendering();
-		image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//med_vol->DisableRendering();
+		//image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		
-		
+		med_vol->SetRaycastDisplay(true);
+		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		med_vol->SetWindows(400, 1800);
 		//Sets position two meters ahead
 		
 		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);

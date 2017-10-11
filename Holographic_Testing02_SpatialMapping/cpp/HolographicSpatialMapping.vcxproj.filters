@@ -49,18 +49,6 @@
     <Filter Include="TRM\Streamer">
       <UniqueIdentifier>{e407a897-7bb0-4f11-9385-24e302326a41}</UniqueIdentifier>
     </Filter>
-    <Filter Include="TRM\Shaders\Raycasting">
-      <UniqueIdentifier>{8488b06e-5512-4bda-80ab-7e53185e766a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="TRM\Shaders\ImageStream">
-      <UniqueIdentifier>{41c55be8-0fc9-42a7-a2d5-a2a2b6e93468}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="TRM\Shaders\MC">
-      <UniqueIdentifier>{16393427-666d-420a-ab76-b804d2e0afeb}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="TRM\Shaders\Cursor">
-      <UniqueIdentifier>{3ec26c20-80b4-474f-81f0-8e85fc7e216e}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -361,68 +349,71 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\VertexShader_NoModelTransform.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_GeometryShader.hlsl">
-      <Filter>TRM\Shaders\ImageStream</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_PixelShader.hlsl">
-      <Filter>TRM\Shaders\ImageStream</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_PixelShader_NV12.hlsl">
-      <Filter>TRM\Shaders\ImageStream</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_VertexShader.hlsl">
-      <Filter>TRM\Shaders\ImageStream</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_VPRTVertexShader.hlsl">
-      <Filter>TRM\Shaders\ImageStream</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader_FancyBuild.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_PixelShader.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_PixelShader_FancyBuild.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VertexShader_FancyBuild.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_VPRTVertexShader_FancyBuild.hlsl">
-      <Filter>TRM\Shaders\MC</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\RayCast_GeometryShader.hlsl">
-      <Filter>TRM\Shaders\Raycasting</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Mesh_GeometryShader_FancyBuild.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\RayCast_PixelShader.hlsl">
-      <Filter>TRM\Shaders\Raycasting</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_GeometryShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\RayCast_VertexShader.hlsl">
-      <Filter>TRM\Shaders\Raycasting</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_PixelShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\RayCast_VPRTVertexShader.hlsl">
-      <Filter>TRM\Shaders\Raycasting</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_PixelShader_NV12.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_PixelShader.hlsl">
-      <Filter>TRM\Shaders\Cursor</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_VertexShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_TriangleGeometryShader.hlsl">
-      <Filter>TRM\Shaders\Cursor</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VertexShader.hlsl">
-      <Filter>TRM\Shaders\Cursor</Filter>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_VPRTVertexShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VPRTVertexShader.hlsl">
-      <Filter>TRM\Shaders\Cursor</Filter>
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_PixelShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_TriangleGeometryShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VertexShader.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_vs.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_gs.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_VPRT_vs.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_Lin-Iso_ps.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_Lin-MIP_ps.hlsl">
+      <Filter>TRM\Shaders</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>

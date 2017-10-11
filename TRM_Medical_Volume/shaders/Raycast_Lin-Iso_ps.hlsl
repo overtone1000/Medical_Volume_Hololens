@@ -110,11 +110,12 @@ struct PixelInputType
 {
 	uint slice_orientation : TEXCOORD0;
 	float3 tex3D_position : TEXCOORD1;
-	float4 world_position : TEXCOORD2;
+	float4 model_position : TEXCOORD2;
+	float4 world_position : TEXCOORD3;
 	float4 screen_position : SV_POSITION;
 	float4 clip_position : TEXCOORD4;
-	float3 ray_direction : NORMAL0;
-	//uint   idx         : TEXCOORD3;
+	float3 tex3D_ray_direction : NORMAL0;
+	float3 model_ray_direction : NORMAL1;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
@@ -122,7 +123,7 @@ struct PixelInputType
 struct GetColorInputType
 {
 	float4 world_position;
-	float3 ray_direction;
+	float3 world_ray_direction;
 	float3 world_normal;
 };
 float4 getcolor(GetColorInputType input, float4 basecolor)
@@ -140,7 +141,7 @@ float4 getcolor(GetColorInputType input, float4 basecolor)
 	float3 L = normalize(lightIncidentVectorNotNormalized);
 
 	// V is the camera incident vector, which is a normal that points from the surface to the camera.
-	float3 V = normalize(input.ray_direction);
+	float3 V = normalize(input.world_ray_direction);
 
 	// H is a normalized vector that is halfway between L and V.
 	float3 H = normalize(L + V);
@@ -272,8 +273,7 @@ ray_plane_solution ray_plane_intersection_analytical(uint slice_orientation, uin
 struct plane_intersections
 {
 	bool exists;
-	ray_plane_solution near;
-	ray_plane_solution far;
+	ray_plane_solution solutions[2];
 };
 
 struct rasterization
@@ -297,8 +297,8 @@ ray_plane_solution ray_plane_intersection_interpolation(uint slice_orientation, 
 		return retval;
 	}
 	retval.exists = true;
-	retval.rayplanespace_position = lerp(pi.near.rayplanespace_position, pi.far.rayplanespace_position, along);
-	retval.cartesianspace_position = lerp(pi.near.cartesianspace_position, pi.far.cartesianspace_position, along);
+	retval.rayplanespace_position = lerp(pi.solutions[0].rayplanespace_position, pi.solutions[1].rayplanespace_position, along);
+	retval.cartesianspace_position = lerp(pi.solutions[0].cartesianspace_position, pi.solutions[1].cartesianspace_position, along);
 	return retval;
 }
 
@@ -312,7 +312,7 @@ rasterization initialize_rasterization(PixelInputType input)
 		thispositive[i] = 1.0f;
 		//If the dot product is negative (i.e. rasterizing in negative direction), make bool flase.
 		//dot(thispositive, input.ray_direction)
-		if (input.ray_direction[i] < 0.0f)
+		if (input.tex3D_ray_direction[i] < 0.0f)
 		{
 			retval.rasterization_directions_int[i] = (uint)0; //Rasterizing negative. Don't add a voxel index.
 			retval.rasterization_directions_cube[i] = (uint) (-1);
@@ -329,9 +329,9 @@ rasterization initialize_rasterization(PixelInputType input)
 	//Fill plane intersections, which will be interpolated to find subsequent intersections
 	[unroll]for (uint i2 = 0; i2 < (uint)3; i2++) //[unroll]
 	{
-		retval.rasterization_pi[i2].near = ray_plane_intersection_analytical(i2, 0, input.ray_direction, input.tex3D_position);
-		retval.rasterization_pi[i2].far = ray_plane_intersection_analytical(i2, modeldimensions[i2] - 1, input.ray_direction, input.tex3D_position);
-		retval.rasterization_pi[i2].exists = (retval.rasterization_pi[i2].near.exists && retval.rasterization_pi[i2].far.exists);
+		retval.rasterization_pi[i2].solutions[0] = ray_plane_intersection_analytical(i2, 0, input.tex3D_ray_direction, input.tex3D_position);
+		retval.rasterization_pi[i2].solutions[1] = ray_plane_intersection_analytical(i2, modeldimensions[i2] - 1, input.tex3D_ray_direction, input.tex3D_position);
+		retval.rasterization_pi[i2].exists = (retval.rasterization_pi[i2].solutions[0].exists && retval.rasterization_pi[i2].solutions[1].exists);
 	}
 
 	return retval;
@@ -926,7 +926,7 @@ ps_out getfinalcolor(intersection_result isosurfaceint, PixelInputType input)
 	colorfunctioninput.world_normal = isosurfaceint.world_normal;
 	colorfunctioninput.world_position = world_position;
 	//colorfunctioninput.ray_direction = float3((isosurfaceint.world_position - cameraPositions[input.rtvId]).xyz);
-	colorfunctioninput.ray_direction = float3((input.world_position - cameraPositions[input.rtvId]).xyz);
+	colorfunctioninput.world_ray_direction = float3((input.world_position - cameraPositions[input.rtvId]).xyz);
 
 	//This is slower, the above is faster, but it looks right
 	//float4 fix = float4(input.ray_direction, 1.0);

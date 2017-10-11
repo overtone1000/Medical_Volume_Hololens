@@ -30,7 +30,8 @@ namespace DX
         using namespace Windows::Storage;
         using namespace Concurrency;
 
-        return create_task(PathIO::ReadBufferAsync(Platform::StringReference(filename.c_str()))).then(
+        return create_task(
+			PathIO::ReadBufferAsync(Platform::StringReference(filename.c_str()))).then(
             [] (Streams::IBuffer^ fileBuffer) -> std::vector<byte>
             {
                 std::vector<byte> returnBuffer;

@@ -30,12 +30,15 @@ void ShaderSet_Hololens::InitializeAsynchronously(ID3D11Device * device, const D
 
 	usegeometryshader = !VPRT;
 
-	// Load shaders asynchronously.
-	Concurrency::task<std::vector<byte>> loadVSTask = DX::ReadDataAsync(vertexshaderfilename);
+	Concurrency::task<std::vector<byte>> loadVSTask;
 	Concurrency::task<std::vector<byte>> loadGSTask;
-	if (usegeometryshader) { loadGSTask = DX::ReadDataAsync(geometryshaderfilename); }
-	Concurrency::task<std::vector<byte>> loadPSTask = DX::ReadDataAsync(pixelshaderfilename);
+	Concurrency::task<std::vector<byte>> loadPSTask;
 
+	// Load shaders asynchronously.'
+		loadVSTask = DX::ReadDataAsync(vertexshaderfilename);
+		if (usegeometryshader) { loadGSTask = DX::ReadDataAsync(geometryshaderfilename); }
+		loadPSTask = DX::ReadDataAsync(pixelshaderfilename);
+	
 	// After the vertex shader file is loaded, create the shader and input layout.
 	Concurrency::task<void> createVSTask = loadVSTask.then([this, vertexshaderfilename, device, input_element_descs, input_element_count](const std::vector<byte>& fileData)
 	{

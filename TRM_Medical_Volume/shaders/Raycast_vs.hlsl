@@ -36,10 +36,12 @@ struct PixelInputType
 {
 	uint slice_orientation : TEXCOORD0;
 	float3 tex3D_position : TEXCOORD1;
-	float4 world_position : TEXCOORD2;
+	float4 model_position : TEXCOORD2;
+	float4 world_position : TEXCOORD3;
 	float4 screen_position : SV_POSITION;
 	float4 clip_position : TEXCOORD4;
-	float3 ray_direction : NORMAL0;
+	float3 tex3D_ray_direction : NORMAL0;
+	float3 model_ray_direction : NORMAL1;
 	//uint   idx         : TEXCOORD3;
 	uint   rtvId      : TEXCOORD5;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
@@ -59,11 +61,11 @@ PixelInputType main(VertexInputType input)
 	output.tex3D_position = input.tex3D_position;
 
 	//Calculate model space position
-	float4 model_position = float4(output.tex3D_position, 1.0);
-	model_position = mul(model_position, textureToModel);
+	output.model_position = float4(output.tex3D_position, 1.0);
+	output.model_position = mul(output.model_position, textureToModel);
 
 	//Calculate world space position
-	output.world_position = mul(model_position, modelToWorld);
+	output.world_position = mul(output.model_position, modelToWorld);
 
 	//Calculate screen position
 	output.screen_position = mul(output.world_position, viewProjection[output.rtvId]);
@@ -74,7 +76,8 @@ PixelInputType main(VertexInputType input)
 	float4 camera_position_modelspace = mul(camera_position_worldspace, worldToModel);
 	float4 camera_position_texturespace = mul(camera_position_modelspace, modelToTexture);
 
-	output.ray_direction = normalize(output.tex3D_position - (float3)camera_position_texturespace);
+	output.tex3D_ray_direction = normalize(output.tex3D_position - (float3)camera_position_texturespace);
+	output.model_ray_direction = normalize(output.model_position - (float3)camera_position_modelspace);
 
 	return output;
 }

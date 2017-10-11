@@ -3,10 +3,12 @@ struct GeometryShaderInput
 {
 	uint slice_orientation : TEXCOORD0;
 	float3 tex3D_position : TEXCOORD1;
-	float4 world_position : TEXCOORD2;
+	float4 model_position : TEXCOORD2;
+	float4 world_position : TEXCOORD3;
 	float4 screen_position : SV_POSITION;
 	float4 clip_position : TEXCOORD4;
-	float3 ray_direction : NORMAL0;
+	float3 tex3D_ray_direction : NORMAL0;
+	float3 model_ray_direction : NORMAL1;
 	//uint   idx         : TEXCOORD3;
 	uint   rtvId      : TEXCOORD5;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
@@ -16,10 +18,12 @@ struct GeometryShaderOutput
 {
 	uint slice_orientation : TEXCOORD0;
 	float3 tex3D_position : TEXCOORD1;
-	float4 world_position : TEXCOORD2;
+	float4 model_position : TEXCOORD2;
+	float4 world_position : TEXCOORD3;
 	float4 screen_position : SV_POSITION;
 	float4 clip_position : TEXCOORD4;
-	float3 ray_direction : NORMAL0;
+	float3 tex3D_ray_direction : NORMAL0;
+	float3 model_ray_direction : NORMAL1;
 	//uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
@@ -35,10 +39,12 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 	{
 		output.slice_orientation = input[i].slice_orientation;
 		output.tex3D_position = input[i].tex3D_position;
+		output.model_position = input[i].model_position;
 		output.world_position = input[i].world_position;
 		output.screen_position = input[i].screen_position;
 		output.clip_position = input[i].clip_position;
-		output.ray_direction = input[i].ray_direction;
+		output.tex3D_ray_direction = input[i].tex3D_ray_direction;
+		output.model_ray_direction = input[i].model_ray_direction;
 		//output.idx = input[i].idx;
 		output.rtvId = input[i].rtvId;
 		outStream.Append(output);

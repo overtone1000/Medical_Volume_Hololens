@@ -498,11 +498,11 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	minmax_data.clear();
 	skips_data.clear();
 
-	//Bypass for debugging
-	addresses_data.push_back(address());
-	minmax_data.push_back(minmax());
-	skips_data.push_back(skip());
-	return true;
+	//For debugging
+	//addresses_data.push_back(address());
+	//minmax_data.push_back(minmax());
+	//skips_data.push_back(skip());
+	//return true;
 
 	std::ifstream file;
 

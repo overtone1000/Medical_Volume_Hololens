@@ -76,8 +76,11 @@ std::string TRM_utils::fullpath(char* relative_filename)
 
 bool TRM_utils::fileexists(const char* path)
 {
-	std::ifstream infile(path);
-	return infile.good();
+	std::ofstream infile(path);
+	//bool retval = infile.is_open();
+	bool retval = infile.good();
+	infile.close();
+	return retval;
 }
 
 void TRM_utils::currentdirectory()
