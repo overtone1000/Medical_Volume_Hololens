@@ -7,7 +7,7 @@ MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const m
 	this->med_vol = medical_volume;
 	this->image_stream = image_stream;
 
-	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationY | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
+	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationX | SpatialGestureSettings::NavigationY | SpatialGestureSettings::NavigationZ | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
 
 	m_interactionManager = SpatialInteractionManager::GetForCurrentView();
@@ -51,6 +51,7 @@ MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const m
 
 	m_speechRecognizer = ref new SpeechRecognizer();
 	m_speechCommandList = ref new Vector<String^>();
+	
 	m_speechCommandList->Clear();
 	m_speechCommandList->Append(StringReference(L"RepositionVolume"));
 	m_speechCommandList->Append(StringReference(L"Test"));
@@ -76,6 +77,7 @@ MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const m
 	m_speechCommandList->Append(StringReference(L"HideThreshold"));
 	m_speechCommandList->Append(StringReference(L"InteractionModeSlicePosition"));
 	m_speechCommandList->Append(StringReference(L"InteractionModeThreshold"));
+	m_speechCommandList->Append(StringReference(L"InteractionModeWindowing"));
 	m_speechCommandList->Append(StringReference(L"InteractionModeRotation"));
 	m_speechCommandList->Append(StringReference(L"BuildMarchingCubes"));
 	
@@ -345,43 +347,50 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 				med_vol->SetOverlay(true);
 			}
 			break;
-			case 24://interaction mode rotation
+			case 24://interaction mode windowing
+			{
+				TRM_utils::debug("Verbal request for windowing mode recieved.");
+				imode = InteractionMode::Windowing;
+				med_vol->SetOverlay(true);
+			}
+			break;
+			case 25://interaction mode rotation
 			{
 				TRM_utils::debug("Verbal request for rotation mode recieved.");
 				imode = InteractionMode::Rotation;
 			}
 			break;
-			case 25://build marchingcubes
+			case 26://build marchingcubes
 			{
 				TRM_utils::debug("Verbal request to build marching cubes recieved.");
 				med_vol->RunMC();
 			}
 			break;
-			case 26://Show volume
+			case 27://Show volume
 			{
 				TRM_utils::debug("Show volume request recieved.");
 				med_vol->EnableRendering();
 			}
 			break;
-			case 27://Hide volume
+			case 28://Hide volume
 			{
 				TRM_utils::debug("Hide volume request recieved.");
 				med_vol->DisableRendering();
 			}
 			break;
-			case 28://Show stream
+			case 29://Show stream
 			{
 				TRM_utils::debug("Show stream request recieved.");
 				image_stream->EnableRendering();
 			}
 			break;
-			case 29://Hide stream
+			case 30://Hide stream
 			{
 				TRM_utils::debug("Hide volume request recieved.");
 				image_stream->DisableRendering();
 			}
 			break;
-			case 30://Reposition stream
+			case 31://Reposition stream
 			{
 				TRM_utils::debug("Reposition stream request receied.");
 				SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
@@ -415,8 +424,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 
 	if (args->TapCount == 1)
 	{
-		med_vol->EnableRendering();
-		med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+		
 		//med_vol->RunMC();
 	}
 	if(args->TapCount == 2)
@@ -425,10 +433,31 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		//med_vol->DisableRendering();
 		//image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		
+		image_stream->DisableRendering();
+		med_vol->EnableRendering();
+		med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+		imode = InteractionMode::Windowing;
+		med_vol->SetSliceDisplay(false);
 		med_vol->SetRaycastDisplay(true);
+		switch (med_vol->GetRaycastType())
+		{
+		case Medical_Volume_Hololens::RaycastingType::MIP:
+			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
+			windowing_coefficient = 100000.0f;
+			med_vol->SetWindows(311110.563, 402346.719); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+			break;
+		case Medical_Volume_Hololens::RaycastingType::Summation:
+			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
+			windowing_coefficient = 100.0f;
+			med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+			break;
+		default:
+			break;
+		}
+		
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		med_vol->SetWindows(400, 1800);
+
 		//Sets position two meters ahead
 		
 		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
@@ -459,7 +488,14 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind==Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		cursor->ShowCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		try
+		{
+			cursor->ShowCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		}
+		catch (Exception^ e)
+		{
+			TRM_utils::debug("Cursor error.");
+		}
 	}
 }
 
@@ -467,7 +503,14 @@ void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteraction
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
+		try
+		{
 		cursor->ClickDown(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	catch (Exception^ e)
+	{
+		TRM_utils::debug("Cursor error.");
+	}
 	}
 }
 
@@ -475,7 +518,14 @@ void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
+		try
+		{
 		cursor->ClickRelease(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	catch (Exception^ e)
+	{
+		TRM_utils::debug("Cursor error.");
+	}
 	}
 }
 
@@ -483,7 +533,14 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
+		try
+		{
 		cursor->HideCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	catch (Exception^ e)
+	{
+		TRM_utils::debug("Cursor error.");
+	}
 	}
 }
 
@@ -500,6 +557,8 @@ void MV_UI::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigati
 		break;
 	case InteractionMode::Rotation:
 		break;
+	case InteractionMode::Windowing:
+		break;
 	default:
 		TRM_utils::debug("Undefined interaction mode.");
 		break;
@@ -509,16 +568,19 @@ void MV_UI::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigati
 void MV_UI::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigationUpdatedEventArgs ^ args)
 {
 	//TRM_utils::debug("Navigation updated");
-	float delta = args->NormalizedOffset.y - last_scroll_value;
-	last_scroll_value = args->NormalizedOffset.y;
+	float3 delta = args->NormalizedOffset - last_scroll_value;
+	last_scroll_value = args->NormalizedOffset;
 	
 	switch (imode)
 	{
 	case InteractionMode::SlicePosition:
-		med_vol->TexturespaceDistanceDelta(delta);
+		med_vol->TexturespaceDistanceDelta(-delta.z*position_coefficient);
 		break;
 	case InteractionMode::Threshold:
-		med_vol->OverlayThresholdDelta(delta*200.0);
+		med_vol->OverlayThresholdDelta(delta.y*threshold_coefficient);
+		break;
+	case InteractionMode::Windowing:
+		med_vol->DeltaWindows(delta.x*windowing_coefficient, delta.y*windowing_coefficient);
 		break;
 	case InteractionMode::Rotation:
 		break;

@@ -27,10 +27,10 @@ bool Medical_Texture_Base::default_windows()
 bool Medical_Texture_Base::update_buffer()
 {
 	D3D11_BUFFER_DESC pDesc;
-	pDesc.Usage = D3D11_USAGE_DYNAMIC;
-	pDesc.ByteWidth = 4 * 4; //Size must be a multiple of 16 for floats
+	pDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	pDesc.ByteWidth = sizeof(bufferdata);
 	pDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
-	pDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	pDesc.CPUAccessFlags = 0;
 	pDesc.MiscFlags = 0;
 	pDesc.StructureByteStride = 0;
 
@@ -71,6 +71,14 @@ bool Medical_Texture_Base::update_windows(float WindowCenter, float WindowWidth)
 	bufferdata.WindowWidth = WindowWidth;
 	return update_buffer();
 }
+
+bool Medical_Texture_Base::update_windows_delta(float WindowCenter_delta, float WindowWidth_delta)
+{
+	bufferdata.WindowCenter += WindowCenter_delta;
+	bufferdata.WindowWidth += WindowWidth_delta;
+	return update_buffer();
+}
+
 ID3D11ShaderResourceView * Medical_Texture_Base::get_textureview_p()
 {
 	return texture_resourceview;
@@ -84,6 +92,11 @@ bool Medical_Texture_Base::update_maxmin_level_count(unsigned int maxmin_level_c
 {
 	bufferdata.maxmin_level_count = maxmin_level_count;
 	return update_buffer();
+}
+void Medical_Texture_Base::set_minmax(float minimum, float maximum)
+{
+	bufferdata.min_value = minimum;
+	bufferdata.max_value = maximum;
 }
 ID3D11ShaderResourceView ** Medical_Texture_Base::get_textureview_pp()
 {

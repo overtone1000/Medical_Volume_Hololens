@@ -238,6 +238,11 @@ void Medical_Volume_Hololens::SetWindows(float Center, float Width)
 	t3D->update_windows(Center, Width);
 }
 
+void Medical_Volume_Hololens::DeltaWindows(float Center_delta, float Width_delta)
+{
+	t3D->update_windows_delta(Center_delta, Width_delta);
+}
+
 void Medical_Volume_Hololens::SetOverlay(bool show_overlay)
 {
 	old.overlayenabled = show_overlay;
@@ -659,6 +664,16 @@ void Medical_Volume_Hololens::SetRaycastDisplay(bool display_raycasting)
 	render_raycast = display_raycasting;
 }
 
+void Medical_Volume_Hololens::SetRaycastType(RaycastingType newtype)
+{
+	rc_type = newtype;
+}
+
+Medical_Volume_Hololens::RaycastingType Medical_Volume_Hololens::GetRaycastType()
+{
+	return rc_type;
+}
+
 void Medical_Volume_Hololens::SetSliceDisplay(bool showslice)
 {
 	this->showslice = showslice;
@@ -816,16 +831,27 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 	if (render_raycast && t3D->rc.ResourceviewsReady())
 	{
-		//TRM_utils::debug("Rendering raycasting.");
 		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
+
 		deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
 		deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
 
-		raycast_MIP_shader_hl.PushToContext(deviceContext);
-		deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
-		deviceContext->PSSetShaderResources(2, 1, t3D->rc.get_volume_minmax_view_pp());
-		deviceContext->PSSetShaderResources(3, 1, t3D->rc.get_skips_view_pp());
+		switch (rc_type)
+		{
+		case RaycastingType::Isosurface:
+			deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
+			deviceContext->PSSetShaderResources(2, 1, t3D->rc.get_volume_minmax_view_pp());
+			deviceContext->PSSetShaderResources(3, 1, t3D->rc.get_skips_view_pp());
+			raycast_isosurface_shader_hl.PushToContext(deviceContext);
+			break;
+		case RaycastingType::MIP:
+			raycast_MIP_shader_hl.PushToContext(deviceContext);
+			break;
+		case RaycastingType::Summation:
+			raycast_summation_shader_hl.PushToContext(deviceContext);
+			break;
+		}
 		mesh_raycast.Render(deviceContext, 2);
 	}
 }
@@ -992,8 +1018,8 @@ void Medical_Volume_Hololens::InitializeShaders(ID3D11Device * device, bool devi
 	std::wstring pixelShaderFileName_raycast_MIP = L"ms-appx:///Raycast_Lin-MIP_ps.cso";
 	raycast_MIP_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast_MIP, devicesupportsVPRT);
 
-	//std::wstring pixelShaderFileName_raycast = L"ms-appx:///RayCast_Summation_PixelShader.cso";
-	//raycast_summation_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
+	std::wstring pixelShaderFileName_raycast = L"ms-appx:///RayCast_Lin-Sum_ps.cso";
+	raycast_summation_shader_hl.InitializeAsynchronously(device, raycastinputelements, ARRAYSIZE(raycastinputelements), vertexShaderFileName_raycast, geometryShaderFileName_raycast, pixelShaderFileName_raycast, devicesupportsVPRT);
 
 	TRM_utils::debug("Medical volume hololens initialization threads started.");
 }

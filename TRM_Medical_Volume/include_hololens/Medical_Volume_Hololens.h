@@ -75,6 +75,7 @@ public:
 
 	void SetDefaultWindows();
 	void SetWindows(float Center, float Width);
+	void DeltaWindows(float Center_delta, float Width_delta);
 	void SetOverlay(bool show_overlay);
 	void OverlayThresholdDelta(float delta);
 	void StartMarchingCubesTest();
@@ -110,9 +111,17 @@ public:
 	void StopMC();
 
 	void SetRaycastDisplay(bool display_raycasting);
+	enum RaycastingType
+	{
+		Isosurface,
+		MIP,
+		Summation
+	};
+	void SetRaycastType(RaycastingType newtype);
+	RaycastingType GetRaycastType();
 private:
 	bool updateMC = false;
-
+	RaycastingType rc_type=RaycastingType::MIP;
 public:
 	void SetSliceDisplay(bool showslice);
 

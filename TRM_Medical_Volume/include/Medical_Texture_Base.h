@@ -19,8 +19,10 @@ public:
 	bool default_windows();
 	bool update_buffer();
 	bool update_windows(float WindowCenter, float WindowWidth);
+	bool update_windows_delta(float WindowCenter_delta, float WindowWidth_delta);
 	bool update_isosurface_value(float isosurface_value);
 	bool update_maxmin_level_count(unsigned int maxmin_level_count);
+	void set_minmax(float minimum, float maximum);
 	ID3D11ShaderResourceView** get_textureview_pp();
 	ID3D11ShaderResourceView* get_textureview_p();
 	ID3D11Buffer* get_windowbuffer();
@@ -43,6 +45,9 @@ protected:
 		float WindowWidth;
 		float isosurface_value;
 		unsigned int maxmin_level_count;
+		float min_value;
+		float max_value;
+		float padding[2];
 	};
 	static_assert((sizeof(Texture_BufferData) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
 

@@ -1,40 +1,6 @@
 Texture3D shaderTexture : register(t0);
 SamplerState SampleType : register(s0);
 
-//Provides the address information to access the two StructuredBuffers below for a given level
-struct address
-{
-	uint volume_minmax_start; //The starting index of this level in the volume_minmax StructuredBuffer
-	uint skips_start; //The starting index of this level in the skips StructuredBuffer
-	uint3 counts; //Number of cubes along each axis
-	uint slice_pitch; //Number of cubes per slice (for quicker indexing)
-	uint2 padding;
-};
-//This buffer contains the means to address the desired portions of the volume_minmax and skips buffers
-StructuredBuffer<address> addresses : register(t1);
-
-struct minmax
-{
-	float min;
-	float max;
-	float2 padding;
-};
-//This buffer contains the minimum and maximum texture values for a given cube in a given level
-StructuredBuffer<minmax> volume_minmax : register(t2);
-//This buffer contains the information needed to convert from the cube space of a given level to the cube space of the level below
-//Each level starts at address.skips_start and contains:
-//(0 to x_count) uint values that will range from 0 to the x_count of the level below
-//(0 to y_count) uint values that will range from 0 to the y_count of the level below
-//(0 to z_count) uint values that will range from 0 to the z_count of the level below
-//The 0 index of each of the above arrays will be zero, but this inefficient memory use will probably be worth avoiding the if statement required to handle returing 0
-struct skip
-{
-	uint relative;
-	uint absolute;
-	uint2 padding;
-};
-StructuredBuffer<skip> skips : register(t3);
-
 //General
 static const float maxfloat = 3.402823466e+38F;
 static const float minfloat = 1.1920929e-7;
@@ -72,11 +38,9 @@ cbuffer ImageConstants : register(b2)
 	float WindowWidth;
 	float isosurface_value;
 	uint maxmin_level_count;
-};
-
-cbuffer ColorBuffer : register(b3)
-{
-	float4 meshcolor;
+	float min_value;
+	float max_value;
+	float padding[2];
 };
 
 cbuffer TransformsBuffer : register(b4)
@@ -323,7 +287,7 @@ float get_MIP(float3 tex3D_initial_position, float3 tex3D_normalized_ray_directi
 
 	float final_value = -maxfloat;
 
-	float3 voxels_traversed = tex3D_normalized_ray_direction*normalized_cast_distance*((float3)(addresses[0].counts)); //This should result in a vector containing the number of voxels traversed along each axis.
+	float3 voxels_traversed = tex3D_normalized_ray_direction*normalized_cast_distance*((float3)(modeldimensions.xyz)); //This should result in a vector containing the number of voxels traversed along each axis.
 	
 	uint iterations = floor(length(voxels_traversed)); //The geometric mean of the voxels_traversed vector is a good estimate of the number of iterations.
 	//iterations = 100;

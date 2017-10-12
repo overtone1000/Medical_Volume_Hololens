@@ -72,6 +72,9 @@ cbuffer ImageConstants : register(b2)
 	float WindowWidth;
 	float isosurface_value;
 	uint maxmin_level_count;
+	float min_value;
+	float max_value;
+	float padding[2];
 };
 
 cbuffer ColorBuffer : register(b3)

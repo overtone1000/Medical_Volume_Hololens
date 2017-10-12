@@ -1354,6 +1354,20 @@ bool Medical_Volume::LoadTexture(ID3D11Device* device, std::string filename)
 			TRM_utils::debug("Custom file loading failed.");
 			return false;
 		}
+		float min= FLT_MAX;
+		float max=-FLT_MAX;
+		for (int n = 0; n < t3D->volumedata.width*t3D->volumedata.height*t3D->volumedata.depth; n++)
+		{
+			if (t3D->volumedata.data[n] > max)
+			{
+				max = t3D->volumedata.data[n];
+			}
+			if (t3D->volumedata.data[n] < min)
+			{
+				min = t3D->volumedata.data[n];
+			}
+		}
+		t3D->set_minmax(min, max);
 		if (!t3D->CreateTexture()) {
 			TRM_utils::debug("Texture creation failed.");
 			return false;

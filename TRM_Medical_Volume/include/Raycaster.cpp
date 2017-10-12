@@ -499,10 +499,11 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	skips_data.clear();
 
 	//For debugging
-	//addresses_data.push_back(address());
-	//minmax_data.push_back(minmax());
-	//skips_data.push_back(skip());
-	//return true;
+	TRM_utils::console("Skipping raycasting data loading.");
+	addresses_data.push_back(address());
+	minmax_data.push_back(minmax());
+	skips_data.push_back(skip());
+	return true;
 
 	std::ifstream file;
 

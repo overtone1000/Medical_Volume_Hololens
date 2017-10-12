@@ -40,6 +40,7 @@ private:
 	{
 		SlicePosition,
 		Threshold,
+		Windowing,
 		Rotation
 	};
 	InteractionMode imode = InteractionMode::SlicePosition;
@@ -56,7 +57,12 @@ private:
 
 	void SpatialInteractionDetected(SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^);
 	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
-	float last_scroll_value = 0;
+	
+	float3 last_scroll_value = float3(0,0,0);
+	float position_coefficient = 1.0f;
+	float threshold_coefficient = 200.0f;
+	float windowing_coefficient = 100.0f;
+
 
 	void SourceDetected(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
 	void SourcePressed(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);

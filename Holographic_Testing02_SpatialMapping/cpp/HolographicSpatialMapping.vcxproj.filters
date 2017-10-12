@@ -415,6 +415,9 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_Lin-MIP_ps.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_Lin-Sum_ps.hlsl">
+      <Filter>TRM\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <AppxManifest Include="Package.appxmanifest" />
