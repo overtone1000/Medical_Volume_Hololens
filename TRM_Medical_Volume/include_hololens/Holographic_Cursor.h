@@ -5,6 +5,7 @@
 #include "ShaderSet_Hololens.h"
 #include "Mesh.h"
 #include "math.h"
+#include "ViewProjection.h"
 
 class Holographic_Cursor
 {

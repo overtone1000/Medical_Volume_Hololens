@@ -31,7 +31,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 
 	democursorsize = 20 * Hololens_DICOM_ratio;
 
-	InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+	Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
 
 	TRM_utils::debug("Updating buffers.");
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
@@ -206,7 +206,7 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	transform.head.up = head_up;
 	transform.orientation.forward = orientation_view.forward;
 	transform.orientation.up = orientation_view.up;
-	Medical_Volume::SetTransform(transform, currenttime, 10000000);
+	RegularGrid_SpatialModel::SetTransform(transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
 
@@ -518,7 +518,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			InitializeSpatialModel(device,Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel(device,Hololens_DICOM_ratio,true);
 
 			t3D->update_isosurface_value(0.5);
 
@@ -618,7 +618,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			InitializeSpatialModel(device, Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio,true);
 			
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();

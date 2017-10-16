@@ -1,5 +1,6 @@
 #pragma once
 #include "Medical_Volume.h"
+
 #include "MarchingCubes.h"
 #include "Mesh.h"
 #include "ProjectIncludes.h"
@@ -7,6 +8,7 @@
 #include "ShaderSet.h"
 #include "ShaderSet_Hololens.h"
 #include "TextureFileOperations.h"
+#include <ViewProjection.h>
 
 /*
 To incorporate this class in a sample Hololens project:
@@ -105,6 +107,9 @@ protected:
 	float meshrenderingtest_corners[8];
 
 	bool context_initialized = false;
+
+	ViewProjection* view_projection;
+
 public:
 	void RunMC();
 	void RunMC(float isosurface_value);

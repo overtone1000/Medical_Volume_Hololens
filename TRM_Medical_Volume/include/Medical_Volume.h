@@ -25,7 +25,7 @@
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume:public RegularGrid_SpatialModel
+class Medical_Volume: public RegularGrid_SpatialModel
 {
 
 public:

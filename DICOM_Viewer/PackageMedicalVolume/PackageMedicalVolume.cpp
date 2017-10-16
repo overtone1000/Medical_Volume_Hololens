@@ -5,6 +5,7 @@
 
 int main(int argc, char* argv[])
 {
+	
 	//argv[0] is always the program name
 	//argv[1] should be the directory containing the DICOM files
 	
@@ -25,15 +26,19 @@ int main(int argc, char* argv[])
 
 	Data_3D<float> vd;
 	
-	int conv_result=Convert_to_Medical_Volume(directory, &vd);
+	int conv_result=EXIT_SUCCESS;
+	//Convert_to_Medical_Volume(directory, &vd);
+	Convert_SyntheticData_to_Medical_Volume(directory, &vd);
 	if (conv_result != EXIT_SUCCESS)
 	{
 		return conv_result;
 	}
 
+
+
 	//Build_kdtree(directory, &vd);
 
-	Build_minmaxtree(directory, &vd);
+	//Build_minmaxtree(directory, &vd);
 
 	return EXIT_SUCCESS;
 }

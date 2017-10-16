@@ -109,8 +109,13 @@ std::vector<std::string> TRM_utils::files_in_directory(std::string directory)
 	WIN32_FIND_DATA FindFileData;
 	HANDLE hFind;
 
+#ifdef UNICODE
 	std::wstring stemp = std::wstring(directory.begin(), directory.end());
 	LPCWSTR sw = stemp.c_str();
+#else
+	std::string stemp = std::string(directory.begin(), directory.end());
+	LPCSTR sw = stemp.c_str();
+#endif
 
 	char ch[260];
 	char DefChar = ' ';
@@ -126,16 +131,22 @@ std::vector<std::string> TRM_utils::files_in_directory(std::string directory)
 	}
 	else
 	{
+#ifdef UNICODE
 		WideCharToMultiByte(CP_ACP, 0, FindFileData.cFileName, -1, ch, 260, &DefChar, NULL);
 		retval.push_back(std::string(ch));
-		//FindClose(hFind); //This caused an error when the function was called next.
+#else
+		retval.push_back(FindFileData.cFileName);
+#endif
 	}
 
 	while (FindNextFile(hFind, &FindFileData) != 0)
 	{
+#ifdef UNICODE
 		WideCharToMultiByte(CP_ACP, 0, FindFileData.cFileName, -1, ch, 260, &DefChar, NULL);
 		retval.push_back(std::string(ch));
-		//FindClose(hFind); //This caused an error when the function was called next.
+#else
+		retval.push_back(FindFileData.cFileName);
+#endif
 	}
 
 	FindClose(hFind);

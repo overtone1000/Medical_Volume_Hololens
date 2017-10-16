@@ -3,10 +3,19 @@
 #include <string>
 
 //DCMTK includes
-//#include <dcmtk/dcmimgle/dcmimage.h>
-//#include <dcmtk/config/osconfig.h>
-//#include <dcmtk/dcmdata/dctk.h>
-//#include <dcmtk/dcmdata/dcistrmf.h>
+#include <dcmtk/config/osconfig.h>
+#include <dcmtk/ofstd/ofstd.h>
+#include <dcmtk/oflog/oflog.h>
+#include <dcmtk/dcmdata/dctk.h>
+#include <dcmtk/dcmdata/dcistrmf.h>
+#include <dcmtk/dcmimgle/dcmimage.h>
+
+#pragma comment(lib, "iphlpapi.lib")
+#pragma comment(lib, "ws2_32.lib")
+//#pragma comment(lib, "NetAPI32.lib")
+//#pragma comment(lib, "Wsock32.lib")
+//#pragma comment(lib, "ofstd.lib")
+//#pragma comment(lib, "oflog.lib")
 
 //DirectX includes
 #include <DirectXMath.h>

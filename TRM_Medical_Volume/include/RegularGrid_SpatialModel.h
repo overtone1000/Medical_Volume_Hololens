@@ -4,7 +4,6 @@
 #include <DirectXMath.h>
 #include <DXMathHelper.h>
 #include <Transform_Transition.h>
-#include <ViewProjection.h>
 #include "DebugRenderer.h"
 
 using namespace DirectX;
@@ -47,8 +46,6 @@ protected:
 	DebugRenderer debug_renderer;
 
 	bool rendering_enabled = true;
-
-	ViewProjection* view_projection;
 
 	struct RegularGridSpatialParameters
 	{

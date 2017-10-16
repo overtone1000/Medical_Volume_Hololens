@@ -4,10 +4,10 @@
 #include "DCMTK_3DFileData.h"
 
 //DCMTK includes
-#include <dcmtk/dcmimgle/dcmimage.h>
-#include <dcmtk/config/osconfig.h>
-#include <dcmtk/dcmdata/dctk.h>
-#include <dcmtk/dcmdata/dcistrmf.h>
+//#include <dcmtk/dcmimgle/dcmimage.h>
+//#include <dcmtk/config/osconfig.h>
+//#include <dcmtk/dcmdata/dctk.h>
+//#include <dcmtk/dcmdata/dcistrmf.h>
 
 //DirectX includes
 #include <DirectXMath.h>
