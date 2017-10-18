@@ -38,7 +38,7 @@ void Medical_Texture3D::ReleaseResources()
 		texture_resourceview->Release();
 		texture_resourceview = nullptr;
 	}
-	rc.Release();
+	t3d_raycaster.Release();
 	//ReleaseData(); //DON'T RELEASE DATA HERE, this needs to be done before texture creation!
 }
 

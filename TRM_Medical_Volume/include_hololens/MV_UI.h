@@ -18,6 +18,8 @@ using namespace Windows::UI::Input::Spatial;
 using namespace concurrency;
 using namespace Windows::Perception::Spatial;
 
+//#define EMULATING;
+
 class MV_UI
 {
 public:
@@ -45,8 +47,12 @@ private:
 	};
 	InteractionMode imode = InteractionMode::SlicePosition;
 
+#ifdef EMULATING
 	MeshDisplayMode meshdisplaymode = MV_UI::MeshDisplayMode::Solid;
-
+#else
+	MeshDisplayMode meshdisplaymode = MV_UI::MeshDisplayMode::DepthOnly;
+#endif
+	
 	Holographic_Cursor* cursor;
 	Medical_Volume_Hololens* med_vol;
 	ImageStream* image_stream;
@@ -80,7 +86,7 @@ private:
 	HolographicFrame^ holographicFrame;
 	SpatialCoordinateSystem^ coordinateSystem;
 
-	DirectX::XMFLOAT3 two_meters_ahead(SpatialPointerPose^ spp);
+	DirectX::XMFLOAT3 meters_ahead(SpatialPointerPose^ spp, float metersahead);
 
 	SpatialGestureRecognizer^ m_spatialgesturerecognizer;
 	SpatialInteractionManager^ m_interactionManager;

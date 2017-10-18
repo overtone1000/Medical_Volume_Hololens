@@ -3,8 +3,9 @@
 
 const float Medical_Volume_Hololens::Hololens_DICOM_ratio = 0.001f; //Coordinate system for hololens is in m but is in mm for DICOM
 
-const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
+//const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
 //const std::string study_of_interest = "consolidated_CTApartial_v01";
+const std::string study_of_interest = "consolidated_synthetic_v01";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
@@ -25,8 +26,14 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	std::string filename_str = GetVolumeFileName();
 	const char* filename = filename_str.c_str();
 	TRM_utils::debug("Loading texture.");
-	LoadTexture(device, filename);
-	TRM_utils::debug("Texture loaded.");
+	if (LoadTexture(device, filename))
+	{
+		TRM_utils::debug("Texture loaded.");
+	}
+	else
+	{
+		TRM_utils::debug("Error loading texture.");
+	}
 	//Coordinate system needs to be inverted for DirectX
 
 	democursorsize = 20 * Hololens_DICOM_ratio;
@@ -41,7 +48,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	UpdateSliceRimBuffers(device);
 
 	UpdateRayCastingVertexBuffers(device);
-	t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
+	t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
 
 	TRM_utils::debug("Building orientation pairs.");
 	BuildOrientationPairs();
@@ -139,14 +146,21 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	if (!TextureFileOperations::checkread(mmt_filename))
 	{
 		TRM_utils::debug("Minmax tree file can't be read.");
+		TRM_utils::debug("Loading raycaster without minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
+		std::thread t([this, mmt_filename, device]
+		{
+			t3D->t3d_raycaster.LoadRaycastingData_empty();
+			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
+		});
+		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
 	else
 	{
-		TRM_utils::debug("Loading minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
+		TRM_utils::debug("Loading raycaster with minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
 		std::thread t([this,mmt_filename,device] 
 		{
-			t3D->rc.LoadRaycastingData_fromfile(mmt_filename);
-			t3D->rc.CreateRaycastingBuffers(device);
+			t3D->t3d_raycaster.LoadRaycastingData_fromfile(mmt_filename);
+			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
 		});
 		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
@@ -383,7 +397,7 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	t3D->volumedata.DefinePitches();
 
 	t3D->CreateTexture();
-	t3D->rc.BuildRaycastingData(&(t3D->volumedata));
+	t3D->t3d_raycaster.BuildRaycastingData(&(t3D->volumedata));
 
 	TRM_utils::debug("Raycasting test2 initialization finished.");
 	
@@ -533,7 +547,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			//UpdateSliceRimBuffers(device);
 
 			UpdateRayCastingVertexBuffers(device);
-			t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
+			t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
 
 			raycastingtest_initialized1 = true;
 		}
@@ -632,9 +646,9 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 
 			t3D->update_isosurface_value(0.5);
 
-			t3D->rc.CreateRaycastingBuffers(device);
+			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
 			UpdateRayCastingVertexBuffers(device);
-			t3D->update_maxmin_level_count(t3D->rc.MaxMinLevelCount());
+			t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;
@@ -829,7 +843,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Done rendering marching cubes result.");
 	}
 
-	if (render_raycast && t3D->rc.ResourceviewsReady())
+	if (render_raycast && t3D->t3d_raycaster.ResourceviewsReady())
 	{
 		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
 
@@ -840,9 +854,9 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		switch (rc_type)
 		{
 		case RaycastingType::Isosurface:
-			deviceContext->PSSetShaderResources(1, 1, t3D->rc.get_addresses_view_pp());
-			deviceContext->PSSetShaderResources(2, 1, t3D->rc.get_volume_minmax_view_pp());
-			deviceContext->PSSetShaderResources(3, 1, t3D->rc.get_skips_view_pp());
+			deviceContext->PSSetShaderResources(1, 1, t3D->t3d_raycaster.get_addresses_view_pp());
+			deviceContext->PSSetShaderResources(2, 1, t3D->t3d_raycaster.get_volume_minmax_view_pp());
+			deviceContext->PSSetShaderResources(3, 1, t3D->t3d_raycaster.get_skips_view_pp());
 			raycast_isosurface_shader_hl.PushToContext(deviceContext);
 			break;
 		case RaycastingType::MIP:
@@ -929,7 +943,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 
 	if (render_raycast)
 	{
-		t3D->rc.UpdateRaycastingBuffers(device);
+		t3D->t3d_raycaster.UpdateRaycastingBuffers(device);
 	}
 
 	MarchingCubesTest(device);

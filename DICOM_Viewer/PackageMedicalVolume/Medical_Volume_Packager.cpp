@@ -250,7 +250,7 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 	//Data structure in first line of file:
 	/*
 	1. Columns per slice
-	2. Rows per slice
+	2. Slices in study
 	3. Top layer z
 	4. Top layer elevation height
 	5. Top layer lateral width
@@ -261,146 +261,81 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 	//Then, starting with the next line, the rest of the file is data
 	//Each line contains comma delimited data for a whole row
 
-	const int buffsize = 200;
+	const int buffsize = 100;
 	char rawchars[buffsize];
 	
 	file.getline(rawchars, buffsize, ',');
 	vd->width = stoi(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
-	vd->height = stoi(std::string(rawchars));
+	vd->depth = stoi(std::string(rawchars));
 
-	TRM_utils::console("Testing stop.");
+	file.getline(rawchars, buffsize, ',');
+	float top_y = stof(std::string(rawchars));
 
-	/*
-	Data_2D<float> id_temp;
+	file.getline(rawchars, buffsize, ',');
+	float top_z_pervoxel = stof(std::string(rawchars));
+	top_z_pervoxel /= (vd->depth-1);
 
-	vd->column_direction = id_temp.column_direction;
-	vd->row_direction = id_temp.row_direction;
-	vd->height = id_temp.height;
-	vd->width = id_temp.width;
-	vd->depth = validfiles.size();
-	vd->voxeldimensions.x = id_temp.voxeldimensions.x;
-	vd->voxeldimensions.y = id_temp.voxeldimensions.y;
+	file.getline(rawchars, buffsize, ',');
+	float top_x_pervoxel = stof(std::string(rawchars));
+	top_x_pervoxel /= (vd->width - 1);
 
-	//Use the cross product of the row and column cosines to approximate the expected direction of
-	//slice displacement
-	XMFLOAT3 expected_slice_direction;
-	DXMathHelper::xmfloat3_cross(vd->column_direction, vd->row_direction, &expected_slice_direction);
+	file.getline(rawchars, buffsize, ',');
+	float bot_y = stof(std::string(rawchars));
 
-	DCMTK_3DFileData* best_origin = nullptr;
-	float best_origin_dot = FLT_MAX;
-	float this_origin_dot;
-	for (DCMTK_3DFileData & file : validfiles)
+	file.getline(rawchars, buffsize, ',');
+	float bot_z_pervoxel = stof(std::string(rawchars));
+	bot_z_pervoxel /= (vd->depth - 1);
+
+	file.getline(rawchars, buffsize, ',');
+	float bot_x_pervoxel = stof(std::string(rawchars));
+	bot_x_pervoxel /= (vd->width - 1);
+
+	std::vector<float> data;
+	while (true)
 	{
-		this_origin_dot = DXMathHelper::xmfloat3_dot(file.position_abs(), expected_slice_direction);
-		if (this_origin_dot < best_origin_dot)
+		file.getline(rawchars, buffsize, ',');
+		if (!file.eof())
 		{
-			best_origin = &file;
-			best_origin_dot = this_origin_dot;
-		}
-	}
-
-	//Once origin is selected, set for each file
-	for (DCMTK_3DFileData & file : validfiles)
-	{
-		//file.set_position_orig(validfiles[0].position_abs()); //This isn't the best way to pick the origin.
-		file.set_position_orig((*best_origin).position_abs());
-	}
-
-	std::sort(validfiles.begin(), validfiles.end(), DCMTK_3DFileData::compare);
-	XMFLOAT3 depth_direction = validfiles.back().depth_direction(); //use the furthest away slice to calculate depth_direction.
-	float expected_dist_interval = 0.0;
-	float epsilon = 0.001;
-	int dist_check = 0;
-	int depth_direction_check = 0;
-
-	float last_dist = 0;
-
-	//cout << "Interval \t Position \t\t\t Depth Cosines " << endl;
-
-	for (DCMTK_3DFileData & file : validfiles)
-	{
-		//cout << this_dist-last_dist << "\t\t";
-		//cout << dist[0] << ", " << dist[1] << ", " << dist[2] << "\t\t";
-		if (&file == &validfiles[1]) {
-			expected_dist_interval = file.distance() - last_dist;
-			if (expected_dist_interval <= 0) {
-				//cout << "Interval Error"; 
-				dist_check++;
-			}
-		}
-		if (&file != &validfiles[0]) {
-			//Only check cosines and distances after the first one
-
-			//Check distance
-			if (!DXMathHelper::float_equal(file.distance() - last_dist, expected_dist_interval, epsilon))
-			{
-				//cout << "Err";
-				dist_check++;
-			}
-
-			//Check cosine
-			//cout << cos[0] << ", " << cos[1] << ", " << cos[2] << "\t";
-			if (!DXMathHelper::xmfloat3_equal(file.depth_direction(), depth_direction, epsilon))
-			{
-				//cout << "Err";
-				depth_direction_check++;
-			}
-		}
-		//cout << endl;
-		last_dist = file.distance();
-	}
-
-	if (dist_check != 0) {
-		cout << "Slice distance check failed for " << dist_check << " files.";
-		return EXIT_FAILURE;
-	}
-
-	if (depth_direction_check != 0) {
-		cout << "depth_direction check failed for " << depth_direction_check << " files.";
-		return EXIT_FAILURE;
-	}
-
-	cout << "Second check shows file set is valid." << endl;
-	//At this step, it's confirmed that
-	//slices are equally spaced,
-	//slices are displaced in the same direction (depth cosines are the same from slice to slice)
-	//slices are ordered in increasing depth; this may not matter if it's consistent with the spatial mapping
-
-	//Depth of a voxel is calculated by getting the distance between the origin and the top left of the last slice
-	//then dividing by the number of slices:
-	vd->voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
-	//Position is just set to the position of the first slice.
-	DXMathHelper::xmfloat3_copy(&validfiles.front().position_abs(), &vd->position);
-
-	//Copy the depth_direction to the Data_3D
-	DXMathHelper::xmfloat3_copy(&depth_direction, &vd->depth_direction);
-
-	//vd->data = new float[vd->seriespitch()];
-	vd->data = new float[vd->width*vd->height*vd->depth];
-	int currentslice = 0;
-	//Need to load Data_2D, then import to Data_3D
-	for (DCMTK_3DFileData file : validfiles) {
-		Data_2D<float> id_temp2;
-		if (DCMTK_Operations::getimagedata_DCMTK(file.filename, &id_temp2))
-		{
-			byte* dest = (byte*)(vd->data);
-			dest += currentslice*vd->slice_byte_pitch();
-			memcpy(dest, id_temp2.data, vd->slice_byte_pitch());
-			cout << "Copied file " << currentslice + 1 << " of " << validfiles.size() << ", " << file.filename << endl;
-			currentslice++;
+			data.push_back(stof(std::string(rawchars)));
 		}
 		else
 		{
-			cout << "Error reading image files." << endl;
-			return EXIT_FAILURE;
+			break;
 		}
-		//id_temp2.Release(); //This causes an access violation error on the end of this "for". Delete called twice?
-		//cout << "Released temporary data." << endl;
 	}
 
-	std::string outfile = directory + "\\consolidated.vol";
+	vd->height = data.size() / (vd->width) / (vd->depth);
+
+	std::vector<float> data_reoriented(data.size());
+
+	for (int z = 0; z < vd->depth; z++)
+	{
+		for (int y = 0; y < vd->height; y++)
+		{
+			for (int x = 0; x < vd->width; x++)
+			{
+				data_reoriented[x + vd->width*y + vd->width*vd->height*z]=data[x + vd->width*vd->depth*y + vd->width*z]; //This is how Clark gives the data, and this reorients it
+			}
+		}
+	}
+
+	vd->column_direction = XMFLOAT3(1, 0, 0);
+	vd->row_direction = XMFLOAT3(0, 1, 0);
+	vd->depth_direction = XMFLOAT3(0, 0, 1);
+	vd->voxeldimensions = XMFLOAT3(top_x_pervoxel, abs((top_y - bot_y) / (float)(vd->height - 1)), top_z_pervoxel);
+	vd->position = XMFLOAT3(0, 0, 0);
+
+	vd->data = new float[vd->width*vd->height*vd->depth];
+
+	memcpy(vd->data, data_reoriented.data(), data_reoriented.size()*sizeof(float));
+
+	std::string outfile = sourcefile;
+	outfile = outfile.substr(0, outfile.find_last_of("\\"));
+		
+	outfile += "\\consolidated_synthetic.vol";
+
 	if (!vd->save_asfile(outfile))
 	{
 		cout << "Error saving volumetric file." << endl;
@@ -410,13 +345,8 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 	cout << "Result saved as " << outfile << endl;
 
 	cout << "There are " << vd->VoxelStudyPitch() << " voxels in the study." << endl;
-	for (int n = 0; n < vd->VoxelStudyPitch(); n++)
-	{
-		//cout << vd->data[n] << endl;
-	}
 
 	cout << endl;
-	*/
 
 	return EXIT_SUCCESS;
 }

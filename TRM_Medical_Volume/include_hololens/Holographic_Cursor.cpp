@@ -129,27 +129,37 @@ void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, X
 
 void Holographic_Cursor::ReleaseResources()
 {
+	cursor_mutex.lock();
 	ctriangle_shader_hl.Shutdown();
+	cursor_mutex.unlock();
 }
 
 void Holographic_Cursor::ClickDown(long long current_time)
 {
+	cursor_mutex.lock();
 	click.StartForwardAction(current_time);
+	cursor_mutex.unlock();
 }
 
 void Holographic_Cursor::ClickRelease(long long current_time)
 {
+	cursor_mutex.lock();
 	click.StartReverseAction(current_time);
+	cursor_mutex.unlock();
 }
 
 void Holographic_Cursor::ShowCursor(long long current_time)
 {
+	cursor_mutex.lock();
 	show.StartForwardAction(current_time);
+	cursor_mutex.unlock();
 }
 
 void Holographic_Cursor::HideCursor(long long current_time)
 {
+	cursor_mutex.lock();
 	show.StartReverseAction(current_time);
+	cursor_mutex.unlock();
 }
 
 void Holographic_Cursor::BuildCursor(ID3D11Device * device)

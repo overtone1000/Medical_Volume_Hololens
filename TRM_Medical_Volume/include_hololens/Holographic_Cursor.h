@@ -27,6 +27,7 @@ public:
 	void HideCursor(long long current_time);
 
 private:
+	std::mutex cursor_mutex;
 	TRM_utils::TimeTransition<long long> click=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
 	TRM_utils::TimeTransition<long long> show=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
 	std::thread initialization_thread;

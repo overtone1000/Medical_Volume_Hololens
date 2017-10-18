@@ -381,7 +381,7 @@ ps_out main(PixelInputType input)
 	float depth : SV_Depth;
 	*/
 
-	float modified_value = final_value / length((float3)(modeldimensions.xyz)); //use geometric mean of model dimensions to scale value so window width and height will be in the ballpark whether using MIP or summation
+	//float modified_value = final_value; / length((float3)(modeldimensions.xyz)); //use geometric mean of model dimensions to scale value so window width and height will be in the ballpark whether using MIP or summation
 	float intensity = (final_value - WindowCenter) / WindowWidth + 0.5;
 	retval.color = float4(intensity, intensity, intensity, 1.0);
 

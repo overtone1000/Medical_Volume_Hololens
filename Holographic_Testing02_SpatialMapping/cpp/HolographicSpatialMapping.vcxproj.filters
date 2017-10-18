@@ -428,21 +428,9 @@
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol" />
     <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
-    <None Include="MedicalData\consolidated_CTfaceLeah_v03.mmt" />
+    <None Include="MedicalData\consolidated_synthetic_v01.vol" />
   </ItemGroup>
   <ItemGroup>
-    <Image Include="Assets\smalltile-sdk.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\StoreLogo.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\squaretile-sdk.png">
-      <Filter>Assets</Filter>
-    </Image>
     <Image Include="Assets\SmallTile.scale-100.png">
       <Filter>Assets</Filter>
     </Image>
@@ -486,21 +474,6 @@
       <Filter>Assets</Filter>
     </Image>
     <Image Include="Assets\WideTile.scale-400.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\LargeTile.scale-100.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\LargeTile.scale-125.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\LargeTile.scale-150.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\LargeTile.scale-200.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\LargeTile.scale-400.png">
       <Filter>Assets</Filter>
     </Image>
     <Image Include="Assets\smalltile-sdk.scale-100.png">
@@ -548,21 +521,6 @@
     <Image Include="Assets\smalltile-sdk.altform-unplated_targetsize-256.png">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Assets\splash-sdk.scale-100.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.scale-125.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.scale-150.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.scale-200.png">
-      <Filter>Assets</Filter>
-    </Image>
-    <Image Include="Assets\splash-sdk.scale-400.png">
-      <Filter>Assets</Filter>
-    </Image>
     <Image Include="Assets\BadgeLogo.scale-100.png">
       <Filter>Assets</Filter>
     </Image>
@@ -578,6 +536,21 @@
     <Image Include="Assets\BadgeLogo.scale-400.png">
       <Filter>Assets</Filter>
     </Image>
+    <Image Include="Assets\splash-sdk.scale-100.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\splash-sdk.scale-125.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\splash-sdk.scale-150.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\splash-sdk.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\splash-sdk.scale-400.png">
+      <Filter>Assets</Filter>
+    </Image>
     <Image Include="Assets\StoreLogo.scale-100.png">
       <Filter>Assets</Filter>
     </Image>
@@ -591,6 +564,21 @@
       <Filter>Assets</Filter>
     </Image>
     <Image Include="Assets\StoreLogo.scale-400.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LargeTile.scale-400.jpg">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LargeTile.scale-100.jpg">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LargeTile.scale-125.jpg">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LargeTile.scale-150.jpg">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
     </Image>
   </ItemGroup>

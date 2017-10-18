@@ -25,7 +25,7 @@ public:
 	static const D3D11_INPUT_ELEMENT_DESC normal_input_description();
 	static const D3D11_INPUT_ELEMENT_DESC uinteger_input_description();
 
-	Raycaster rc;
+	Raycaster t3d_raycaster;
 
 protected:
 	

@@ -490,6 +490,20 @@ bool Raycaster::BuildRaycastingData(Data_3D<float>* data)
 	return true;
 }
 
+bool Raycaster::LoadRaycastingData_empty()
+{
+	addresses_data.clear();
+	minmax_data.clear();
+	skips_data.clear();
+
+	TRM_utils::console("Skipping raycasting data loading.");
+	addresses_data.push_back(address());
+	minmax_data.push_back(minmax());
+	skips_data.push_back(skip());
+	return true;
+}
+
+
 bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 {
 	TRM_utils::console("Loading raycasting data from file.");
@@ -497,13 +511,6 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	addresses_data.clear();
 	minmax_data.clear();
 	skips_data.clear();
-
-	//For debugging
-	TRM_utils::console("Skipping raycasting data loading.");
-	addresses_data.push_back(address());
-	minmax_data.push_back(minmax());
-	skips_data.push_back(skip());
-	return true;
 
 	std::ifstream file;
 
@@ -599,3 +606,4 @@ bool Raycaster::ResourceviewsReady()
 {
 	return readytorender_flag;
 }
+

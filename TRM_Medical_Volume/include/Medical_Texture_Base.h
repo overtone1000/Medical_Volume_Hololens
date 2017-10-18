@@ -23,12 +23,14 @@ public:
 	bool update_isosurface_value(float isosurface_value);
 	bool update_maxmin_level_count(unsigned int maxmin_level_count);
 	void set_minmax(float minimum, float maximum);
+	float get_minimum_value();
+	float get_maximum_value();
 	ID3D11ShaderResourceView** get_textureview_pp();
 	ID3D11ShaderResourceView* get_textureview_p();
 	ID3D11Buffer* get_windowbuffer();
 	ID3D11Buffer** get_windowbuffer_pp();
 	void ReleaseResources();
-	void ReleaseData();
+	virtual void ReleaseData() = 0;
 	virtual bool CreateTexture() = 0;
 	
 protected:

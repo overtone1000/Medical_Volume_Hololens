@@ -151,8 +151,8 @@ void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
 		if (spp != nullptr)
 		{
 			TRM_utils::debug("User input received.");
-			//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-			//handler->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+			//handler->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+			//handler->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		}
 	}
 	
@@ -208,7 +208,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 0: //Reposition
 			{TRM_utils::debug("Verbal reposition requested.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+			med_vol->SetPosition(meters_ahead(spp,2.0f), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 			}
 			break;
 			case 1: //Test
@@ -217,32 +217,32 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 2: //Axial orientation
 			{TRM_utils::debug("Verbal request for axial orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 3: //Sagittal orientation
 			{TRM_utils::debug("Verbal request for sagittal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 4: //Coronal orientation
 			{TRM_utils::debug("Verbal request for coronal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 5: //Default orientation
 			{TRM_utils::debug("Verbal request for default orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 6: //Bottom orientation
 			{TRM_utils::debug("Verbal request for bottom orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 7: //Side orientation
 			{TRM_utils::debug("Verbal request for side orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
+			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 8: //Meshdisplaymodenone
 			{
@@ -394,7 +394,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			{
 				TRM_utils::debug("Reposition stream request receied.");
 				SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-				image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+				image_stream->SetOrientation(meters_ahead(spp,2.0f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 			}
 			break;
 			default:
@@ -424,43 +424,55 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 
 	if (args->TapCount == 1)
 	{
-		
 		//med_vol->RunMC();
 	}
 	if(args->TapCount == 2)
 	{ 
 		//Double tap is a good place for debug stuff
 		//med_vol->DisableRendering();
-		//image_stream->SetOrientation(two_meters_ahead(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//image_stream->SetOrientation(two_meters_aheadax(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		
 		image_stream->DisableRendering();
 		med_vol->EnableRendering();
-		med_vol->SetPosition(two_meters_ahead(spp), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+
 		imode = InteractionMode::Windowing;
 		med_vol->SetSliceDisplay(false);
 		med_vol->SetRaycastDisplay(true);
+		float min = med_vol->GetTexture()->get_minimum_value();
+		float max = med_vol->GetTexture()->get_maximum_value();
 		switch (med_vol->GetRaycastType())
 		{
 		case Medical_Volume_Hololens::RaycastingType::MIP:
+		{
 			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
-			windowing_coefficient = 100000.0f;
-			med_vol->SetWindows(311110.563, 402346.719); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+			//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for head CT summation raycaster
+			float adjust;
+			adjust = 0.75f*(float)med_vol->GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
+			min *= adjust;
+			max *= adjust;
+			windowing_coefficient = (max - min) / 5.0;
+			med_vol->SetWindows((max + min) / 2.0f, max - min);
 			break;
+		}
 		case Medical_Volume_Hololens::RaycastingType::Summation:
+		{
 			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
-			windowing_coefficient = 100.0f;
-			med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+			//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+			windowing_coefficient = (max - min) / 5.0;
+			med_vol->SetWindows((max + min) / 2.0f, max - min);
 			break;
+		}
 		default:
 			break;
 		}
 		
+
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		med_vol->SetOrientation(meters_ahead(spp,0.5f), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 
 		//Sets position two meters ahead
 		
-		//med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		//med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		
 		//
 		//
@@ -470,7 +482,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		imode = Threshold;
 
 		//handler->StartRayCastingTest1();
-		med_vol->SetOrientation(two_meters_ahead(spp), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		med_vol->StartRayCastingTest2();
 		
 
@@ -488,13 +500,9 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind==Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		try
+		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
 		{
 			cursor->ShowCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
-		catch (Exception^ e)
-		{
-			TRM_utils::debug("Cursor error.");
 		}
 	}
 }
@@ -503,14 +511,10 @@ void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteraction
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		try
+		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
 		{
-		cursor->ClickDown(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-	}
-	catch (Exception^ e)
-	{
-		TRM_utils::debug("Cursor error.");
-	}
+			cursor->ClickDown(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		}
 	}
 }
 
@@ -518,14 +522,10 @@ void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		try
+		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
 		{
-		cursor->ClickRelease(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-	}
-	catch (Exception^ e)
-	{
-		TRM_utils::debug("Cursor error.");
-	}
+			cursor->ClickRelease(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		}
 	}
 }
 
@@ -533,14 +533,10 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		try
+		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
 		{
-		cursor->HideCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-	}
-	catch (Exception^ e)
-	{
-		TRM_utils::debug("Cursor error.");
-	}
+			cursor->HideCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		}
 	}
 }
 
@@ -600,14 +596,14 @@ void MV_UI::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialNavigat
 	TRM_utils::debug("Navigation cancelled");
 }
 
-DirectX::XMFLOAT3 MV_UI::two_meters_ahead(SpatialPointerPose ^ spp)
+DirectX::XMFLOAT3 MV_UI::meters_ahead(SpatialPointerPose ^ spp, float metersahead)
 {
 	// Get the gaze direction relative to the given coordinate system.
 	const float3 headPosition = spp->Head->Position;
 	const float3 headDirection = spp->Head->ForwardDirection;
 
 	// The hologram is positioned two meters along the user's gaze direction.
-	static const float distanceFromUser = 2.0f; // meters
+	static const float distanceFromUser = metersahead; // meters
 	const float3 gazeAtTwoMeters = headPosition + (distanceFromUser * headDirection);
 
 	// This will be used as the translation component of the hologram's

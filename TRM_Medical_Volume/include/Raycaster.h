@@ -14,6 +14,7 @@ public:
 	bool CreateRaycastingBuffers(ID3D11Device* dev);
 	bool BuildRaycastingData(Data_3D<float>* data);
 	bool LoadRaycastingData_fromfile(std::string storagefilename);
+	bool LoadRaycastingData_empty();
 	bool SaveRaycastingData_tofile(std::string storagefilename);
 	unsigned int MaxMinLevelCount();
 	ID3D11ShaderResourceView** get_addresses_view_pp();
