@@ -48,7 +48,7 @@
   </ImportGroup>
   <PropertyGroup Label="UserMacros">
     <AppxAutoIncrementPackageRevision>True</AppxAutoIncrementPackageRevision>
-    <AppxBundle>Always</AppxBundle>
+    <AppxBundle>Auto</AppxBundle>
     <AppxBundlePlatforms>x86</AppxBundlePlatforms>
     <PackageCertificateThumbprint>C566AA40BA5878E7699429FAD3B08BE26B25A041</PackageCertificateThumbprint>
     <PackageCertificateKeyFile>HolographicSpatialMapping_TemporaryKey.pfx</PackageCertificateKeyFile>

@@ -9,8 +9,7 @@ struct GeometryShaderInput
 	float4 clip_position : TEXCOORD4;
 	float3 tex3D_ray_direction : NORMAL0;
 	float3 model_ray_direction : NORMAL1;
-	//uint   idx         : TEXCOORD3;
-	uint   rtvId      : TEXCOORD5;  // VPRT only, this should always be set equal to SV_InstanceID % 2
+	uint   idx         : TEXCOORD5;
 };
 
 // Per-vertex data passed to the rasterizer.
@@ -24,7 +23,6 @@ struct GeometryShaderOutput
 	float4 clip_position : TEXCOORD4;
 	float3 tex3D_ray_direction : NORMAL0;
 	float3 model_ray_direction : NORMAL1;
-	//uint   idx         : TEXCOORD3;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
@@ -45,8 +43,7 @@ void main(triangle GeometryShaderInput input[3], inout TriangleStream<GeometrySh
 		output.clip_position = input[i].clip_position;
 		output.tex3D_ray_direction = input[i].tex3D_ray_direction;
 		output.model_ray_direction = input[i].model_ray_direction;
-		//output.idx = input[i].idx;
-		output.rtvId = input[i].rtvId;
+		output.rtvId = input[i].idx;
 		outStream.Append(output);
 	}
 }

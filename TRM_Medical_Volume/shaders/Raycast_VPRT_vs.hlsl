@@ -42,7 +42,6 @@ struct PixelInputType
 	float4 clip_position : TEXCOORD4;
 	float3 tex3D_ray_direction : NORMAL0;
 	float3 model_ray_direction : NORMAL1;
-	uint   idx         : TEXCOORD5;
 	uint   rtvId      : SV_RenderTargetArrayIndex;  // VPRT only, this should always be set equal to SV_InstanceID % 2
 };
 
@@ -52,8 +51,7 @@ PixelInputType main(VertexInputType input)
 {
 	PixelInputType output;
 
-	output.idx = input.instId % 2; //correct projection is viewProjection[idx]
-	output.rtvId = output.idx; //VPRT only
+	output.rtvId = input.instId % 2; //correct projection is viewProjection[idx]
 
 	//Pass slice_orientation through
 	output.slice_orientation = input.slice_orientation;
@@ -69,10 +67,10 @@ PixelInputType main(VertexInputType input)
 	output.world_position = mul(output.model_position, modelToWorld);
 
 	//Calculate screen position
-	output.screen_position = mul(output.world_position, viewProjection[output.idx]);
+	output.screen_position = mul(output.world_position, viewProjection[output.rtvId]);
 	output.clip_position = output.screen_position;
 
-	float4 camera_position_worldspace = cameraPositions[output.idx];
+	float4 camera_position_worldspace = cameraPositions[output.rtvId];
 	camera_position_worldspace[3] = 1.0;
 	float4 camera_position_modelspace = mul(camera_position_worldspace, worldToModel);
 	float4 camera_position_texturespace = mul(camera_position_modelspace, modelToTexture);

@@ -2,8 +2,18 @@
 cbuffer HUD_Constant_Buffer : register(b0)
 {
 	float3 head_position;
+	float packing1;
+
 	float3 gaze_direction;
-	float lerps[4];
+	float packing2;
+
+	float3 head_up_direction;
+	float packing3;
+
+	float pos_lerp;
+	float col_lerp;
+	float distance;
+	float alpha;
 };
 
 // A constant buffer that stores each set of view and projection matrices in column-major format.
@@ -32,29 +42,34 @@ struct VertexShaderOutput
 {
 	float4 pos     : SV_POSITION;
 	float4 color   : COLOR0;
-	uint        rtvId  : SV_RenderTargetArrayIndex; // SV_InstanceID % 2
+	uint        rtvId   : SV_RenderTargetArrayIndex; // SV_InstanceID % 2
 };
 
 // Simple shader to do vertex processing on the GPU.
 VertexShaderOutput main(VertexShaderInput input)
 {
 	VertexShaderOutput output;
-	float2 output_position = lerp(input.pos_1, input.pos_2, lerps[0]);
-	output.pos = float4(output_position, 0.5, 0.0);
-	output.color = lerp(input.color_1, input.color_2, lerps[1]);
-
-	
 
 	// Note which view this vertex has been sent to. Used for matrix lookup.
 	// Taking the modulo of the instance ID allows geometry instancing to be used
 	// along with stereo instanced drawing; in that case, two copies of each 
 	// instance would be drawn, one for left and one for right.
 	int idx = input.instId % 2;
-
 	output.rtvId = idx;
+
+	output.pos.xyz = head_position + normalize(gaze_direction)*distance;
+	output.pos.w = 1.0f;
+
+	float2 inputposition = lerp(input.pos_1, input.pos_2, pos_lerp);
+	output.pos.xyz += inputposition.y*normalize(head_up_direction);
+	output.pos.xyz += inputposition.x*normalize(cross(head_up_direction, gaze_direction));
+	output.pos.w = 1.0f;
 
 	output.pos = mul(output.pos, viewProjection[idx]);
 	output.pos.z = 0.0; //Force it to render
+
+	output.color = lerp(input.color_1, input.color_2, col_lerp);
+	output.color[3] *= alpha;
 
 	return output;
 }
