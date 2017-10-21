@@ -5,8 +5,8 @@
 class MeshObjects
 {
 public:
-	ID3D11Buffer* vertexBuffer;
-	ID3D11Buffer* indexBuffer;
+	ID3D11Buffer* vertexBuffer=nullptr;
+	ID3D11Buffer* indexBuffer = nullptr;
 	int vertexCount;
 	int indexCount;
 	void Release();

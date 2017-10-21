@@ -500,10 +500,10 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind==Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		{
-			cursor->ShowCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
+		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
+		//{
+			cursor->ShowCursor(args->State->Timestamp->TargetTime.UniversalTime);
+		//}
 	}
 }
 
@@ -511,10 +511,10 @@ void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteraction
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		{
-			cursor->ClickDown(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
+		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
+		//{
+			cursor->ClickDown(args->State->Timestamp->TargetTime.UniversalTime);
+		//}
 	}
 }
 
@@ -522,10 +522,10 @@ void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		{
-			cursor->ClickRelease(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
+		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
+		//{
+			cursor->ClickRelease(args->State->Timestamp->TargetTime.UniversalTime);
+		//}
 	}
 }
 
@@ -533,10 +533,10 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		{
-			cursor->HideCursor(holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
+		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
+		//{
+			cursor->HideCursor(args->State->Timestamp->TargetTime.UniversalTime);
+		//}
 	}
 }
 

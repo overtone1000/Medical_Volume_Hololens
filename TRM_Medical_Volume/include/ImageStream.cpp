@@ -93,7 +93,7 @@ bool ImageStream::Initialized()
 
 void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
 {
-	if (!rendering_enabled)
+	if (!RenderingEnabled())
 	{
 		return;
 	}
@@ -193,7 +193,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 void ImageStream::Update(ID3D11Device * device, XMFLOAT3 camera_position, XMFLOAT3 camera_direction, long long currenttime)
 {
-	if (!rendering_enabled)
+	if (!RenderingEnabled())
 	{
 		return;
 	}
@@ -691,7 +691,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	sp.model_voxelcounts[2] = 1;
 	sp.model_voxeldimensions = XMFLOAT3(width/(float)image_width, height/(float)image_height, 0.0001);
 	sp.scale_ratio = 1.0;
-	RegularGrid_SpatialModel::InitializeSpatialModel(device, sp);
+	RegularGrid::InitializeSpatialModel(device, sp);
 	
 	image_params_initialized = true;
 
@@ -872,7 +872,7 @@ HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
 void ImageStream::ReleaseResources()
 {
 	initialized = false;
-	RegularGrid_SpatialModel::ReleaseResources();
+	RegularGrid::ReleaseResources();
 
 	if (tex_NV12)
 	{

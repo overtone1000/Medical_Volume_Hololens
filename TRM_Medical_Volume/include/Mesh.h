@@ -26,7 +26,7 @@ private:
 	//bool Update(ID3D11Device* device);
 	//std::vector<VertexType> vertex_vector;
 	//std::vector<unsigned long> index_vector;
-	MeshObjects* mo;
+	MeshObjects* mo = nullptr;
 	ID3D11RasterizerState *rsstate = nullptr;
 	bool initialized = false;
 	D3D_PRIMITIVE_TOPOLOGY top;
@@ -289,7 +289,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 		// Set the type of primitive that should be rendered from this vertex buffer
 		deviceContext->IASetPrimitiveTopology(top);
 
-		//TRM_utils::debug("RegularGrid_SpatialModel buffers initialized");
+		//TRM_utils::debug("RegularGrid buffers initialized");
 		//deviceContext->DrawIndexed(indexCount, 0, 0);
 		deviceContext->DrawIndexedInstanced(mo->indexCount, indexed_count, 0, 0, 0);
 	}

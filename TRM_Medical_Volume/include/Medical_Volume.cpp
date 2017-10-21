@@ -900,7 +900,7 @@ void Medical_Volume::ReleaseResources()
 
 	t3D->ReleaseResources();
 
-	RegularGrid_SpatialModel::ReleaseResources();
+	RegularGrid::ReleaseResources();
 }
 
 bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * textureFilename)
@@ -987,7 +987,7 @@ bool Medical_Volume::Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& 
 void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
 {
 	TRM_utils::debug("Configuring spatial model.");
-	//Initialize the RegularGrid_SpatialModel parent class using the t3D->volumedata information
+	//Initialize the RegularGrid parent class using the t3D->volumedata information
 	RegularGridSpatialParameters spatial_parameters;
 	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
 	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
@@ -1000,7 +1000,7 @@ void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, b
 	spatial_parameters.scale_ratio = scale;
 	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
 	spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
-	RegularGrid_SpatialModel::InitializeSpatialModel(device, spatial_parameters);
+	RegularGrid::InitializeSpatialModel(device, spatial_parameters);
 	update_positions = true; 
 }
 

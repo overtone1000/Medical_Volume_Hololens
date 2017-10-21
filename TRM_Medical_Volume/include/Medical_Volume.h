@@ -20,12 +20,12 @@
 
 #include "Medical_Structs.h"
 
-#include "RegularGrid_SpatialModel.h"
+#include "RegularGrid.h"
 
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume: public RegularGrid_SpatialModel
+class Medical_Volume: public RegularGrid
 {
 
 public:

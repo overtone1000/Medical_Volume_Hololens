@@ -41,7 +41,7 @@ m_med_vol->Initialize(m_deviceResources->GetD3DDevice(), m_deviceResources->GetD
 
 8. Change PorjectIncludes.h to point to the headers for the current project to avoid conflicts
 
-9. Make sure all the required shaders are included and properly configured (Shader RegularGrid_SpatialModel 5, correct entry point "main", shader type).
+9. Make sure all the required shaders are included and properly configured (Shader RegularGrid 5, correct entry point "main", shader type).
 This will throw a "File Not Found" error in the output if incorrect.
 */
 

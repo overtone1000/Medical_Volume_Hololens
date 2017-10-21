@@ -144,9 +144,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\RegularGrid_SpatialModel.cpp">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ImageStream.cpp">
       <Filter>TRM\Streamer</Filter>
     </ClCompile>
@@ -164,6 +161,12 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.cpp">
       <Filter>TRM\Hololens</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\RegularGrid.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialModel.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -272,9 +275,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\RegularGrid_SpatialModel.h">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream.h">
       <Filter>TRM\Streamer</Filter>
     </ClInclude>
@@ -295,6 +295,12 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.h">
       <Filter>TRM\Hololens</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\RegularGrid.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialModel.h">
+      <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

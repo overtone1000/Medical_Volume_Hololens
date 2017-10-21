@@ -220,7 +220,7 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	transform.head.up = head_up;
 	transform.orientation.forward = orientation_view.forward;
 	transform.orientation.up = orientation_view.up;
-	RegularGrid_SpatialModel::SetTransform(transform, currenttime, 10000000);
+	RegularGrid::SetTransform(transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
 
@@ -766,14 +766,14 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		update_positions = false;
 	}
 
-	RegularGrid_SpatialModel::UpdateSpatialBuffer(deviceContext);
+	RegularGrid::UpdateSpatialBuffer(deviceContext);
 
 	return true;
 }
 
 void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose)
 {
-	if (!rendering_enabled)
+	if (!RenderingEnabled())
 	{
 		return;
 	}
@@ -872,7 +872,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime)
 {
-	if (!rendering_enabled)
+	if (!RenderingEnabled())
 	{
 		return;
 	}

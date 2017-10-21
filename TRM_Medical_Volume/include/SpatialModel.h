@@ -8,66 +8,79 @@
 
 using namespace DirectX;
 
-class SpatialModel_Primitives
+class SpatialModel
 {
-public:
-	SpatialModel_Primitives();
-	SpatialModel_Primitives(XMMATRIX* Texturespace_To_Desiredspace);
-	~SpatialModel_Primitives();
-	XMFLOAT4 corners_xmf[8];
-	XMVECTOR corners[8];
-	XMVECTOR center;
-	XMFLOAT3 center_xmf3;
-private:
-	void InitializeToTexturespace();
-public:
+
+protected:
 	struct Plane
 	{
-		int indices[3];
+		unsigned int indices[3];
 	};
-	XMFLOAT3 get_plane_point(int plane_index, int point_index);
 	static const Plane plane_corner_indices[6];
 	static const XMFLOAT4 texturespace_corners[8];
 	static const XMFLOAT4 texturespace_center;
-};
-
-class RegularGrid_SpatialModel
-{
-
-public:
-	RegularGrid_SpatialModel();
-	~RegularGrid_SpatialModel();
-
-	void EnableRendering();
-	void DisableRendering();
-
-protected:
-
-	DebugRenderer debug_renderer;
-
-	bool rendering_enabled = true;
-
-	struct RegularGridSpatialParameters
+	struct SpatialParameters
 	{
-		unsigned int model_voxelcounts[3];
-		XMFLOAT3 model_voxeldimensions;
-		XMFLOAT3 model_origin;
-		XMFLOAT3 model_directions[3];
-		float scale_ratio;
-		bool modelspace_is_righthanded;
-		bool texturespace_is_righthanded;
+		bool right_handed;
+		XMVECTOR center;
+		XMVECTOR corners[8];
+		XMFLOAT3 get_plane_point(unsigned int plane_index, unsigned int point_index)
+		{
+			XMFLOAT3 retval;
+			XMStoreFloat3(&retval, corners[plane_corner_indices[plane_index].indices[point_index]]);
+			return retval;
+		}
 	};
 
-	//These mandatory functions MUST be called from the child class for spatialmodel functionality
-	void InitializeSpatialModel(ID3D11Device* device, RegularGridSpatialParameters spatial_parameters); //call this in the child's initialization function
-	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
-	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
+public:
+	enum ModelTypes
+	{
+		RegularGrid,
+		SectionedPyramid
+	};
+	struct ModelParameters
+	{
+		unsigned int voxelcounts[3];
+		ModelTypes type;
+	};
+	
+
+public:
+	SpatialModel();
+	~SpatialModel();
+	
 	void ReleaseResources();
+	
+	void EnableRendering();
+	void DisableRendering();
+	bool RenderingEnabled();
 
 	//These functions are available only to the child class and expose the buffers for binding to shaders
 	ID3D11Buffer** ModelTextureTransformBuffer();
 	ID3D11Buffer** ModelWorldTransformBuffer();
+
+	bool Intersected();
+	float IntersectionDistance();
+
+private:
+	bool rendering_enabled = true;
+
+protected:
+
+	ModelParameters model_parameters;
+
+	//static SpatialModel_Primitives texturespace_primitives;
+	//SpatialModel_Primitives modelspace_primitives;
+	static SpatialParameters texturespace_parameters;
+	SpatialParameters modelspace_parameters;
+
+	DebugRenderer debug_renderer;
+
+	//These mandatory functions MUST be called from the child class for spatialmodel functionality
+	void InitializeSpatialModel(ID3D11Device* device, ModelParameters model_parameters); //call this in the child's initialization function
+	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
+	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
+	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
 
 private:
 	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
@@ -80,16 +93,14 @@ private:
 	RayPlaneIntersectionSolution RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3);
 
 public:
-	bool Intersected();
-	float IntersectionDistance();
+
 
 	//Transform functions
 	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);
 	XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector);
 	XMFLOAT3 Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector);
 	XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector);
-	//XMFLOAT3 Worldspace_to_Modelspace(XMFLOAT3 voxelspace_vector);
-	//XMFLOAT3 Modelspace_to_worldspace(XMFLOAT3 voxelspace_vector);
+
 	//Spatial functions
 	XMFLOAT3 Modelspace_Center();
 	bool Texturespace_Modelspace_Handedness_IsOpposite();
@@ -102,11 +113,12 @@ public:
 
 private:
 	//These functions are publicly available from the child class
-	bool intersected=false;
+	bool intersected = false;
 	float intersectiondistance = FLT_MAX;
 
-	Transform_Transition transitioner;	
+	Transform_Transition transitioner;
 
+protected:
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct StaticTransforms
 	{
@@ -116,7 +128,7 @@ private:
 		XMMATRIX modelToTexturespace_normal = XMMatrixIdentity();
 		unsigned int model_dimensions[4];
 	};
-	ID3D11Buffer* m_modeltexturetransformbuffer;
+	ID3D11Buffer* m_modeltexturetransformbuffer=nullptr;
 	static_assert((sizeof(StaticTransforms) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
 
 
@@ -133,38 +145,14 @@ private:
 	DynamicTransforms dtransforms_for_DXfunctions;
 	DynamicTransforms dtransforms_for_shaders;
 
-	static SpatialModel_Primitives texturespace_primitives;
-	SpatialModel_Primitives modelspace_primitives;
-
 	//this only needs to be updated when changed
 	bool update_transform_buffer = true;
-	ID3D11Buffer* m_modelworldtransformbuffer;
-
-	void ConfigureTransforms();
+	ID3D11Buffer* m_modelworldtransformbuffer=nullptr;
 
 	StaticTransforms stransforms_for_DXfunctions;
 
-	void Define_Modelspace_to_Texturespace_Transform();
-	//XMMATRIX Modelspace_to_Texturespace_Transform = XMMatrixIdentity();
-	//XMMATRIX Modelspace_to_Texturespace_Transform_Normal = XMMatrixIdentity();
 
-	void Define_Texturespace_to_Modelspace_Transform();
-	//XMMATRIX Texturespace_to_Modelspace_Transform = XMMatrixIdentity();
-	//XMMATRIX Texturespace_to_Modelspace_Transform_Normal = XMMatrixIdentity();
 
-	void Define_Voxelspace_to_Texturespace_Transform();
-	XMMATRIX Voxelspace_to_Texturespace_Transform = XMMatrixIdentity();
 
-	void Define_Voxelspace_to_Modelspace_Transform();
-	XMMATRIX Voxelspace_to_Modelspace_Transform = XMMatrixIdentity();
-	XMMATRIX CreateTransform(XMFLOAT3 from_origin, XMFLOAT3 to_origin,
-		XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions,
-		XMFLOAT3 from_to_to_normals[3]);
 
-	XMFLOAT3 modelspace_origin();
-	XMFLOAT3 modelspace_dimensions();
-	XMFLOAT3 texturespace_origin();
-	XMFLOAT3 texturespace_dimensions();
-
-	RegularGridSpatialParameters spatial_parameters;
 };
