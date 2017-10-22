@@ -12,6 +12,7 @@ class SpatialModel
 {
 
 protected:
+	void InitializeTexurespaceParameters();
 	struct Plane
 	{
 		unsigned int indices[3];
@@ -19,9 +20,12 @@ protected:
 	static const Plane plane_corner_indices[6];
 	static const XMFLOAT4 texturespace_corners[8];
 	static const XMFLOAT4 texturespace_center;
+	static const XMFLOAT4 texturespace_origin;
+	static const XMFLOAT3 texturespace_dimensions;
 	struct SpatialParameters
 	{
 		bool right_handed;
+		XMVECTOR origin;
 		XMVECTOR center;
 		XMVECTOR corners[8];
 		XMFLOAT3 get_plane_point(unsigned int plane_index, unsigned int point_index)
@@ -46,8 +50,6 @@ public:
 	
 
 public:
-	SpatialModel();
-	~SpatialModel();
 	
 	void ReleaseResources();
 	
@@ -93,17 +95,15 @@ private:
 	RayPlaneIntersectionSolution RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3);
 
 public:
-
-
 	//Transform functions
-	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);
-	XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector);
 	XMFLOAT3 Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector);
-	XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector);
+	
 
 	//Spatial functions
 	XMFLOAT3 Modelspace_Center();
 	bool Texturespace_Modelspace_Handedness_IsOpposite();
+	
+
 	//Transitioner functions
 	void SetPosition(DirectX::XMFLOAT3 position, long long time);
 	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
@@ -128,10 +128,11 @@ protected:
 		XMMATRIX modelToTexturespace_normal = XMMatrixIdentity();
 		unsigned int model_dimensions[4];
 	};
-	ID3D11Buffer* m_modeltexturetransformbuffer=nullptr;
 	static_assert((sizeof(StaticTransforms) % (sizeof(float) * 4)) == 0, "View/projection constant buffer size must be 16-byte aligned (16 bytes is the length of four floats).");
 
-
+	StaticTransforms stransforms_for_DXfunctions;
+	ID3D11Buffer* m_modeltexturetransformbuffer=nullptr;
+	
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct DynamicTransforms
 	{
@@ -149,10 +150,9 @@ protected:
 	bool update_transform_buffer = true;
 	ID3D11Buffer* m_modelworldtransformbuffer=nullptr;
 
-	StaticTransforms stransforms_for_DXfunctions;
-
-
-
-
-
+public:
+	//Transforms
+	virtual XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector) = 0;
+	virtual XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector) = 0;
+	virtual XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector) = 0;
 };

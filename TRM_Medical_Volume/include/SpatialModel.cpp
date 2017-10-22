@@ -23,23 +23,20 @@ const XMFLOAT4 SpatialModel::texturespace_corners[8] =
 	XMFLOAT4(1,1,1,1)
 };
 
+const XMFLOAT4 SpatialModel::texturespace_origin = XMFLOAT4(0.0, 0.0, 0.0, 1);
 const XMFLOAT4 SpatialModel::texturespace_center = XMFLOAT4(0.5, 0.5, 0.5, 1);
+const XMFLOAT3 SpatialModel::texturespace_dimensions = XMFLOAT3(1.0, 1.0, 1.0);
 
 SpatialModel::SpatialParameters SpatialModel::texturespace_parameters;
 
-SpatialModel::SpatialModel()
+void SpatialModel::InitializeTexurespaceParameters()
 {
-	texturespace_parameters.right_handed = false;
+	texturespace_parameters.right_handed = true; //This is always true of DirectX
 	texturespace_parameters.center = XMLoadFloat4(&SpatialModel::texturespace_center);
 	for (int n = 0; n < 8; n++)
 	{
 		texturespace_parameters.corners[n] = XMLoadFloat4(&SpatialModel::texturespace_corners[n]);
 	}
-}
-
-SpatialModel::~SpatialModel()
-{
-	ReleaseResources();
 }
 
 void SpatialModel::ReleaseResources()
@@ -247,16 +244,6 @@ void SpatialModel::UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedi
 	}
 }
 
-XMFLOAT3 SpatialModel::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
-{
-	return DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
-}
-
-XMFLOAT3 SpatialModel::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
-{
-	return DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
-}
-
 XMFLOAT3 SpatialModel::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
 {
 	//TRM_utils::debug("Transform parameters for Voxelspace_To_Texturespace is defined but not checked.");
@@ -270,13 +257,6 @@ XMFLOAT3 SpatialModel::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
 	retval.y = (voxelspace_vector.y + 0.5) / this->model_parameters.voxelcounts[1];
 	retval.z = (voxelspace_vector.z + 0.5) / this->model_parameters.voxelcounts[2];
 	return retval;
-}
-
-XMFLOAT3 SpatialModel::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector)
-{
-	TRM_utils::debug("Transform parameters for Voxelspace_to_Modelspace is defined but not checked.");
-	XMFLOAT3 texturespace_vector = Voxelspace_to_Texturespace(voxelspace_vector);
-	return Texturespace_to_Modelspace(texturespace_vector);
 }
 
 XMFLOAT3 SpatialModel::Modelspace_Center()

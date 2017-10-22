@@ -17,25 +17,26 @@ public:
 		XMFLOAT3 model_directions[3];
 		float scale_ratio;
 		bool modelspace_is_righthanded;
-		bool texturespace_is_righthanded;
+		//bool texturespace_is_righthanded;
 	};
-	RegularGridSpatialParameters spatial_parameters;
 
 	//These mandatory functions MUST be called from the child class for spatialmodel functionality
 	void InitializeSpatialModel(ID3D11Device* device, RegularGridSpatialParameters spatial_parameters); //call this in the child's initialization function
 	
 protected:
-	XMFLOAT3 modelspace_origin();
-	XMFLOAT3 modelspace_dimensions();
-	XMFLOAT3 texturespace_origin();
-	XMFLOAT3 texturespace_dimensions();
+
+	//RegularGridSpatialParameters rg_spatial_parameters;
+	XMFLOAT3 modelspace_dimensions(RegularGridSpatialParameters rg_spatial_parameters);
+	//XMFLOAT3 texturespace_origin();
+	//XMFLOAT3 texturespace_dimensions();
 
 private:
 
-	void ConfigureTransforms();
+	void ConfigureTransforms(RegularGridSpatialParameters rg_spatial_parameters);
 
+	void Define_Texturespace_to_Modelspace_Transform(RegularGridSpatialParameters rg_spatial_parameters);
 	void Define_Modelspace_to_Texturespace_Transform();
-	void Define_Texturespace_to_Modelspace_Transform();
+
 	//void Define_Voxelspace_to_Texturespace_Transform();
 	//XMMATRIX Voxelspace_to_Texturespace_Transform = XMMatrixIdentity();
 
@@ -45,4 +46,8 @@ private:
 		XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions,
 		XMFLOAT3 from_to_to_normals[3]);
 	
+public:
+	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);
+	XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector);
+	XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector);
 };

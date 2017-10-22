@@ -435,35 +435,47 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		image_stream->DisableRendering();
 		med_vol->EnableRendering();
 
-		imode = InteractionMode::Windowing;
-		med_vol->SetSliceDisplay(false);
-		med_vol->SetRaycastDisplay(true);
 		float min = med_vol->GetTexture()->get_minimum_value();
 		float max = med_vol->GetTexture()->get_maximum_value();
-		switch (med_vol->GetRaycastType())
+		
+		if (med_vol->GetSliceDisplay())
 		{
-		case Medical_Volume_Hololens::RaycastingType::MIP:
+			imode = InteractionMode::Windowing;
+			med_vol->SetSliceDisplay(false);
+			med_vol->SetRaycastDisplay(true);
+			switch (med_vol->GetRaycastType())
+			{
+			case Medical_Volume_Hololens::RaycastingType::MIP:
+			{
+				med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
+				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for head CT summation raycaster
+				float adjust;
+				adjust = 0.75f*(float)med_vol->GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
+				min *= adjust;
+				max *= adjust;
+				windowing_coefficient = (max - min) / 5.0;
+				med_vol->SetWindows((max + min) / 2.0f, max - min);
+				break;
+			}
+			case Medical_Volume_Hololens::RaycastingType::Summation:
+			{
+				med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
+				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+				windowing_coefficient = (max - min) / 5.0;
+				med_vol->SetWindows((max + min) / 2.0f, max - min);
+				break;
+			}
+			default:
+				break;
+			}
+		}
+		else
 		{
-			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
-			//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for head CT summation raycaster
-			float adjust;
-			adjust = 0.75f*(float)med_vol->GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
-			min *= adjust;
-			max *= adjust;
+			imode = InteractionMode::SlicePosition;
+			med_vol->SetSliceDisplay(true);
+			med_vol->SetRaycastDisplay(false);
 			windowing_coefficient = (max - min) / 5.0;
 			med_vol->SetWindows((max + min) / 2.0f, max - min);
-			break;
-		}
-		case Medical_Volume_Hololens::RaycastingType::Summation:
-		{
-			med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
-			//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
-			windowing_coefficient = (max - min) / 5.0;
-			med_vol->SetWindows((max + min) / 2.0f, max - min);
-			break;
-		}
-		default:
-			break;
 		}
 		
 

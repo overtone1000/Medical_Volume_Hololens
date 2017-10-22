@@ -688,6 +688,11 @@ Medical_Volume_Hololens::RaycastingType Medical_Volume_Hololens::GetRaycastType(
 	return rc_type;
 }
 
+bool Medical_Volume_Hololens::GetSliceDisplay()
+{
+	return this->showslice;
+}
+
 void Medical_Volume_Hololens::SetSliceDisplay(bool showslice)
 {
 	this->showslice = showslice;

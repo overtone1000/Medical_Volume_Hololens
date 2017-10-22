@@ -681,7 +681,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	//Initialize the image transform
 	RegularGridSpatialParameters sp;
 	sp.modelspace_is_righthanded = true;
-	sp.texturespace_is_righthanded = true;
+	//sp.texturespace_is_righthanded = true;
 	sp.model_directions[0] = XMFLOAT3(1, 0, 0);
 	sp.model_directions[1] = XMFLOAT3(0, 1, 0);
 	sp.model_directions[2] = XMFLOAT3(0, 0, 1);

@@ -128,6 +128,7 @@ private:
 	bool updateMC = false;
 	RaycastingType rc_type=RaycastingType::MIP;
 public:
+	bool GetSliceDisplay();
 	void SetSliceDisplay(bool showslice);
 
 private:

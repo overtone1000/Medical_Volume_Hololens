@@ -999,7 +999,7 @@ void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, b
 	spatial_parameters.model_origin = this->t3D->volumedata.position;
 	spatial_parameters.scale_ratio = scale;
 	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
-	spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
+	//spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
 	RegularGrid::InitializeSpatialModel(device, spatial_parameters);
 	update_positions = true; 
 }
