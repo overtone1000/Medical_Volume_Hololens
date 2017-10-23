@@ -2,6 +2,8 @@
 #include <fstream>
 #include "Data_2D.h"
 #include <DirectXMath.h>
+#include "SpatialConfiguration.h"
+
 
 namespace Data_3D_Reference
 {
@@ -67,12 +69,36 @@ public:
 
 	unsigned int voxels();
 
-	XMFLOAT3 depth_direction;
+	//Leave these in for now event though they should be made obsolete by RegularGridConfiguration structure
+	//XMFLOAT3 depth_direction;
 	XMFLOAT3 voxelcounts();
-	XMFLOAT3 voxeldimensions;
-	
+	//XMFLOAT3 voxeldimensions;
+
+private: //These are visible from Data_2D as necessary, but shouldn't be visible from Data_3D; for now, just declare them here as private. Later, change the inheritance to make it cleaner. Data_3D shouldn't inherit these things.
+	XMFLOAT3 column_direction;
+	XMFLOAT3 row_direction;
+	XMFLOAT2 voxeldimensions;
+
+public:	
 	bool save_asfile(std::string file_path);
 	bool load_fromfile(std::string file_path);
+
+private:
+	SpatialConfiguration* spatial_configuration=nullptr;
+
+public:
+	void SetSpatialConfiguration(SpatialConfiguration* spat_config) {
+		SpatialConfiguration* old_config = spatial_configuration;
+		this->spatial_configuration = spat_config;
+		if (old_config)
+		{
+			delete old_config;
+			old_config = nullptr;
+		}
+	}
+	SpatialConfiguration* GetSpatialConfiguration() {
+		return spatial_configuration;
+	}
 
 	void DefinePitches(); //This is only called when a volume is loaded from a file, which is sub-optimal, but need to make it available for testing
 
@@ -140,17 +166,19 @@ inline bool Data_3D<T_pixel>::save_asfile(std::string file_path)
 	//Open in binary mode (no character type processing such as newline)
 	file.open(file_path, ios::binary);
 
+	//Every file will have a width, height, and depth
 	file.write((char*)&width, sizeof(width));
 	file.write((char*)&height, sizeof(height));
-	file.write((char*)&depth, sizeof(depth));
+	file.write((char*)&depth, sizeof(depth));	
 
-	//This works fine with XMFLOAT3s
-	file.write((char*)&column_direction, sizeof(column_direction));
-	file.write((char*)&row_direction, sizeof(row_direction));
-	file.write((char*)&depth_direction, sizeof(depth_direction));
+	//Next is the configuration type
+	SpatialConfiguration::ModelTypes model_type = spatial_configuration->GetType();
+	file.write((char*)&model_type, sizeof(model_type));
 
-	file.write((char*)&voxeldimensions, sizeof(voxeldimensions));
-	
+	//Next in the file is the configuration data
+	spatial_configuration->ToFile(&file);
+
+	//Then, after spatial data, every file contains the scalar field data
 	DefinePitches(); //Have to do this so voxelseriespitch is correct
 	int bytecount = voxelseriespitch * sizeof(T_pixel);
 	file.write((char*)(data), bytecount);
@@ -175,16 +203,38 @@ inline bool Data_3D<T_pixel>::load_fromfile(std::string file_path)
 	//Open in binary mode (no character type processing such as newline)
 	file.open(file_path, std::ios::binary);
 
+	//Every file will have a width, height, and depth
 	file.read((char*)&width, sizeof(width));
 	file.read((char*)&height, sizeof(height));
 	file.read((char*)&depth, sizeof(depth));
 
-	//This works fine with XMFLOAT3s
-	file.read((char*)&column_direction, sizeof(column_direction));
-	file.read((char*)&row_direction, sizeof(row_direction));
-	file.read((char*)&depth_direction, sizeof(depth_direction));
+	//Next is the configuration type
+	SpatialConfiguration::ModelTypes model_type;
+	file.read((char*)&model_type, sizeof(model_type));
 
-	file.read((char*)&voxeldimensions, sizeof(voxeldimensions));
+	//Next is the configuration data
+	switch (model_type)
+	{
+	case SpatialConfiguration::ModelTypes::RegularGrid:
+	{
+		RegularGridConfiguration* config = new RegularGridConfiguration();
+		config->FromFile(&file);
+		SetSpatialConfiguration(config);
+		break;
+	}
+	case SpatialConfiguration::ModelTypes::SectionedPyramid:
+	{
+		SectionedPyramidConfiguration* config = new SectionedPyramidConfiguration();
+		config->FromFile(&file);
+		SetSpatialConfiguration(config);
+		break;
+	}
+	default:
+	{
+		TRM_utils::debug("Unrecoginzed type.");
+		return false;
+	}
+	}
 
 	if (data != nullptr)
 	{
@@ -192,6 +242,7 @@ inline bool Data_3D<T_pixel>::load_fromfile(std::string file_path)
 		data = nullptr;
 	}
 
+	//Finally, every file has the data
 	DefinePitches();
 	int bytecount = voxelseriespitch * sizeof(T_pixel);
 	data = (T_pixel*)new char[bytecount];

@@ -58,6 +58,13 @@ public:
 
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose^ head, long long currenttime);
 
+	void EnableRendering();
+	void DisableRendering();
+	bool RenderingEnabled();
+
+private:
+	bool rendering_enabled = true;
+
 private:
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);

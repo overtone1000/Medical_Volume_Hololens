@@ -7,10 +7,10 @@ Raycaster::Raycaster()
 
 Raycaster::~Raycaster()
 {
-	this->Release();
+	this->ReleaseResources();
 }
 
-void Raycaster::Release()
+void Raycaster::ReleaseResources()
 {
 	readytorender_flag = false;
 	bufferscreated_flag = false;
@@ -370,7 +370,7 @@ bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 	TRM_utils::console("Creating Raycasting Buffers");
 
 	//Clear the buffers
-	this->Release();
+	this->ReleaseResources();
 
 	TRM_utils::console("Creating buffer descriptions.");
 	D3D11_BUFFER_DESC addresses_description;

@@ -5,11 +5,14 @@
 #include <DXMathHelper.h>
 #include <Transform_Transition.h>
 #include "DebugRenderer.h"
+#include "SpatialConfiguration.h"
 
 using namespace DirectX;
 
 class SpatialModel
 {
+public:
+	virtual ~SpatialModel() {};
 
 protected:
 	void InitializeTexurespaceParameters();
@@ -37,15 +40,11 @@ protected:
 	};
 
 public:
-	enum ModelTypes
-	{
-		RegularGrid,
-		SectionedPyramid
-	};
+
 	struct ModelParameters
 	{
 		unsigned int voxelcounts[3];
-		ModelTypes type;
+		SpatialConfiguration::ModelTypes type;
 	};
 	
 
@@ -53,9 +52,11 @@ public:
 	
 	void ReleaseResources();
 	
-	void EnableRendering();
-	void DisableRendering();
-	bool RenderingEnabled();
+	//These mandatory functions MUST be called from the child class for spatialmodel functionality
+	void InitializeSpatialModel(ID3D11Device* device, ModelParameters model_parameters); //call this in the child's initialization function
+	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
+	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
+	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
 
 	//These functions are available only to the child class and expose the buffers for binding to shaders
 	ID3D11Buffer** ModelTextureTransformBuffer();
@@ -64,8 +65,6 @@ public:
 	bool Intersected();
 	float IntersectionDistance();
 
-private:
-	bool rendering_enabled = true;
 
 protected:
 
@@ -78,12 +77,7 @@ protected:
 
 	DebugRenderer debug_renderer;
 
-	//These mandatory functions MUST be called from the child class for spatialmodel functionality
-	void InitializeSpatialModel(ID3D11Device* device, ModelParameters model_parameters); //call this in the child's initialization function
-	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
-	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
-
+	
 private:
 	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
 

@@ -237,7 +237,7 @@ inline bool Mesh<VertexType>::Update(ID3D11Device * device, VertexType* vertices
 
 	bool retval = Update(device,vertex_vector,index_vector);
 
-	// Release the passed in arrays now that the vertex and index buffers have been created and loaded.
+	// ReleaseResources the passed in arrays now that the vertex and index buffers have been created and loaded.
 	delete[] vertices;
 	delete[] indices;
 

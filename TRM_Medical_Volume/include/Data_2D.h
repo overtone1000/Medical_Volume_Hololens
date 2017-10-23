@@ -24,6 +24,8 @@ public:
 	// float depth_direction[3]; //This will only come into play with the Data_3D object
 	XMFLOAT2 voxeldimensions;
 
+public:
+
 	T_pixel* data;
 	unsigned int pixelcount() { return width*height; }
 	unsigned int pixelsize() { return sizeof(T_pixel); }

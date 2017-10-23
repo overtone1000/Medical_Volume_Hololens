@@ -158,7 +158,7 @@ bool colorshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsFil
 		return false;
 	}
 
-	// Release the vertex shader buffer and pixel shader buffer since they are no longer needed.
+	// ReleaseResources the vertex shader buffer and pixel shader buffer since they are no longer needed.
 	vertexShaderBuffer->Release();
 	vertexShaderBuffer = 0;
 
@@ -186,28 +186,28 @@ bool colorshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsFil
 
 void colorshader::ShutdownShader()
 {
-	// Release the matrix constant buffer.
+	// ReleaseResources the matrix constant buffer.
 	if (m_matrixBuffer)
 	{
 		m_matrixBuffer->Release();
 		m_matrixBuffer = 0;
 	}
 
-	// Release the layout.
+	// ReleaseResources the layout.
 	if (m_layout)
 	{
 		m_layout->Release();
 		m_layout = 0;
 	}
 
-	// Release the pixel shader.
+	// ReleaseResources the pixel shader.
 	if (m_pixelShader)
 	{
 		m_pixelShader->Release();
 		m_pixelShader = 0;
 	}
 
-	// Release the vertex shader.
+	// ReleaseResources the vertex shader.
 	if (m_vertexShader)
 	{
 		m_vertexShader->Release();

@@ -52,21 +52,6 @@ void SpatialModel::ReleaseResources()
 	}
 }
 
-void SpatialModel::EnableRendering()
-{
-	rendering_enabled = true;
-}
-
-void SpatialModel::DisableRendering()
-{
-	rendering_enabled = false;
-}
-
-bool SpatialModel::RenderingEnabled()
-{
-	return rendering_enabled;
-}
-
 ID3D11Buffer ** SpatialModel::ModelTextureTransformBuffer()
 {
 	return &m_modeltexturetransformbuffer;

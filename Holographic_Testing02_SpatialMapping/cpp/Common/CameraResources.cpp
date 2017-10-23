@@ -157,7 +157,7 @@ void DX::CameraResources::ReleaseResourcesForBackBuffer(DX::DeviceResources* pDe
 {
     const auto context = pDeviceResources->GetD3DDeviceContext();
 
-    // Release camera-specific resources.
+    // ReleaseResources camera-specific resources.
     m_d3dBackBuffer.Reset();
     m_d3dRenderTargetView.Reset();
     m_d3dDepthStencilView.Reset();

@@ -76,9 +76,9 @@ std::string TRM_utils::fullpath(char* relative_filename)
 
 bool TRM_utils::fileexists(const char* path)
 {
-	std::ofstream infile(path);
+	std::ifstream infile(path);
 	//bool retval = infile.is_open();
-	bool retval = infile.good();
+	bool retval = infile.good() && infile.is_open();
 	infile.close();
 	return retval;
 }

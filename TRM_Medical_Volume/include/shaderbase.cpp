@@ -37,7 +37,7 @@ void shaderbase::OutputShaderErrorMessage(ID3D10Blob* errorMessage, HWND hwnd, W
 	// Close the file.
 	fout.close();
 
-	// Release the error message.
+	// ReleaseResources the error message.
 	errorMessage->Release();
 	errorMessage = 0;
 

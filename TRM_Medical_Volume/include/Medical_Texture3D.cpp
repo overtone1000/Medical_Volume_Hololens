@@ -10,6 +10,7 @@ Medical_Texture3D::~Medical_Texture3D()
 {
 	ReleaseResources();
 	ReleaseData();
+	Medical_Texture_Base::~Medical_Texture_Base();
 }
 
 void Medical_Texture3D::ReleaseData()
@@ -38,8 +39,6 @@ void Medical_Texture3D::ReleaseResources()
 		texture_resourceview->Release();
 		texture_resourceview = nullptr;
 	}
-	t3d_raycaster.Release();
-	//ReleaseData(); //DON'T RELEASE DATA HERE, this needs to be done before texture creation!
 }
 
 ID3D11Texture3D * Medical_Texture3D::get_texture()

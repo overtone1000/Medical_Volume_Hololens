@@ -3,9 +3,10 @@
 
 const float Medical_Volume_Hololens::Hololens_DICOM_ratio = 0.001f; //Coordinate system for hololens is in m but is in mm for DICOM
 
+//const std::string study_of_interest = "consolidated_CTfaceLeah_v04";
 //const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
 //const std::string study_of_interest = "consolidated_CTApartial_v01";
-const std::string study_of_interest = "consolidated_synthetic_v01";
+const std::string study_of_interest = "consolidated_synthetic_v02";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
@@ -38,17 +39,17 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 
 	democursorsize = 20 * Hololens_DICOM_ratio;
 
-	Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+	Medical_Volume::InitializeSpatialModel_RegularGrid(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
 
 	TRM_utils::debug("Updating buffers.");
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
 	UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
-	Update3DcursorBuffers(device, Modelspace_Center(), 20 * Hololens_DICOM_ratio);
+	Update3DcursorBuffers(device, model->Modelspace_Center(), 20 * Hololens_DICOM_ratio);
 	UpdateSliceRimBuffers(device);
 
 	UpdateRayCastingVertexBuffers(device);
-	t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
+	t3D->update_maxmin_level_count(raycaster.MaxMinLevelCount());
 
 	TRM_utils::debug("Building orientation pairs.");
 	BuildOrientationPairs();
@@ -149,8 +150,8 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 		TRM_utils::debug("Loading raycaster without minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
 		std::thread t([this, mmt_filename, device]
 		{
-			t3D->t3d_raycaster.LoadRaycastingData_empty();
-			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
+			raycaster.LoadRaycastingData_empty();
+			raycaster.CreateRaycastingBuffers(device);
 		});
 		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
@@ -159,8 +160,8 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 		TRM_utils::debug("Loading raycaster with minmax tree."); //This takes a while, so set it to occur on its own thread. The rc will change its flag when the buffers are ready for the render function.
 		std::thread t([this,mmt_filename,device] 
 		{
-			t3D->t3d_raycaster.LoadRaycastingData_fromfile(mmt_filename);
-			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
+			raycaster.LoadRaycastingData_fromfile(mmt_filename);
+			raycaster.CreateRaycastingBuffers(device);
 		});
 		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
@@ -220,7 +221,7 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	transform.head.up = head_up;
 	transform.orientation.forward = orientation_view.forward;
 	transform.orientation.up = orientation_view.up;
-	RegularGrid::SetTransform(transform, currenttime, 10000000);
+	model->SetTransform(transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
 
@@ -281,14 +282,16 @@ void Medical_Volume_Hololens::StartMarchingCubesTest()
 		meshrenderingtest_corners[n] = 0;
 	}
 	t3D->volumedata.data = meshrenderingtest_corners;
-	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
-	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
-	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
+	RegularGridConfiguration* config = new RegularGridConfiguration();
+	config->column_direction= XMFLOAT3(1, 0, 0);
+	config->row_direction = XMFLOAT3(0, 1, 0);
+	config->depth_direction = XMFLOAT3(0, 0, 1);
+	config->voxeldimensions = XMFLOAT3(200, 200, 200);
+	t3D->volumedata.SetSpatialConfiguration(config);
 	t3D->volumedata.width = 2;
 	t3D->volumedata.height = 2;
 	t3D->volumedata.depth = 2;
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
-	t3D->volumedata.voxeldimensions = XMFLOAT3(200, 200, 200);
 	t3D->volumedata.DefinePitches();
 
 	marchingcubestest = true;
@@ -308,14 +311,16 @@ void Medical_Volume_Hololens::StartRayCastingTest1()
 		meshrenderingtest_corners[n] = 0;
 	}
 	t3D->volumedata.data = meshrenderingtest_corners;
-	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
-	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
-	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
+	RegularGridConfiguration* config = new RegularGridConfiguration();
+	config->column_direction = XMFLOAT3(1, 0, 0);
+	config->row_direction = XMFLOAT3(0, 1, 0);
+	config->depth_direction = XMFLOAT3(0, 0, 1);
+	config->voxeldimensions = XMFLOAT3(100, 200, 50);
+	t3D->volumedata.SetSpatialConfiguration(config);
 	t3D->volumedata.width = 2;
 	t3D->volumedata.height = 2;
 	t3D->volumedata.depth = 2;
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
-	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
 	
@@ -386,18 +391,20 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 	*/
 		
 	t3D->volumedata.data = meshrenderingtest2_corners;
-	t3D->volumedata.column_direction = XMFLOAT3(1, 0, 0);
-	t3D->volumedata.row_direction = XMFLOAT3(0, 1, 0);
-	t3D->volumedata.depth_direction = XMFLOAT3(0, 0, 1);
+	RegularGridConfiguration* config = new RegularGridConfiguration();
+	config->column_direction = XMFLOAT3(1, 0, 0);
+	config->row_direction = XMFLOAT3(0, 1, 0);
+	config->depth_direction = XMFLOAT3(0, 0, 1);
+	config->voxeldimensions = XMFLOAT3(100, 200, 50);
+	t3D->volumedata.SetSpatialConfiguration(config);
 	t3D->volumedata.width = size;
 	t3D->volumedata.height = size;
 	t3D->volumedata.depth = size;
 	t3D->volumedata.position = XMFLOAT3(0, 0, 0);
-	t3D->volumedata.voxeldimensions = XMFLOAT3(100, 200, 50);
 	t3D->volumedata.DefinePitches();
 
 	t3D->CreateTexture();
-	t3D->t3d_raycaster.BuildRaycastingData(&(t3D->volumedata));
+	raycaster.BuildRaycastingData(&(t3D->volumedata));
 
 	TRM_utils::debug("Raycasting test2 initialization finished.");
 	
@@ -478,7 +485,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 				{
 					position.x = 0.75;
 				}
-				cursorpositions[n] = this->Texturespace_to_Modelspace(position);
+				cursorpositions[n] = model->Texturespace_to_Modelspace(position);
 				if (meshrenderingtest_corners[n] > 0.5) {
 					cursorcolors[n] = XMFLOAT4(1, 1, 1, 1);
 				}
@@ -532,7 +539,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			Medical_Volume::InitializeSpatialModel(device,Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel_RegularGrid(device,Hololens_DICOM_ratio,true);
 
 			t3D->update_isosurface_value(0.5);
 
@@ -547,7 +554,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			//UpdateSliceRimBuffers(device);
 
 			UpdateRayCastingVertexBuffers(device);
-			t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
+			t3D->update_maxmin_level_count(raycaster.MaxMinLevelCount());
 
 			raycastingtest_initialized1 = true;
 		}
@@ -596,7 +603,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 				{
 					position.x = 0.75;
 				}
-				cursorpositions[n] = this->Texturespace_to_Modelspace(position);
+				cursorpositions[n] = model->Texturespace_to_Modelspace(position);
 				if (meshrenderingtest_corners[n] > 0.5) {
 					cursorcolors[n] = XMFLOAT4(1, 1, 1, 1);
 				}
@@ -632,7 +639,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel_RegularGrid(device, Hololens_DICOM_ratio,true);
 			
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();
@@ -646,9 +653,9 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 
 			t3D->update_isosurface_value(0.5);
 
-			t3D->t3d_raycaster.CreateRaycastingBuffers(device);
+			raycaster.CreateRaycastingBuffers(device);
 			UpdateRayCastingVertexBuffers(device);
-			t3D->update_maxmin_level_count(t3D->t3d_raycaster.MaxMinLevelCount());
+			t3D->update_maxmin_level_count(raycaster.MaxMinLevelCount());
 
 			raycastingtest_initialized2 = true;
 			render_raycast = true;
@@ -755,7 +762,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 	if (deviceContext != nullptr && m_positions != nullptr && update_positions) {
 		positionsdata positions;
-		positions.modelcenter = this->Modelspace_Center();
+		positions.modelcenter = model->Modelspace_Center();
 		TRM_utils::debug("Position buffer updated to "
 			+ TRM_utils::tostring(positions.modelcenter.x) + ","
 			+ TRM_utils::tostring(positions.modelcenter.y) + ","
@@ -771,7 +778,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 		update_positions = false;
 	}
 
-	RegularGrid::UpdateSpatialBuffer(deviceContext);
+	model->UpdateSpatialBuffer(deviceContext);
 
 	return true;
 }
@@ -809,10 +816,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->RSSetViewports(1, view_projection->Viewport());
 	
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
+	deviceContext->VSSetConstantBuffers(0, 1, model->ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
-	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
+	deviceContext->PSSetConstantBuffers(0, 1, model->ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
@@ -848,20 +855,20 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		//TRM_utils::debug("Done rendering marching cubes result.");
 	}
 
-	if (render_raycast && t3D->t3d_raycaster.ResourceviewsReady())
+	if (render_raycast && raycaster.ResourceviewsReady())
 	{
-		deviceContext->VSSetConstantBuffers(2, 1, ModelTextureTransformBuffer());
+		deviceContext->VSSetConstantBuffers(2, 1, model->ModelTextureTransformBuffer());
 
-		deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
+		deviceContext->PSSetConstantBuffers(0, 1, model->ModelWorldTransformBuffer());
 		deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
-		deviceContext->PSSetConstantBuffers(4, 1, ModelTextureTransformBuffer());
+		deviceContext->PSSetConstantBuffers(4, 1, model->ModelTextureTransformBuffer());
 
 		switch (rc_type)
 		{
 		case RaycastingType::Isosurface:
-			deviceContext->PSSetShaderResources(1, 1, t3D->t3d_raycaster.get_addresses_view_pp());
-			deviceContext->PSSetShaderResources(2, 1, t3D->t3d_raycaster.get_volume_minmax_view_pp());
-			deviceContext->PSSetShaderResources(3, 1, t3D->t3d_raycaster.get_skips_view_pp());
+			deviceContext->PSSetShaderResources(1, 1, raycaster.get_addresses_view_pp());
+			deviceContext->PSSetShaderResources(2, 1, raycaster.get_volume_minmax_view_pp());
+			deviceContext->PSSetShaderResources(3, 1, raycaster.get_skips_view_pp());
 			raycast_isosurface_shader_hl.PushToContext(deviceContext);
 			break;
 		case RaycastingType::MIP:
@@ -894,7 +901,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		HolographicCameraRenderingParameters^ renderingParameters = holographicFrame->GetRenderingParameters(cameraPose);
 
 		float3 focuspoint;
-		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(Modelspace_Center(), GetNextPosition());
+		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(model->Modelspace_Center(), model->GetNextPosition());
 		focuspoint.x = focuspointXM.x;
 		focuspoint.y = focuspointXM.y;
 		focuspoint.z = focuspointXM.z;
@@ -948,7 +955,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 
 	if (render_raycast)
 	{
-		t3D->t3d_raycaster.UpdateRaycastingBuffers(device);
+		raycaster.UpdateRaycastingBuffers(device);
 	}
 
 	MarchingCubesTest(device);

@@ -4,6 +4,7 @@
 
 
 #include "Medical_Texture3D.h"
+#include "Raycaster.h"
 #include "DXMathHelper.h"
 
 #include <d3d11.h>
@@ -20,12 +21,13 @@
 
 #include "Medical_Structs.h"
 
+#include "SpatialModel.h"
 #include "RegularGrid.h"
 
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume: public RegularGrid
+class Medical_Volume
 {
 
 public:
@@ -41,9 +43,22 @@ public:
 	bool Initialized();
 	bool Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& worldMatrix, const XMMATRIX& viewMatrix, const XMMATRIX& projectionMatrix);
 
+	SpatialModel* model;
+
+	void EnableRendering();
+	void DisableRendering();
+	bool RenderingEnabled();
+
+private:
+	bool rendering_enabled = true;
+
+	
+
 protected:
 
-	void InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
+	Raycaster raycaster;
+
+	void InitializeSpatialModel_RegularGrid(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
 
 	struct VertexType_col
 	{

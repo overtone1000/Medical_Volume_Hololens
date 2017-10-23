@@ -10,6 +10,7 @@ Medical_Texture2D::~Medical_Texture2D()
 {
 	ReleaseResources();
 	ReleaseData();
+	Medical_Texture_Base::~Medical_Texture_Base();
 }
 
 void Medical_Texture2D::ReleaseData()

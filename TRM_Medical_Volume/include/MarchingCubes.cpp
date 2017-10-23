@@ -222,9 +222,9 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 								thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 								thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 								//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
-								thisvert.pos = mv->Voxelspace_to_Texturespace(thisvert.pos);
-								thisvert.pos = mv->Texturespace_to_Modelspace(thisvert.pos);
-								thisvert.norm = mv->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
+								thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
+								thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);
+								thisvert.norm = mv->model->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
 
 
 
@@ -769,8 +769,8 @@ void MarchingCubes::ProcessCubes_Background()
 				Vertex_MC dummyvert;
 				//dummyvert.col = XMFLOAT4(0, 0, 0, 0);
 				dummyvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
-				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
-				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
+				dummyvert.pos = mv->model->Voxelspace_to_Texturespace(dummyvert.pos);
+				dummyvert.pos = mv->model->Texturespace_to_Modelspace(dummyvert.pos);
 				dummyvert.norm = XMFLOAT3(0, 0, 1);
 
 				for (int m = 0; m < vert_used.size(); m++)
@@ -793,7 +793,7 @@ void MarchingCubes::ProcessCubes_Background()
 							this_vertex_bufferindex = vertices.size();
 							index_vertex_dictionary[this_vertex_ID] = this_vertex_bufferindex; //define it in the dictionary
 
-							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
+							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. ReleaseResources the mutex then replace the Vertex_MC later after it's calculated.
 						}
 						else
 						{
@@ -809,9 +809,9 @@ void MarchingCubes::ProcessCubes_Background()
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
-							thisvert.pos = mv->Voxelspace_to_Texturespace(thisvert.pos);
-							thisvert.pos = mv->Texturespace_to_Modelspace(thisvert.pos);
-							thisvert.norm = mv->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
+							thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
+							thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);
+							thisvert.norm = mv->model->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
 
 							//Locking the vertices buffer fixes the problem encountered with non-initialized vertices showing up in the buffer
 							//But they still show up transiently. How to prevent this?
@@ -948,8 +948,8 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 				Vertex_MC dummyvert;
 				//dummyvert.col = XMFLOAT4(0, 0, 0, 0);
 				dummyvert.pos = XMFLOAT3(i3D.x()+0.5, i3D.y() + 0.5, i3D.z() + 0.5);
-				dummyvert.pos = mv->Voxelspace_to_Texturespace(dummyvert.pos);
-				dummyvert.pos = mv->Texturespace_to_Modelspace(dummyvert.pos);
+				dummyvert.pos = mv->model->Voxelspace_to_Texturespace(dummyvert.pos);
+				dummyvert.pos = mv->model->Texturespace_to_Modelspace(dummyvert.pos);
 				dummyvert.norm = XMFLOAT3(0, 0, 1);
 
 				unsigned int creation_time = TRM_utils::millis();
@@ -974,7 +974,7 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 							this_vertex_bufferindex = vertices.size();
 							index_vertex_dictionary[this_vertex_ID] = this_vertex_bufferindex; //define it in the dictionary
 
-							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
+							vertices.push_back(dummyvert); //Push an empty Vertex_MC into the vector. ReleaseResources the mutex then replace the Vertex_MC later after it's calculated.
 						}
 						else
 						{
@@ -990,9 +990,9 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
 							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
-							thisvert.pos = mv->Voxelspace_to_Texturespace(thisvert.pos);
-							thisvert.pos = mv->Texturespace_to_Modelspace(thisvert.pos);
-							thisvert.norm = mv->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
+							thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
+							thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);
+							thisvert.norm = mv->model->Texturespace_to_Modelspace(mc_calculator.EdgeNormal(m, isosurface_value));
 
 							//Locking the vertices buffer fixes the problem encountered with non-initialized vertices showing up in the buffer
 							//But they still show up transiently. How to prevent this?
@@ -1015,7 +1015,7 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 
 						fancyvertices_vector_mutex.lock();
 						fancyshort_index_list[m] = fancyvertices.size();
-						fancyvertices.push_back(thisfancyvert); //Push an empty Vertex_MC into the vector. Release the mutex then replace the Vertex_MC later after it's calculated.
+						fancyvertices.push_back(thisfancyvert); //Push an empty Vertex_MC into the vector. ReleaseResources the mutex then replace the Vertex_MC later after it's calculated.
 						fancyvertices_vector_mutex.unlock();
 					}
 				}

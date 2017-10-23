@@ -75,6 +75,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
       <Filter>TRM_Reusable</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h">
+      <Filter>TRM_Reusable</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -123,6 +126,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
+      <Filter>TRM_Reusable</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp">
       <Filter>TRM_Reusable</Filter>
     </ClCompile>
   </ItemGroup>

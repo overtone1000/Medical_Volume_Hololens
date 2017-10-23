@@ -9,7 +9,7 @@ class Raycaster
 public:
 	Raycaster();
 	~Raycaster();
-	void Release();
+	void ReleaseResources();
 	void UpdateRaycastingBuffers(ID3D11Device* dev);
 	bool CreateRaycastingBuffers(ID3D11Device* dev);
 	bool BuildRaycastingData(Data_3D<float>* data);

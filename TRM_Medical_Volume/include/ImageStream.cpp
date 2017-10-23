@@ -915,6 +915,21 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	SetTransform(transform, currenttime, 10000000);
 }
 
+void ImageStream::EnableRendering()
+{
+	rendering_enabled = true;
+}
+
+void ImageStream::DisableRendering()
+{
+	rendering_enabled = false;
+}
+
+bool ImageStream::RenderingEnabled()
+{
+	return rendering_enabled;
+}
+
 void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
 {
 	int len;

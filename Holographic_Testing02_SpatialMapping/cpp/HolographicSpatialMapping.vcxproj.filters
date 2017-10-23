@@ -168,6 +168,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialModel.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -302,6 +305,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialModel.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Content\SurfaceVertexShader.hlsl">
@@ -431,10 +437,9 @@
   <ItemGroup>
     <None Include="..\README.md" />
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat" />
-    <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt" />
-    <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol" />
     <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
-    <None Include="MedicalData\consolidated_synthetic_v01.vol" />
+    <None Include="MedicalData\consolidated_CTfaceLeah_v04.vol" />
+    <None Include="MedicalData\consolidated_synthetic_v02.vol" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\SmallTile.scale-100.png">

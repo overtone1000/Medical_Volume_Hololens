@@ -3,6 +3,11 @@
 
 #include "Medical_Volume_Packager.h"
 
+
+//"C:\Users\Tyler\Downloads\angle_needle_fbfout (txt).csv"
+//"C:\Users\Tyler\Desktop\@LeahCT\844225\844227"
+#define SYNTHETIC //define this to convert a synthetic test file from yor labs
+
 int main(int argc, char* argv[])
 {
 	
@@ -27,8 +32,12 @@ int main(int argc, char* argv[])
 	Data_3D<float> vd;
 	
 	int conv_result=EXIT_SUCCESS;
-	//Convert_to_Medical_Volume(directory, &vd);
+#ifdef SYNTHETIC
 	Convert_SyntheticData_to_Medical_Volume(directory, &vd);
+#else
+	Convert_to_Medical_Volume(directory, &vd);
+#endif
+	
 	if (conv_result != EXIT_SUCCESS)
 	{
 		return conv_result;

@@ -30,7 +30,7 @@ void RegularGrid::InitializeSpatialModel(ID3D11Device * device, RegularGridSpati
 
 	//Run the parent class initialization
 	SpatialModel::ModelParameters m_params;
-	m_params.type = SpatialModel::RegularGrid;
+	m_params.type = SpatialConfiguration::ModelTypes::RegularGrid;
 	memcpy(m_params.voxelcounts, spatial_parameters.model_voxelcounts, sizeof(m_params.voxelcounts));
 	SpatialModel::InitializeSpatialModel(device, m_params); //After the transforms have been initialize, run the parent function
 }

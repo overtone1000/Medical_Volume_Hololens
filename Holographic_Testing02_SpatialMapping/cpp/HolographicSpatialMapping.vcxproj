@@ -119,6 +119,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialModel.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
@@ -168,6 +169,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialModel.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
@@ -443,13 +445,10 @@
     <None Include="MarchingCubeDictionary\mcdictionary_v04.dat">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v03.kdt">
+    <None Include="MedicalData\consolidated_CTfaceLeah_v04.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>
-    <None Include="MedicalData\consolidated_CTfaceLeah_v03.vol">
-      <DeploymentContent>true</DeploymentContent>
-    </None>
-    <None Include="MedicalData\consolidated_synthetic_v01.vol">
+    <None Include="MedicalData\consolidated_synthetic_v02.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>
   </ItemGroup>

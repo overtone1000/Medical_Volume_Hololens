@@ -163,6 +163,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\pch.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_DCMTK\DCMTK_3DFileData.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_DCMTK\DCMTK_Operations.h" />
@@ -211,6 +212,9 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">

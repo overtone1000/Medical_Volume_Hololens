@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Medical_Volume_Packager.h"
+#include "SpatialConfiguration.h"
 
 int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 {
@@ -94,21 +95,33 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 	*/
 	cout << "First check shows file set is valid." << endl;
 
+
 	Data_2D<float> id_temp;
 	DCMTK_Operations::getimagedata_DCMTK(validfiles[0].filename, &id_temp);
 
-	vd->column_direction = id_temp.column_direction;
-	vd->row_direction = id_temp.row_direction;
+	RegularGridConfiguration spat_config;
+	vd->SetSpatialConfiguration(&spat_config); //vd will now contain a pointer to spat_config and use it for writing
+
+	spat_config.column_direction = id_temp.column_direction;
+	spat_config.row_direction = id_temp.row_direction;
 	vd->height = id_temp.height;
 	vd->width = id_temp.width;
 	vd->depth = validfiles.size();
-	vd->voxeldimensions.x = id_temp.voxeldimensions.x;
-	vd->voxeldimensions.y = id_temp.voxeldimensions.y;
+	spat_config.voxeldimensions.x = id_temp.voxeldimensions.x;
+	spat_config.voxeldimensions.y = id_temp.voxeldimensions.y;
+
+	//vd->column_direction = id_temp.column_direction;
+	//vd->row_direction = id_temp.row_direction;
+	//vd->height = id_temp.height;
+	//vd->width = id_temp.width;
+	//vd->depth = validfiles.size();
+	//vd->voxeldimensions.x = id_temp.voxeldimensions.x;
+	//vd->voxeldimensions.y = id_temp.voxeldimensions.y;
 
 	//Use the cross product of the row and column cosines to approximate the expected direction of
 	//slice displacement
 	XMFLOAT3 expected_slice_direction;
-	DXMathHelper::xmfloat3_cross(vd->column_direction, vd->row_direction, &expected_slice_direction);
+	DXMathHelper::xmfloat3_cross(spat_config.column_direction, spat_config.row_direction, &expected_slice_direction);
 
 	DCMTK_3DFileData* best_origin = nullptr;
 	float best_origin_dot = FLT_MAX;
@@ -193,12 +206,14 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 
 	//Depth of a voxel is calculated by getting the distance between the origin and the top left of the last slice
 	//then dividing by the number of slices:
-	vd->voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
+	//vd->voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
+	spat_config.voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
+
 	//Position is just set to the position of the first slice.
 	DXMathHelper::xmfloat3_copy(&validfiles.front().position_abs(), &vd->position);
 
 	//Copy the depth_direction to the Data_3D
-	DXMathHelper::xmfloat3_copy(&depth_direction, &vd->depth_direction);
+	DXMathHelper::xmfloat3_copy(&depth_direction, &spat_config.depth_direction);
 
 	//vd->data = new float[vd->seriespitch()];
 	vd->data = new float[vd->width*vd->height*vd->depth];
@@ -321,11 +336,13 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 		}
 	}
 
-	vd->column_direction = XMFLOAT3(1, 0, 0);
-	vd->row_direction = XMFLOAT3(0, 1, 0);
-	vd->depth_direction = XMFLOAT3(0, 0, 1);
-	vd->voxeldimensions = XMFLOAT3(top_x_pervoxel, abs((top_y - bot_y) / (float)(vd->height - 1)), top_z_pervoxel);
+	RegularGridConfiguration spat_config;
+	vd->SetSpatialConfiguration(&spat_config); //vd will now contain a pointer to spat_config and use it for writing
 	vd->position = XMFLOAT3(0, 0, 0);
+	spat_config.column_direction = XMFLOAT3(1, 0, 0);
+	spat_config.row_direction = XMFLOAT3(0, 1, 0);
+	spat_config.depth_direction = XMFLOAT3(0, 0, 1);
+	spat_config.voxeldimensions = XMFLOAT3(top_x_pervoxel, abs((top_y - bot_y) / (float)(vd->height - 1)), top_z_pervoxel);
 
 	vd->data = new float[vd->width*vd->height*vd->depth];
 

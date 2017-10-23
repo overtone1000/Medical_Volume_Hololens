@@ -20,6 +20,7 @@ Medical_Volume::~Medical_Volume()
 	if (t_shader) { t_shader->Shutdown(); delete t_shader; }
 	if (c_shader) { c_shader->Shutdown(); delete c_shader; }
 	if (sampler) { delete sampler; }
+	if (model) { delete model; }
 }
 
 Medical_Texture3D * Medical_Volume::GetTexture()
@@ -78,8 +79,8 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 
 void Medical_Volume::Update(ID3D11Device* device, XMFLOAT3 camera_position, Transform_Transition::View camera_view, long long currenttime) //camera_view should actually provide the vector from the camera to the center of the model
 {
-	UpdateModelTransform(currenttime);
-	UpdateIntersectionTest(camera_position, camera_view.forward);
+	model->UpdateModelTransform(currenttime);
+	model->UpdateIntersectionTest(camera_position, camera_view.forward);
 
 	switch (mode)
 	{
@@ -172,7 +173,7 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device* device, Slice_Orientation 
 
 	for (int n = 0; n <= 3; n++)
 	{
-		vertices[n].position = Texturespace_to_Modelspace(vertices[n].texture);
+		vertices[n].position = model->Texturespace_to_Modelspace(vertices[n].texture);
 	}
 
 	// Load the vertex array with data.
@@ -235,7 +236,7 @@ void Medical_Volume::OrientSliceTowardCamera(long long currenttime)
 	}
 
 	//Now rotate to face camera, first with the model rotation, then invert the camera transform...just like the model is done in the "UpdateModelTransform" function
-	Transform_Transition::TransformState current_state = GetCurrentTransform(currenttime);
+	Transform_Transition::TransformState current_state = model->GetCurrentTransform(currenttime);
 
 	XMVECTOR focus = XMLoadFloat3(&current_state.transform.orientation.forward);
 	XMVECTOR up = XMLoadFloat3(&current_state.transform.orientation.up);
@@ -275,7 +276,7 @@ void Medical_Volume::OrientSliceTowardCamera(long long currenttime)
 		XMStoreFloat3(&newstatus.texture_plane[n], v_plane[n]);
 
 		//Now convert to texturespace and calculate maximum distances to corners
-		newstatus.texture_plane[n] = Modelspace_to_Texturespace(newstatus.texture_plane[n]);
+		newstatus.texture_plane[n] = model->Modelspace_to_Texturespace(newstatus.texture_plane[n]);
 	}
 
 	//Get the plane normal
@@ -510,7 +511,7 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device * device, XMFLOAT3 textures
 	for (int n = 0; n < goodpoints; n++)
 	{
 		vertices[n].texture = results[sorted_indices[n]];
-		vertices[n].position = Texturespace_to_Modelspace(vertices[n].texture);
+		vertices[n].position = model->Texturespace_to_Modelspace(vertices[n].texture);
 		points_for_rim[n] = vertices[n].position;
 	}
 
@@ -694,7 +695,7 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 		//TRM_utils::debug("Location " + DXMathHelper::xmfloat3_tostring(i.location) + ", Angle " + TRM_utils::tostring(i.angle));
 		VertexType_tex newvert;
 		newvert.texture = i.location;
-		newvert.position = Texturespace_to_Modelspace(i.location);
+		newvert.position = model->Texturespace_to_Modelspace(i.location);
 		//newvert.position=i.location;
 		//newvert.texture = Modelspace_to_Texturespace(newvert.position);
 		vertices.push_back(newvert);
@@ -793,7 +794,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
-			plane[n] = Texturespace_to_Modelspace(plane[n]);
+			plane[n] = model->Texturespace_to_Modelspace(plane[n]);
 		}
 		Update3DcursorBuffers(device, 3, plane, democursorsize); //This needs to be provided in real space
 		break;
@@ -811,7 +812,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
-			plane[n] = Texturespace_to_Modelspace(plane[n]);
+			plane[n] = model->Texturespace_to_Modelspace(plane[n]);
 		}
 		Update3DcursorBuffers(device, 3, plane, democursorsize); //This needs to be provided in real space
 		break;
@@ -829,7 +830,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
-			plane[n] = Texturespace_to_Modelspace(plane[n]);
+			plane[n] = model->Texturespace_to_Modelspace(plane[n]);
 		}
 		Update3DcursorBuffers(device, 3, plane, democursorsize); //This needs to be provided in real space
 		break;
@@ -900,7 +901,9 @@ void Medical_Volume::ReleaseResources()
 
 	t3D->ReleaseResources();
 
-	RegularGrid::ReleaseResources();
+	model->ReleaseResources();
+
+	raycaster.ReleaseResources();
 }
 
 bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * textureFilename)
@@ -933,12 +936,12 @@ bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * texture
 		return false;
 	}
 
-	InitializeSpatialModel(device,1.0f,true);
+	InitializeSpatialModel_RegularGrid(device,1.0f,true);
 
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
 	UpdateAxesBuffers(device, 100);
-	Update3DcursorBuffers(device, Modelspace_Center(), 20);
+	Update3DcursorBuffers(device, model->Modelspace_Center(), 20);
 	UpdateSliceRimBuffers(device);
 	BuildOrientationPairs();
 
@@ -984,23 +987,53 @@ bool Medical_Volume::Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& 
 	return true;
 }
 
-void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
+void Medical_Volume::EnableRendering()
+{
+	rendering_enabled = true;
+}
+
+void Medical_Volume::DisableRendering()
+{
+	rendering_enabled = false;
+}
+
+bool Medical_Volume::RenderingEnabled()
+{
+	return rendering_enabled;
+}
+
+void Medical_Volume::InitializeSpatialModel_RegularGrid(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
 {
 	TRM_utils::debug("Configuring spatial model.");
 	//Initialize the RegularGrid parent class using the t3D->volumedata information
-	RegularGridSpatialParameters spatial_parameters;
+	RegularGrid::RegularGridSpatialParameters spatial_parameters;
 	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
 	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
 	spatial_parameters.model_voxelcounts[2] = this->t3D->volumedata.depth;
-	spatial_parameters.model_voxeldimensions = this->t3D->volumedata.voxeldimensions;
-	spatial_parameters.model_directions[0] = this->t3D->volumedata.column_direction;
-	spatial_parameters.model_directions[1] = this->t3D->volumedata.row_direction;
-	spatial_parameters.model_directions[2] = this->t3D->volumedata.depth_direction;
+
+	RegularGridConfiguration* config = (RegularGridConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
+	spatial_parameters.model_voxeldimensions = config->voxeldimensions;
+	spatial_parameters.model_directions[0] = config->column_direction;
+	spatial_parameters.model_directions[1] = config->row_direction;
+	spatial_parameters.model_directions[2] = config->depth_direction;
 	spatial_parameters.model_origin = this->t3D->volumedata.position;
 	spatial_parameters.scale_ratio = scale;
 	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
 	//spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
-	RegularGrid::InitializeSpatialModel(device, spatial_parameters);
+
+	SpatialModel* old_model = model;
+
+	RegularGrid* rg = new RegularGrid();
+	
+	rg->InitializeSpatialModel(device, spatial_parameters);
+
+	model = rg;
+
+	if (old_model)
+	{
+		delete old_model;
+	}
+
 	update_positions = true; 
 }
 
@@ -1043,7 +1076,7 @@ bool Medical_Volume::UpdateCubeBuffers(ID3D11Device * device)
 	for (int n = 0; n <= 7; n++)
 	{
 		//Now convert to real space.
-		vertices[n].position = Texturespace_to_Modelspace(vertices[n].position);
+		vertices[n].position = model->Texturespace_to_Modelspace(vertices[n].position);
 		//Give it a color.
 		vertices[n].color = XMFLOAT4(0.5f, 0.5f, 0.5f, 0.5f);
 	}
@@ -1484,13 +1517,16 @@ void Medical_Volume::BuildOrientationPairs()
 	positives[0] = XMFLOAT3(1, 0, 0);
 	positives[1] = XMFLOAT3(0, 1, 0);
 	positives[2] = XMFLOAT3(0, 0, 1);
-	if (Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
+	if (model->Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
 
 	XMFLOAT3 studypositives[3];
-	DXMathHelper::xmfloat3_copy(&t3D->volumedata.column_direction, &studypositives[0]);
-	DXMathHelper::xmfloat3_copy(&t3D->volumedata.row_direction, &studypositives[1]);
-	DXMathHelper::xmfloat3_copy(&t3D->volumedata.depth_direction, &studypositives[2]);
-	if (!Texturespace_Modelspace_Handedness_IsOpposite()) {
+	studypositives[0]=model->Texturespace_to_Modelspace(XMFLOAT3(1, 0, 0));
+	studypositives[1] = model->Texturespace_to_Modelspace(XMFLOAT3(0, 1, 0));
+	studypositives[2] = model->Texturespace_to_Modelspace(XMFLOAT3(0, 0, 1));
+	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.column_direction, &studypositives[0]);
+	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.row_direction, &studypositives[1]);
+	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.depth_direction, &studypositives[2]);
+	if (!model->Texturespace_Modelspace_Handedness_IsOpposite()) {
 		positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0);
 		studypositives[1] = DXMathHelper::xmfloat3_component_multiply(studypositives[1], -1.0);
 	}
