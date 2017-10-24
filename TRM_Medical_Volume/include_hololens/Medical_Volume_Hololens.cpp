@@ -4,9 +4,8 @@
 const float Medical_Volume_Hololens::Hololens_DICOM_ratio = 0.001f; //Coordinate system for hololens is in m but is in mm for DICOM
 
 //const std::string study_of_interest = "consolidated_CTfaceLeah_v04";
-//const std::string study_of_interest = "consolidated_CTfaceLeah_v03";
-//const std::string study_of_interest = "consolidated_CTApartial_v01";
-const std::string study_of_interest = "consolidated_synthetic_v02";
+const std::string study_of_interest = "consolidated_synthetic_pyramid_v03";
+//const std::string study_of_interest = "consolidated_synthetic_v02";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
 {
@@ -39,7 +38,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 
 	democursorsize = 20 * Hololens_DICOM_ratio;
 
-	Medical_Volume::InitializeSpatialModel_RegularGrid(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+	Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
 
 	TRM_utils::debug("Updating buffers.");
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
@@ -539,7 +538,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			Medical_Volume::InitializeSpatialModel_RegularGrid(device,Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel(device,Hololens_DICOM_ratio,true);
 
 			t3D->update_isosurface_value(0.5);
 
@@ -639,7 +638,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 			democursorsize = 20 * Hololens_DICOM_ratio;
 			TRM_utils::debug("Configuring transforms.");
 			
-			Medical_Volume::InitializeSpatialModel_RegularGrid(device, Hololens_DICOM_ratio,true);
+			Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio,true);
 			
 			TRM_utils::debug("Building orientation pairs.");
 			BuildOrientationPairs();

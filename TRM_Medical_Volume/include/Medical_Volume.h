@@ -58,7 +58,9 @@ protected:
 
 	Raycaster raycaster;
 
-	void InitializeSpatialModel_RegularGrid(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
+	void InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
+	SpatialModel* CreateRegularGridModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
+	SpatialModel* CreateSectionedPyramidModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
 
 	struct VertexType_col
 	{

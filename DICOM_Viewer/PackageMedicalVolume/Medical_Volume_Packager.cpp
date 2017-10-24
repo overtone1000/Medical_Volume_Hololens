@@ -276,6 +276,10 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 	//Then, starting with the next line, the rest of the file is data
 	//Each line contains comma delimited data for a whole row
 
+	SectionedPyramidConfiguration spat_config;
+	vd->SetSpatialConfiguration(&spat_config); //vd will now contain a pointer to spat_config and use it for writing
+	vd->position = XMFLOAT3(0, 0, 0);
+
 	const int buffsize = 100;
 	char rawchars[buffsize];
 	
@@ -289,23 +293,21 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 	float top_y = stof(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
-	float top_z_pervoxel = stof(std::string(rawchars));
-	top_z_pervoxel /= (vd->depth-1);
+	spat_config.near_dimensions.y = stof(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
-	float top_x_pervoxel = stof(std::string(rawchars));
-	top_x_pervoxel /= (vd->width - 1);
+	spat_config.near_dimensions.x = stof(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
 	float bot_y = stof(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
-	float bot_z_pervoxel = stof(std::string(rawchars));
-	bot_z_pervoxel /= (vd->depth - 1);
+	spat_config.far_dimensions.y = stof(std::string(rawchars));
 
 	file.getline(rawchars, buffsize, ',');
-	float bot_x_pervoxel = stof(std::string(rawchars));
-	bot_x_pervoxel /= (vd->width - 1);
+	spat_config.far_dimensions.x = stof(std::string(rawchars));
+
+	spat_config.height = bot_y - top_y;
 
 	std::vector<float> data;
 	while (true)
@@ -335,14 +337,6 @@ int Convert_SyntheticData_to_Medical_Volume(std::string sourcefile, Data_3D<floa
 			}
 		}
 	}
-
-	RegularGridConfiguration spat_config;
-	vd->SetSpatialConfiguration(&spat_config); //vd will now contain a pointer to spat_config and use it for writing
-	vd->position = XMFLOAT3(0, 0, 0);
-	spat_config.column_direction = XMFLOAT3(1, 0, 0);
-	spat_config.row_direction = XMFLOAT3(0, 1, 0);
-	spat_config.depth_direction = XMFLOAT3(0, 0, 1);
-	spat_config.voxeldimensions = XMFLOAT3(top_x_pervoxel, abs((top_y - bot_y) / (float)(vd->height - 1)), top_z_pervoxel);
 
 	vd->data = new float[vd->width*vd->height*vd->depth];
 

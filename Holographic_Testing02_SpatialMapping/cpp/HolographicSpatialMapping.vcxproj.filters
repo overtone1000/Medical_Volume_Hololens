@@ -440,6 +440,7 @@
     <None Include="HolographicSpatialMapping_TemporaryKey.pfx" />
     <None Include="MedicalData\consolidated_CTfaceLeah_v04.vol" />
     <None Include="MedicalData\consolidated_synthetic_v02.vol" />
+    <None Include="MedicalData\consolidated_synthetic_pyramid_v03.vol" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\SmallTile.scale-100.png">

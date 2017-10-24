@@ -448,6 +448,9 @@
     <None Include="MedicalData\consolidated_CTfaceLeah_v04.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>
+    <None Include="MedicalData\consolidated_synthetic_pyramid_v03.vol">
+      <DeploymentContent>true</DeploymentContent>
+    </None>
     <None Include="MedicalData\consolidated_synthetic_v02.vol">
       <DeploymentContent>true</DeploymentContent>
     </None>

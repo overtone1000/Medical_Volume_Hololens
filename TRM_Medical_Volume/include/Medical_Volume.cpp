@@ -936,7 +936,7 @@ bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * texture
 		return false;
 	}
 
-	InitializeSpatialModel_RegularGrid(device,1.0f,true);
+	InitializeSpatialModel(device, 1.0f, true);
 
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
@@ -1002,39 +1002,84 @@ bool Medical_Volume::RenderingEnabled()
 	return rendering_enabled;
 }
 
-void Medical_Volume::InitializeSpatialModel_RegularGrid(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
+void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
 {
 	TRM_utils::debug("Configuring spatial model.");
-	//Initialize the RegularGrid parent class using the t3D->volumedata information
-	RegularGrid::RegularGridSpatialParameters spatial_parameters;
-	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
-	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
-	spatial_parameters.model_voxelcounts[2] = this->t3D->volumedata.depth;
 
-	RegularGridConfiguration* config = (RegularGridConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
-	spatial_parameters.model_voxeldimensions = config->voxeldimensions;
-	spatial_parameters.model_directions[0] = config->column_direction;
-	spatial_parameters.model_directions[1] = config->row_direction;
-	spatial_parameters.model_directions[2] = config->depth_direction;
-	spatial_parameters.model_origin = this->t3D->volumedata.position;
-	spatial_parameters.scale_ratio = scale;
-	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded;
-	//spatial_parameters.texturespace_is_righthanded = true; //This is always true for DICOM
+	SpatialModel* old_model = this->model;
 
-	SpatialModel* old_model = model;
-
-	RegularGrid* rg = new RegularGrid();
-	
-	rg->InitializeSpatialModel(device, spatial_parameters);
-
-	model = rg;
+	SpatialConfiguration::ModelTypes type = this->t3D->volumedata.GetSpatialConfiguration()->GetType();
+	switch (type)
+	{
+	case SpatialConfiguration::ModelTypes::RegularGrid:
+		this->model = CreateRegularGridModel(device, scale, modelspace_is_righthanded); //This application was based on a right handed example, but this should probably be a global variable or something.
+		break;
+	case  SpatialConfiguration::ModelTypes::SectionedPyramid:
+		this->model = CreateSectionedPyramidModel(device, scale, modelspace_is_righthanded); //This application was based on a right handed example, but this should probably be a global variable or something.
+		break;
+	default:
+		TRM_utils::debug("Unrecognized model type.");
+	}
 
 	if (old_model)
 	{
 		delete old_model;
 	}
 
-	update_positions = true; 
+	update_positions = true;
+}
+
+SpatialModel* Medical_Volume::CreateRegularGridModel(ID3D11Device * device, float scale, bool modelspace_is_righthanded)
+{
+	RegularGridConfiguration* config = (RegularGridConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
+
+	//Initialize the RegularGrid parent class using the t3D->volumedata information
+	RegularGrid::RegularGridSpatialParameters spatial_parameters;
+	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
+	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
+	spatial_parameters.model_voxelcounts[2] = this->t3D->volumedata.depth;
+
+	spatial_parameters.model_voxeldimensions = config->voxeldimensions;
+	spatial_parameters.model_directions[0] = config->column_direction;
+	spatial_parameters.model_directions[1] = config->row_direction;
+	spatial_parameters.model_directions[2] = config->depth_direction;
+	spatial_parameters.model_origin = this->t3D->volumedata.position;
+	spatial_parameters.scale_ratio = scale;
+	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded; //DirectX conventionally uses left handed, but this application is based on an example that used a right handed coordinate system.
+
+	RegularGrid* rg = new RegularGrid();
+
+	rg->InitializeSpatialModel(device, spatial_parameters);
+
+	return rg;
+}
+
+SpatialModel* Medical_Volume::CreateSectionedPyramidModel(ID3D11Device * device, float scale, bool modelspace_is_righthanded)
+{
+	SectionedPyramidConfiguration* config = (SectionedPyramidConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
+
+	//Initialize the RegularGrid parent class using the t3D->volumedata information
+	RegularGrid::RegularGridSpatialParameters spatial_parameters;
+	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
+	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
+	spatial_parameters.model_voxelcounts[2] = this->t3D->volumedata.depth;
+
+	spatial_parameters.model_voxeldimensions = XMFLOAT3(
+		config->near_dimensions.x / this->t3D->volumedata.width,
+		config->height / this->t3D->volumedata.height,
+		config->near_dimensions.y / this->t3D->volumedata.depth);
+	spatial_parameters.model_directions[0] = XMFLOAT3(1, 0, 0);
+	spatial_parameters.model_directions[1] = XMFLOAT3(0, 1, 0);
+	spatial_parameters.model_directions[2] = XMFLOAT3(0, 0, 1);
+	spatial_parameters.model_origin = this->t3D->volumedata.position;
+	spatial_parameters.scale_ratio = scale;
+	spatial_parameters.modelspace_is_righthanded = modelspace_is_righthanded; //DirectX conventionally uses left handed, but this application is based on an example that used a right handed coordinate system.
+
+	RegularGrid* rg = new RegularGrid();
+
+	rg->InitializeSpatialModel(device, spatial_parameters);
+
+	return rg;
 }
 
 bool Medical_Volume::UpdateCubeBuffers(ID3D11Device * device)
