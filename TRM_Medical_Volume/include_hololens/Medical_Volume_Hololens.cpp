@@ -165,8 +165,15 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
 
-	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
+	Button::ButtonParameters params;
+	params.width = 0.4;
+	params.height = 0.2;
+	std::wstring file(Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin());
+	file += L"\\Icons\\TestIcon.png";
+	testbutton.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
 
+	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
+	
 	m_loadingComplete = true;
 }
 
@@ -815,10 +822,10 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	deviceContext->RSSetViewports(1, view_projection->Viewport());
 	
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, model->ModelWorldTransformBuffer());
+	deviceContext->VSSetConstantBuffers(0, 1, model->SpatialObject::ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
-	deviceContext->PSSetConstantBuffers(0, 1, model->ModelWorldTransformBuffer());
+	deviceContext->PSSetConstantBuffers(0, 1, model->SpatialObject::ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
@@ -879,6 +886,8 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		}
 		mesh_raycast.Render(deviceContext, 2);
 	}
+
+	testbutton.Render(deviceContext);
 }
 
 void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime)
@@ -960,6 +969,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	MarchingCubesTest(device);
 	RayCastingTest1(device);
 	RayCastingTest2(device);
+
+	testbutton.Update(currenttime, head_position, headview.up, headview.forward);
 }
 
 void Medical_Volume_Hololens::ReleaseResources()

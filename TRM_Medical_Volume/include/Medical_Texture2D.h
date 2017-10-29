@@ -21,6 +21,5 @@ public:
 	static D3D11_INPUT_ELEMENT_DESC* inputelementdescription();
 protected:
 	ID3D11Texture2D * tex_2D;
-
 };
 

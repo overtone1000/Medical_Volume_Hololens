@@ -92,7 +92,6 @@
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\Button.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\colorshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_2D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Data_3D.h" />
@@ -127,14 +126,15 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TreeMenu.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Button.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ProjectIncludes.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.h" />
     <ClInclude Include="AppView.h" />
     <ClInclude Include="Content\GetDataFromIBuffer.h" />
@@ -150,7 +150,6 @@
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Button.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\colorshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_2D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Data_3D.cpp" />
@@ -183,13 +182,14 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TreeMenu.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Button.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.cpp" />
     <ClCompile Include="AppView.cpp" />
     <ClCompile Include="Content\RealtimeSurfaceMeshRenderer.cpp" />
@@ -394,6 +394,22 @@
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_gs.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Geometry</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_ps.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_VPRTvs.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_vs.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
+    </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\VertexShader.hlsl">
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">5.0</ShaderModel>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">5.0</ShaderModel>
@@ -516,6 +532,7 @@
     <Image Include="Assets\WideTile.scale-150.png" />
     <Image Include="Assets\WideTile.scale-200.png" />
     <Image Include="Assets\WideTile.scale-400.png" />
+    <Image Include="Icons\TestIcon.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

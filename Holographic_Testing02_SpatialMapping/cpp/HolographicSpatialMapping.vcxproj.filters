@@ -49,6 +49,15 @@
     <Filter Include="TRM\Streamer">
       <UniqueIdentifier>{e407a897-7bb0-4f11-9385-24e302326a41}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM\Hololens\UI">
+      <UniqueIdentifier>{da3c354c-fcb8-46eb-9483-9a6f32572aed}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM\Hololens\UI\Icons">
+      <UniqueIdentifier>{253c3f63-af78-48c6-96c8-9295c4767050}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM\Shaders\UI">
+      <UniqueIdentifier>{39798ad1-3e17-428e-b70a-af62dfe8485e}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -62,9 +71,6 @@
     </ClCompile>
     <ClCompile Include="Content\RealtimeSurfaceMeshRenderer.cpp">
       <Filter>Content</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.cpp">
-      <Filter>TRM\Hololens</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.cpp">
       <Filter>TRM\Hololens</Filter>
@@ -156,9 +162,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\DebugRenderer.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.cpp">
-      <Filter>TRM\Hololens</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.cpp">
       <Filter>TRM\Hololens</Filter>
     </ClCompile>
@@ -171,12 +174,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Button.cpp">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TreeMenu.cpp">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\PanelModel.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
@@ -185,6 +182,18 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\IntersectableObject.cpp">
       <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Button.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -207,9 +216,6 @@
       <Filter>Content</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h">
-      <Filter>TRM\Hololens</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h">
       <Filter>TRM\Hololens</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ProjectIncludes.h">
@@ -308,9 +314,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DebugRenderer.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h">
-      <Filter>TRM\Hololens</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.h">
       <Filter>TRM\Hololens</Filter>
     </ClInclude>
@@ -323,12 +326,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\Button.h">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TreeMenu.h">
-      <Filter>TRM\Medical_Volume</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\PanelModel.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
@@ -337,6 +334,18 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\IntersectableObject.h">
       <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.h">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Button.h">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h">
+      <Filter>TRM\Hololens\UI</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -430,18 +439,6 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\ImageStream_VPRTVertexShader.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VPRTVertexShader.hlsl">
-      <Filter>TRM\Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_PixelShader.hlsl">
-      <Filter>TRM\Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_TriangleGeometryShader.hlsl">
-      <Filter>TRM\Shaders</Filter>
-    </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VertexShader.hlsl">
-      <Filter>TRM\Shaders</Filter>
-    </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_vs.hlsl">
       <Filter>TRM\Shaders</Filter>
     </FxCompile>
@@ -459,6 +456,30 @@
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Raycast_Lin-Sum_ps.hlsl">
       <Filter>TRM\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_PixelShader.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_TriangleGeometryShader.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VertexShader.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\Cursor_Color_VPRTVertexShader.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_VPRTvs.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_vs.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_gs.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\shaders\UI_Texture_ps.hlsl">
+      <Filter>TRM\Shaders\UI</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
@@ -622,6 +643,9 @@
     </Image>
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Icons\TestIcon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
   </ItemGroup>
 </Project>

@@ -67,6 +67,7 @@ namespace TextureFileOperations
 		const char* charStr = folderNameA.c_str();
 		return (folderNameA + "\\" + fileName_str);
 	}
+
 	void readfromvector_it(void* dest, void* source, int size, int* index)
 	{
 		memcpy(dest, source, size);

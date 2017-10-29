@@ -43,11 +43,11 @@ public:
 	bool Initialized();
 	bool Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& worldMatrix, const XMMATRIX& viewMatrix, const XMMATRIX& projectionMatrix);
 
-	SpatialModel* model;
-
 	void EnableRendering();
 	void DisableRendering();
 	bool RenderingEnabled();
+
+	SpatialModel* model;
 
 private:
 	bool rendering_enabled = true;
@@ -55,7 +55,7 @@ private:
 	
 
 protected:
-
+	
 	Raycaster raycaster;
 
 	void InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);

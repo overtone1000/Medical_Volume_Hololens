@@ -10,6 +10,8 @@
 #include "TextureFileOperations.h"
 #include <ViewProjection.h>
 
+#include "Button.h"
+
 /*
 To incorporate this class in a sample Hololens project:
 1. Add a reference in the Main class header:
@@ -179,5 +181,8 @@ private:
 	ShaderSet_Hololens raycast_MIP_shader_hl;
 	
 	std::string GetVolumeFileName(); //temporary function
+
+private:
+	Button testbutton;
 };
 

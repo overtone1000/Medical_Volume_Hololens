@@ -1,0 +1,311 @@
+#include "pch.h"
+#include "Button.h"
+
+Button::Button() :
+	mesh_texture(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK)
+{
+	
+}
+
+Button::~Button()
+{
+	ReleaseResources();
+}
+
+void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file)
+{
+	//Rendering stuff
+	this->view_projection = view_projection;
+	InitializeShaders(device, devicesupportsVPRT);
+	sampler = CreateSamplerState(device);
+	InitializeMesh(device,params);
+
+	//Texture
+	CreateTexture(device, texture_file);
+
+	//Spatial stuff
+	SpatialObject::InitializeSpatialObject(device, XMFLOAT3(0, 0, 0));
+
+	std::vector<IntersectableObject::Plane> planes_to_check;
+	Plane p;
+	p.origin = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
+	p.dim1 = XMFLOAT3(params.width / 2.0f, 0, 0);
+	p.dim2 = XMFLOAT3(0, params.height / 2.0f, 0);
+	planes_to_check.push_back(p);
+	IntersectableObject::SetPlanesToCheck(planes_to_check);
+
+	
+
+	initialized = true;
+}
+
+void Button::ReleaseResources()
+{
+	IntersectableObject::ReleaseResources();
+
+	if (g_pBlendState)
+	{
+		g_pBlendState->Release();
+		g_pBlendState = nullptr;
+	}
+	if (sampler)
+	{
+		sampler->Release();
+		sampler = nullptr;
+	}
+	if (texture)
+	{
+		texture->Release();
+		texture = nullptr;
+	}
+	if (texture_resourceview)
+	{
+		texture_resourceview->Release();
+		texture_resourceview = nullptr;
+	}
+	mesh_texture.Release();
+}
+
+void Button::Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head_up_direction, XMFLOAT3 gaze_direction)
+{
+	if (!(rendering_enabled && initialized))
+	{
+		return;
+	}
+	SpatialObject::UpdateModelTransform(currenttime);
+	IntersectableObject::UpdateIntersectionTest(head_position, gaze_direction);
+}
+
+void Button::Render(ID3D11DeviceContext* deviceContext)
+{
+	if (!(rendering_enabled && initialized))
+	{
+		return;
+	}
+
+	SpatialObject::UpdateSpatialBuffer(deviceContext);
+
+	float bf[4] = { 0, 0, 0, 0 };
+	UINT sampleMask = 0xffffffff;
+	deviceContext->OMSetBlendState(g_pBlendState, bf, sampleMask);
+
+	t_shader.PushToContext(deviceContext);
+	// Set the viewport for this camera.
+	deviceContext->RSSetViewports(1, view_projection->Viewport());
+
+	// Send the constant buffer to the vertex shader.
+	deviceContext->VSSetConstantBuffers(0, 1, SpatialObject::ModelWorldTransformBuffer());
+	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
+
+	deviceContext->PSSetConstantBuffers(0, 1, SpatialObject::ModelWorldTransformBuffer());
+	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
+	//deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
+
+	deviceContext->PSSetShaderResources(0, 1, &texture_resourceview);
+	deviceContext->PSSetSamplers(0, 1, &sampler);
+
+	mesh_texture.Render(deviceContext, 2);
+}
+
+void Button::InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT)
+{
+	std::wstring vertexShaderFileName_texture = devicesupportsVPRT ? L"ms-appx:///UI_Texture_VPRTvs.cso" : L"ms-appx:///UI_Texture_vs.cso";
+	std::wstring pixelShaderFileName_texture = L"ms-appx:///UI_Texture_ps.cso";
+	std::wstring geometryShaderFileName_texture = L"ms-appx:///UI_Texture_gs.cso";
+
+	D3D11_INPUT_ELEMENT_DESC pos;
+	pos.SemanticName = "POSITION";
+	pos.SemanticIndex = 0;
+	pos.Format = DXGI_FORMAT_R32G32B32_FLOAT;
+	pos.InputSlot = 0;
+	pos.AlignedByteOffset = 0;
+	pos.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	pos.InstanceDataStepRate = 0;
+
+	D3D11_INPUT_ELEMENT_DESC tex;
+	tex.SemanticName = "TEXCOORD";
+	tex.SemanticIndex = 0;
+	tex.Format = DXGI_FORMAT_R32G32_FLOAT;
+	tex.InputSlot = 0;
+	tex.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+	tex.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	tex.InstanceDataStepRate = 0;
+
+	static const D3D11_INPUT_ELEMENT_DESC textureinputelements[] =
+	{
+		pos,
+		tex
+	};
+	t_shader.InitializeAsynchronously(device, textureinputelements, ARRAYSIZE(textureinputelements), vertexShaderFileName_texture, geometryShaderFileName_texture, pixelShaderFileName_texture, devicesupportsVPRT);
+
+}
+
+ID3D11SamplerState* Button::CreateSamplerState(ID3D11Device* dev)
+{
+	D3D11_SAMPLER_DESC samplerDesc;
+	samplerDesc.Filter = D3D11_FILTER::D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.MipLODBias = 0.0f;
+	samplerDesc.MaxAnisotropy = 1;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+	samplerDesc.BorderColor[0] = 0;
+	samplerDesc.BorderColor[1] = 0;
+	samplerDesc.BorderColor[2] = 0;
+	samplerDesc.BorderColor[3] = 0;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = 0; //D3D11_FLOAT32_MAX;
+
+	ID3D11SamplerState* retval;
+	dev->CreateSamplerState(&samplerDesc, &retval);
+	return retval;
+}
+
+void Button::CreateTexture(ID3D11Device * device, std::wstring filename)
+{
+	IWICImagingFactory *pFactory = nullptr;
+	IWICBitmapDecoder *pDecoder = nullptr;
+	IWICBitmapFrameDecode* pFrame = nullptr;
+	WICPixelFormatGUID format;
+
+	HRESULT hr;
+	
+	hr = CoCreateInstance(
+		CLSID_WICImagingFactory,
+		NULL,
+		CLSCTX_INPROC_SERVER,
+		IID_IWICImagingFactory,
+		(LPVOID*)&pFactory
+	);
+
+	hr = pFactory->CreateDecoderFromFilename(
+		filename.c_str(),
+		NULL,
+		GENERIC_READ,
+		WICDecodeMetadataCacheOnDemand,
+		&pDecoder);
+	
+	hr = pDecoder->GetFrame(
+		NULL,
+		&pFrame);
+
+	hr = pFrame->GetPixelFormat(&format);
+
+	DXGI_FORMAT dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	unsigned int bytespp = 16;
+
+	if(format==GUID_WICPixelFormat128bppRGBAFloat)
+	{
+		dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
+		bytespp = 16;
+	}
+	else if(format == GUID_WICPixelFormat96bppRGBFloat)
+	{
+		dxgiform = DXGI_FORMAT_R32G32B32_FLOAT;
+		bytespp = 12;
+	}
+	else if (format == GUID_WICPixelFormat24bppBGR)
+	{
+		//BMPs made in paint are this
+		dxgiform = DXGI_FORMAT_R8G8B8A8_UNORM; //incorrect
+		bytespp = 4;
+	}
+	else if (format == GUID_WICPixelFormat32bppBGRA)
+	{
+		//PNGs made in paint are this
+		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
+		bytespp = 4;
+	}
+	else
+	{
+		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
+		bytespp = 4;
+	}
+
+	D3D11_TEXTURE2D_DESC pDesc;
+	hr = pFrame->GetSize(&pDesc.Width, &pDesc.Height);
+	//pDesc.Width = 
+	//pDesc.Height = imagedata.height;
+	pDesc.MipLevels = 1;
+	pDesc.ArraySize = 1;
+	pDesc.Format = dxgiform;
+	pDesc.SampleDesc.Count = 1;
+	pDesc.SampleDesc.Quality = 0;
+	pDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	pDesc.CPUAccessFlags = 0; //0 for no access
+	pDesc.MiscFlags = 0; //was 0 in old program
+
+						 
+						 //UINT bytespervoxel = data.pixelsize; //not very elegant, may need to make image_data a class?
+						 //UINT row_byte_pitch = data.width*bytespervoxel;
+						 //UINT imagepitch = data.width*data.height*bytespervoxel;
+						 
+
+						 //For immutable resources, pInitialData must be populated.
+	D3D11_SUBRESOURCE_DATA pInitialData[1]; 
+	pInitialData[0].SysMemPitch = bytespp*pDesc.Width;
+	pInitialData[0].SysMemSlicePitch = pInitialData[0].SysMemPitch*pDesc.Height;
+
+	unsigned char* init_data = new unsigned char[pInitialData[0].SysMemSlicePitch];
+
+	hr = pFrame->CopyPixels(NULL, pInitialData[0].SysMemPitch, pInitialData[0].SysMemSlicePitch, init_data);
+
+	//Set the pointer for the D3D11_SUBRESOURCE_DATA to the pixel data
+	pInitialData[0].pSysMem = init_data;
+
+	//Create the Texture2D resource
+	TRM_utils::debug("Creating Texture2D");
+	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, &texture);
+	if (res != 0)
+	{
+		TRM_utils::debug("Error: Problem with texture 2D creation");
+	}
+
+	delete[] init_data;
+
+	// Setup the shader resource view description.
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+	srvDesc.Format = pDesc.Format;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MostDetailedMip = 0;
+	srvDesc.Texture2D.MipLevels = -1;
+
+	// Create the shader resource view for the texture.
+	TRM_utils::debug("Creating Texture2D resource view");
+	res = device->CreateShaderResourceView(texture, &srvDesc, &texture_resourceview);
+	if (res != 0)
+	{
+		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+	}
+}
+
+void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)
+{
+	mesh_texture.Clear();
+	std::vector<VertexType_tex> vertices;
+	std::vector<unsigned long> indices;
+	VertexType_tex vert;
+	vert.position = XMFLOAT3(-params.width / 2.0f, params.height / 2.0f, 0);
+	vert.texture = XMFLOAT2(0, 0);
+	vertices.push_back(vert);
+	vert.position = XMFLOAT3(params.width / 2.0f, params.height / 2.0f, 0);
+	vert.texture = XMFLOAT2(1, 0);
+	vertices.push_back(vert);
+	vert.position = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
+	vert.texture = XMFLOAT2(0, 1);
+	vertices.push_back(vert);
+	vert.position = XMFLOAT3(params.width / 2.0f, -params.height / 2.0f, 0);
+	vert.texture = XMFLOAT2(1, 1);
+	vertices.push_back(vert);
+
+	indices.push_back(0);
+	indices.push_back(1);
+	indices.push_back(2);
+	indices.push_back(2);
+	indices.push_back(1);
+	indices.push_back(3);
+
+	mesh_texture.Update(device, vertices, indices);
+}

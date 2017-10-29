@@ -179,7 +179,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	debug_renderer.Render(deviceContext, 2);
 
 	//TRM_utils::debug("Rendering texture.");
-	//t_shader_hl.PushToContext(deviceContext);
+	//t_shader.PushToContext(deviceContext);
 	//mesh_image.Render(deviceContext, 2);
 	
 	deviceContext->PSSetShaderResources(0, 1, &srv_NV12_luma);
