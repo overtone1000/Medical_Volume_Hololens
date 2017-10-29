@@ -1,0 +1,188 @@
+#include "pch.h"
+#include "SpatialObject.h"
+
+void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center)
+{
+	SetObjectCenter(center);
+	//Create the dynamic model-world transform buffer
+	if (m_modelworldtransformbuffer != nullptr)
+	{
+		m_modelworldtransformbuffer->Release();
+		m_modelworldtransformbuffer = nullptr;
+	}
+	const CD3D11_BUFFER_DESC constantBufferDesc_position(sizeof(dtransforms_for_shaders), D3D11_BIND_CONSTANT_BUFFER);
+	HRESULT h = device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_modelworldtransformbuffer);
+	if (h != S_OK)
+	{
+		TRM_utils::debug("Model world transform buffer creation error.");
+	}
+
+	//Initialize transitioner to whatever it's previous final state was
+	transitioner.Initialize(transitioner.FinalState());
+	UpdateModelTransform(transitioner.FinalState());
+}
+
+void SpatialObject::ReleaseResources()
+{
+	if (m_modelworldtransformbuffer) {
+		m_modelworldtransformbuffer->Release();
+		m_modelworldtransformbuffer = nullptr;
+	}
+}
+
+ID3D11Buffer ** SpatialObject::ModelWorldTransformBuffer()
+{
+	return &m_modelworldtransformbuffer;
+}
+
+bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
+{
+	//Load the current position_transform into the buffer
+	//TRM_utils::debug("Updating spatial buffer.");
+	if (update_transform_buffer)
+	{
+		//TRM_utils::debug("Updating transform buffer.");
+		deviceContext->UpdateSubresource(m_modelworldtransformbuffer, 0, nullptr, &dtransforms_for_shaders, 0, 0);
+		update_transform_buffer = false;
+	}
+
+	return true;
+}
+
+void SpatialObject::UpdateModelTransform(long long  currenttime)
+{
+	if (transitioner.TransitionFinished())
+	{
+		return;
+	}
+
+	UpdateModelTransform(transitioner.CurrentTransform(currenttime));
+}
+
+void SpatialObject::UpdateModelTransform(Transform_Transition::TransformState state)
+{
+	//TRM_utils::debug("Updating transform.");
+
+	if (!Transform_Transition::ParametersValid(state.transform))
+	{
+		TRM_utils::debug("Invalid transform.");
+		return;
+	}
+
+	//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.forward));
+	//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.up));
+	//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+	//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+
+	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
+
+	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
+	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(state.transform.position)));
+
+
+	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
+
+	XMMATRIX modelRotation;
+	XMMATRIX cameraDeRotation;
+
+	XMFLOAT3 zero = XMFLOAT3(0, 0, 0);
+	XMVECTOR eye = XMLoadFloat3(&zero);
+
+	XMFLOAT3 testvec;
+	float result;
+	DXMathHelper::xmfloat3_cross(state.transform.orientation.forward, state.transform.orientation.up, &testvec);
+	result = DXMathHelper::xmfloat3_length(testvec);
+	//TRM_utils::debug(TRM_utils::tostring(result));
+	if (result != 0.0f) //Protect against zeros
+	{
+		XMVECTOR focus = XMLoadFloat3(&state.transform.orientation.forward);
+		XMVECTOR up = XMLoadFloat3(&state.transform.orientation.up);
+
+		modelRotation = XMMatrixLookAtRH(eye, focus, up);
+		//TRM_utils::debug("Successful orientation lookat.");
+	}
+	else
+	{
+		TRM_utils::debug("Failed orientation lookat.");
+		modelRotation = XMMatrixIdentity();
+	}
+
+	DXMathHelper::xmfloat3_cross(state.transform.head.forward, state.transform.head.up, &testvec);
+	result = DXMathHelper::xmfloat3_length(testvec);
+	//TRM_utils::debug(TRM_utils::tostring(result));
+	if (result != 0.0f) //Protect against zeros
+	{
+		XMVECTOR focus = XMLoadFloat3(&state.transform.head.forward);
+		XMVECTOR up = XMLoadFloat3(&state.transform.head.up);
+		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
+		//TRM_utils::debug("Successful camera lookat.");
+		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
+		//TRM_utils::debug("Successful inversion.");
+	}
+	else
+	{
+		TRM_utils::debug("Failed camera de-lookat.");
+		cameraDeRotation = XMMatrixIdentity();
+	}
+
+	XMMATRIX modelTransform;
+	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
+	modelTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
+	modelTransform = XMMatrixMultiply(modelTransform, worldTranslation); //Now translate within space after rotation around the center
+
+
+	dtransforms_for_DXfunctions.objectToWorld = modelTransform;
+	dtransforms_for_shaders.objectToWorld = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld);
+	dtransforms_for_DXfunctions.worldToObject = XMMatrixInverse(nullptr, modelTransform);
+	dtransforms_for_shaders.worldToObject = XMMatrixTranspose(dtransforms_for_DXfunctions.worldToObject);
+
+	XMMATRIX normalTransform;
+	normalTransform = XMMatrixMultiply(modelRotation, cameraDeRotation);
+	dtransforms_for_DXfunctions.objectToWorld_normal = normalTransform;
+	dtransforms_for_shaders.objectToWorld_normal = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld_normal);
+	dtransforms_for_DXfunctions.worldToObject_normal = XMMatrixInverse(nullptr, normalTransform);
+	dtransforms_for_shaders.worldToObject_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, dtransforms_for_DXfunctions.worldToObject_normal));
+
+	update_transform_buffer = true;
+}
+
+XMFLOAT3 SpatialObject::GetObjectCenter()
+{
+	return object_center;
+}
+
+void SpatialObject::SetObjectCenter(XMFLOAT3 center)
+{
+	object_center = center;
+}
+
+XMFLOAT3 SpatialObject::GetNextPosition()
+{
+	return transitioner.FinalState().transform.position;
+}
+
+void SpatialObject::SetPosition(DirectX::XMFLOAT3 position, long long time)
+{
+	SpatialObject::SetPosition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
+}
+
+void SpatialObject::SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
+{
+	TRM_utils::debug("Setting position.");
+	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
+	current_state.transform.position = new_position;
+	transitioner.StartTransform(currenttime, transitiontime, current_state.transform);
+	UpdateModelTransform(currenttime);
+}
+
+void SpatialObject::SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime)
+{
+	TRM_utils::debug("Set transform called.");
+	transitioner.StartTransform(currenttime, transitiontime, new_transform);
+	UpdateModelTransform(currenttime);
+}
+
+Transform_Transition::TransformState SpatialObject::GetCurrentTransform(long long currenttime)
+{
+	return transitioner.CurrentTransform(currenttime);
+}

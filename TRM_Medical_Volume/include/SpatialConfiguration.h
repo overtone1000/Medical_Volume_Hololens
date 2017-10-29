@@ -13,7 +13,8 @@ public:
 	enum ModelTypes
 	{
 		RegularGrid,
-		SectionedPyramid
+		SectionedPyramid,
+		Panel
 	};
 	virtual ~SpatialConfiguration() {};
 	virtual ModelTypes GetType() = 0;

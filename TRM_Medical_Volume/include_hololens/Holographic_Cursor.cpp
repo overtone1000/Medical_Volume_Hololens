@@ -169,7 +169,7 @@ void Holographic_Cursor::BuildCursor(ID3D11Device * device)
 	XMFLOAT2 screen_center;
 	//screen_center = XMFLOAT2(view_projection->Viewport()->TopLeftX + view_projection->Viewport()->Width / 2.0, view_projection->Viewport()->TopLeftY + view_projection->Viewport()->Height / 2.0);
 	screen_center = XMFLOAT2(0, 0);
-	float cursor_middle_radius = 0.01;
+	float cursor_middle_radius = 0.005;
 	float cursor_outer_radius = cursor_middle_radius*2;
 	float cursor_innter_radius = 0;
 	float rad = 0;

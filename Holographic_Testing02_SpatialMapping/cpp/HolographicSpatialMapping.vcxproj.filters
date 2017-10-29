@@ -171,6 +171,21 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Button.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TreeMenu.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\PanelModel.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialObject.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\IntersectableObject.cpp">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -306,6 +321,21 @@
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Button.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TreeMenu.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\PanelModel.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialObject.h">
+      <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\IntersectableObject.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
   </ItemGroup>

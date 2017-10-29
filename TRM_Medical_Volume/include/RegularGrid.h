@@ -42,9 +42,7 @@ private:
 
 	//void Define_Voxelspace_to_Modelspace_Transform();
 	//XMMATRIX Voxelspace_to_Modelspace_Transform = XMMatrixIdentity();
-	static XMMATRIX CreateLinearTransform(XMFLOAT3 from_origin, XMFLOAT3 to_origin,
-		XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions,
-		XMFLOAT3 from_to_to_normals[3]);
+
 	
 public:
 	XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector);

@@ -1,0 +1,60 @@
+#pragma once
+
+#include <d3d11.h>
+#include <DirectXMath.h>
+#include <DXMathHelper.h>
+#include <Transform_Transition.h>
+#include "SpatialConfiguration.h"
+
+
+using namespace DirectX;
+
+class SpatialObject
+{
+public:
+	ID3D11Buffer** ModelWorldTransformBuffer();
+
+	//Mandatory functions for children
+	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center);
+	void ReleaseResources();
+	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
+	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
+	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
+	
+	//Center functions
+	XMFLOAT3 GetObjectCenter();
+	void SetObjectCenter(XMFLOAT3 center);
+
+	//Transitioner functions
+	void SetPosition(DirectX::XMFLOAT3 position, long long time);
+	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
+	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime);
+	Transform_Transition::TransformState GetCurrentTransform(long long currenttime);
+	XMFLOAT3 GetNextPosition();
+
+private:
+#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
+	struct DynamicTransforms
+	{
+		XMMATRIX objectToWorld = XMMatrixIdentity();
+		XMMATRIX objectToWorld_normal = XMMatrixIdentity();
+		XMMATRIX worldToObject = XMMatrixIdentity();
+		XMMATRIX worldToObject_normal = XMMatrixIdentity();
+	};
+	static_assert((sizeof(DynamicTransforms) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
+
+	
+	DynamicTransforms dtransforms_for_shaders;
+
+	//this only needs to be updated when changed
+	bool update_transform_buffer = true;
+	ID3D11Buffer* m_modelworldtransformbuffer = nullptr;
+
+	XMFLOAT3 object_center=XMFLOAT3(0,0,0);
+
+	Transform_Transition transitioner;
+
+protected:
+	DynamicTransforms dtransforms_for_DXfunctions;
+	
+};

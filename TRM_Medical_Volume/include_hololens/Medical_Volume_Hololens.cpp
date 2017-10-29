@@ -44,7 +44,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
 	UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
-	Update3DcursorBuffers(device, model->Modelspace_Center(), 20 * Hololens_DICOM_ratio);
+	Update3DcursorBuffers(device, model->GetObjectCenter(), 20 * Hololens_DICOM_ratio);
 	UpdateSliceRimBuffers(device);
 
 	UpdateRayCastingVertexBuffers(device);
@@ -761,7 +761,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 	if (deviceContext != nullptr && m_positions != nullptr && update_positions) {
 		positionsdata positions;
-		positions.modelcenter = model->Modelspace_Center();
+		positions.modelcenter = model->GetObjectCenter();
 		TRM_utils::debug("Position buffer updated to "
 			+ TRM_utils::tostring(positions.modelcenter.x) + ","
 			+ TRM_utils::tostring(positions.modelcenter.y) + ","
@@ -900,7 +900,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		HolographicCameraRenderingParameters^ renderingParameters = holographicFrame->GetRenderingParameters(cameraPose);
 
 		float3 focuspoint;
-		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(model->Modelspace_Center(), model->GetNextPosition());
+		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(model->GetObjectCenter(), model->GetNextPosition());
 		focuspoint.x = focuspointXM.x;
 		focuspoint.y = focuspointXM.y;
 		focuspoint.z = focuspointXM.z;

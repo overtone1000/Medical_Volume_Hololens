@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "RegularGrid.h"
 
-
 RegularGrid::RegularGrid()
 {
 	SpatialModel::InitializeTexurespaceParameters();
@@ -17,12 +16,19 @@ void RegularGrid::InitializeSpatialModel(ID3D11Device * device, RegularGridSpati
 	//Store spatial_parameters that are needed for transform configuration
 	modelspace_parameters.right_handed = spatial_parameters.modelspace_is_righthanded;
 	modelspace_parameters.origin = { spatial_parameters.model_origin.x, spatial_parameters.model_origin.y, spatial_parameters.model_origin.z, 1.0 };
+	modelspace_parameters.plane_corner_indices.clear();
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Front1);
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Back1);
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Left1);
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Right1);
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Top1);
+	modelspace_parameters.plane_corner_indices.push_back(cornerplanes.Bottom1);
 
 	//Create transform matrices
 	ConfigureTransforms(spatial_parameters); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
 	//Set the modelspace parameters that need to be calculated
-	modelspace_parameters.center = XMVector4Transform(texturespace_parameters.center, stransforms_for_DXfunctions.textureToModelspace);
+	//modelspace_parameters.center = XMVector4Transform(texturespace_parameters.center, stransforms_for_DXfunctions.textureToModelspace);
 	for (int n = 0; n < 8; n++)
 	{
 		modelspace_parameters.corners[n] = XMVector4Transform(texturespace_parameters.corners[n], stransforms_for_DXfunctions.textureToModelspace);
@@ -121,52 +127,7 @@ void RegularGrid::Define_Voxelspace_to_Modelspace_Transform()
 
 */
 
-DirectX::XMMATRIX RegularGrid::CreateLinearTransform(XMFLOAT3 from_origin,
-	XMFLOAT3 to_origin, XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions, XMFLOAT3 from_to_to_normals[3])
-{
-	DirectX::XMFLOAT4X4 retval;
 
-	float from_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_origin, from_orig_f);
-	float from_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_dimensions, from_dim_f);
-	float to_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_origin, to_orig_f);
-	float to_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_dimensions, to_dim_f);
-	float from_to_to_norm_f[3][3];
-	for (int n = 0; n <= 2; n++)
-	{
-		DXMathHelper::xmfloat3_to_float3(from_to_to_normals[n], from_to_to_norm_f[n]);
-	}
-
-	for (int col = 0; col <= 3; col++)
-	{
-		for (int row = 0; row <= 3; row++)
-		{
-			retval.m[row][col] = 0.0;
-		}
-	}
-
-	//This part was derived. It's only been tested with texture to realspace,
-	//which is limited because the from_origin and from_dimensions are so straightforward
-	//realspace from_origin is also defined as zero
-	//while this appears to serve for now, it could benefit from more thorough proof
-	for (int row = 0; row <= 2; row++)
-	{
-		retval.m[row][3] = to_orig_f[row];
-		for (int col = 0; col <= 2; col++)
-		{
-			retval.m[row][col] = to_dim_f[row] * from_to_to_norm_f[row][col] / (from_dim_f[col] - from_orig_f[col]);
-			retval.m[row][3] += (-from_orig_f[col] * retval.m[row][col]); //subtracts contribution of displacement of the from_space origin
-		}
-	}
-	retval.m[3][3] = 1.0; //This is necessary to allow inversion of the matrix.
-
-	XMMATRIX m_retval = XMLoadFloat4x4(&retval);
-	TRM_utils::debug("Transform created.");
-	return m_retval;
-}
 
 XMFLOAT3 RegularGrid::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
 {

@@ -941,7 +941,7 @@ bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * texture
 	UpdateSliceBuffers(device, Slice_Orientation::XY);
 	UpdateCubeBuffers(device);
 	UpdateAxesBuffers(device, 100);
-	Update3DcursorBuffers(device, model->Modelspace_Center(), 20);
+	Update3DcursorBuffers(device, model->GetObjectCenter(), 20);
 	UpdateSliceRimBuffers(device);
 	BuildOrientationPairs();
 

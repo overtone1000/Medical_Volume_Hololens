@@ -1,15 +1,11 @@
 #pragma once
 
-#include <d3d11.h>
-#include <DirectXMath.h>
-#include <DXMathHelper.h>
-#include <Transform_Transition.h>
-#include "DebugRenderer.h"
-#include "SpatialConfiguration.h"
+
+#include "IntersectableObject.h"
 
 using namespace DirectX;
 
-class SpatialModel
+class SpatialModel : public IntersectableObject
 {
 public:
 	virtual ~SpatialModel() {};
@@ -18,9 +14,24 @@ protected:
 	void InitializeTexurespaceParameters();
 	struct Plane
 	{
+		Plane(unsigned int x, unsigned int y, unsigned int z)
+		{
+			indices[0] = x;
+			indices[1] = y;
+			indices[2] = z;
+		}
 		unsigned int indices[3];
 	};
-	static const Plane plane_corner_indices[6];
+	struct PlaneCornerIndices
+	{
+		Plane Front1;
+		Plane Back1;
+		Plane Left1;
+		Plane Right1;
+		Plane Top1;
+		Plane Bottom1;
+	};
+	static const PlaneCornerIndices cornerplanes;
 	static const XMFLOAT4 texturespace_corners[8];
 	static const XMFLOAT4 texturespace_center;
 	static const XMFLOAT4 texturespace_origin;
@@ -29,8 +40,9 @@ protected:
 	{
 		bool right_handed;
 		XMVECTOR origin;
-		XMVECTOR center;
+		//XMVECTOR center;
 		XMVECTOR corners[8];
+		std::vector<Plane> plane_corner_indices;
 		XMFLOAT3 get_plane_point(unsigned int plane_index, unsigned int point_index)
 		{
 			XMFLOAT3 retval;
@@ -54,16 +66,12 @@ public:
 	
 	//These mandatory functions MUST be called from the child class for spatialmodel functionality
 	void InitializeSpatialModel(ID3D11Device* device, ModelParameters model_parameters); //call this in the child's initialization function
-	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
-	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
+	
 
 	//These functions are available only to the child class and expose the buffers for binding to shaders
 	ID3D11Buffer** ModelTextureTransformBuffer();
-	ID3D11Buffer** ModelWorldTransformBuffer();
 
-	bool Intersected();
-	float IntersectionDistance();
+
 
 
 protected:
@@ -75,18 +83,9 @@ protected:
 	static SpatialParameters texturespace_parameters;
 	SpatialParameters modelspace_parameters;
 
-	DebugRenderer debug_renderer;
+
 
 	
-private:
-	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
-
-	struct RayPlaneIntersectionSolution
-	{
-		bool exists;
-		XMFLOAT3 rayplanespace_intersection; //x is the lerp along the line, y is the lerp along the first two plane points, z is the lerp along the first and third plane points
-	};
-	RayPlaneIntersectionSolution RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, XMFLOAT3 p1, XMFLOAT3 p2, XMFLOAT3 p3);
 
 public:
 	//Transform functions
@@ -94,23 +93,10 @@ public:
 	
 
 	//Spatial functions
-	XMFLOAT3 Modelspace_Center();
+
 	bool Texturespace_Modelspace_Handedness_IsOpposite();
 	
 
-	//Transitioner functions
-	void SetPosition(DirectX::XMFLOAT3 position, long long time);
-	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
-	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime);
-	Transform_Transition::TransformState GetCurrentTransform(long long currenttime);
-	XMFLOAT3 GetNextPosition();
-
-private:
-	//These functions are publicly available from the child class
-	bool intersected = false;
-	float intersectiondistance = FLT_MAX;
-
-	Transform_Transition transitioner;
 
 protected:
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
@@ -126,27 +112,14 @@ protected:
 
 	StaticTransforms stransforms_for_DXfunctions;
 	ID3D11Buffer* m_modeltexturetransformbuffer=nullptr;
-	
-#pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
-	struct DynamicTransforms
-	{
-		XMMATRIX modelToWorld = XMMatrixIdentity();
-		XMMATRIX modelToWorld_normal = XMMatrixIdentity();
-		XMMATRIX worldToModel = XMMatrixIdentity();
-		XMMATRIX worldToModel_normal = XMMatrixIdentity();
-	};
-	static_assert((sizeof(DynamicTransforms) % (sizeof(float) * 4)) == 0, "Align to 16 bytes");
-
-	DynamicTransforms dtransforms_for_DXfunctions;
-	DynamicTransforms dtransforms_for_shaders;
-
-	//this only needs to be updated when changed
-	bool update_transform_buffer = true;
-	ID3D11Buffer* m_modelworldtransformbuffer=nullptr;
 
 public:
 	//Transforms
 	virtual XMFLOAT3 Modelspace_to_Texturespace(XMFLOAT3 realspace_vector) = 0;
 	virtual XMFLOAT3 Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector) = 0;
 	virtual XMFLOAT3 Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector) = 0;
+
+	static XMMATRIX CreateLinearTransform(XMFLOAT3 from_origin, XMFLOAT3 to_origin,
+		XMFLOAT3 from_dimensions, XMFLOAT3 to_dimensions,
+		XMFLOAT3 from_to_to_normals[3]);
 };
