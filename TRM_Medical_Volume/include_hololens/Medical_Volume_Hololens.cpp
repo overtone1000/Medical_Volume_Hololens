@@ -217,17 +217,15 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	float3 u = head->UpDirection;
 	DirectX::XMFLOAT3 head_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
 
-	Transform_Transition::View orientation_view = GetOrientationView(orientation);
-	TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
-	TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.up));
+	PerspectiveTransform orientation_view = GetOrientationView(orientation);
+	TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.GetForward()));
+	TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.GetUp()));
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.current_head_view.forward = head_forward;
-	transform.current_head_view.up = head_up;
-	transform.inherent_model_rotation.forward = orientation_view.forward;
-	transform.inherent_model_rotation.up = orientation_view.up;
-	model->SetTransform(transform, currenttime, 10000000);
+	transform.current_head_view.Set(XMFLOAT3(0, 0, 0), head_forward, head_up);
+	transform.inherent_model_rotation = orientation_view;
+	model->SetTransform(&transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
 

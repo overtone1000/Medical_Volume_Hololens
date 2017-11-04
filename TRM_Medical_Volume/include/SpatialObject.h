@@ -29,7 +29,7 @@ public:
 	void SetPosition_NoTransition(DirectX::XMFLOAT3 position);
 	void SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long starttime);
 	void SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, long long  starttime, long long  transitiontime);
-	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  starttime, long long  transitiontime);
+	void SetTransform(Transform_Transition::TransformParameters* new_transform, long long  starttime, long long  transitiontime);
 	Transform_Transition::TransformState GetCurrentTransform();
 	XMFLOAT3 GetNextPosition();
 

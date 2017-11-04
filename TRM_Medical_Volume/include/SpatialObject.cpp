@@ -18,7 +18,7 @@ void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 cent
 	}
 
 	//Initialize transitioner to whatever it's previous final state was
-	transitioner.Initialize(transitioner.FinalState());
+	transitioner.Initialize(&(transitioner.FinalState()));
 	UpdateCurrentTime(transitioner.FinalState().time);
 }
 
@@ -63,7 +63,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 //{
 	//TRM_utils::debug("Updating transform.");
 
-	if (!Transform_Transition::ParametersValid(current_transition_state.transform))
+	if (!Transform_Transition::ParametersValid(&current_transition_state.transform))
 	{
 		TRM_utils::debug("Invalid transform.");
 		return;
@@ -84,46 +84,8 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 
 	XMMATRIX modelRotation;
 	XMMATRIX cameraDeRotation;
-
-	XMFLOAT3 zero = XMFLOAT3(0, 0, 0);
-	XMVECTOR head = XMLoadFloat3(&zero);
-
-	XMFLOAT3 testvec;
-	float result;
-	DXMathHelper::xmfloat3_cross(current_transition_state.transform.inherent_model_rotation.forward, current_transition_state.transform.inherent_model_rotation.up, &testvec);
-	result = DXMathHelper::xmfloat3_length(testvec);
-	//TRM_utils::debug(TRM_utils::tostring(result));
-	if (result != 0.0f) //Protect against zeros
-	{
-		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.inherent_model_rotation.forward);
-		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.inherent_model_rotation.up);
-
-		modelRotation = XMMatrixLookAtRH(head, focus, up);
-		//TRM_utils::debug("Successful inherent_model_rotation lookat.");
-	}
-	else
-	{
-		TRM_utils::debug("Failed orientation lookat.");
-		modelRotation = XMMatrixIdentity();
-	}
-
-	DXMathHelper::xmfloat3_cross(current_transition_state.transform.current_head_view.forward, current_transition_state.transform.current_head_view.up, &testvec);
-	result = DXMathHelper::xmfloat3_length(testvec);
-	//TRM_utils::debug(TRM_utils::tostring(result));
-	if (result != 0.0f) //Protect against zeros
-	{
-		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.current_head_view.forward);
-		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.current_head_view.up);
-		cameraDeRotation = XMMatrixLookAtRH(head, focus, up);
-		//TRM_utils::debug("Successful camera lookat.");
-		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
-		//TRM_utils::debug("Successful inversion.");
-	}
-	else
-	{
-		TRM_utils::debug("Failed camera de-lookat.");
-		cameraDeRotation = XMMatrixIdentity();
-	}
+	modelRotation = current_transition_state.transform.inherent_model_rotation.GetRotationTransform();
+	cameraDeRotation = current_transition_state.transform.current_head_view.GetInverseRotationTransform();
 
 	XMMATRIX modelTransform;
 	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
@@ -165,7 +127,7 @@ void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 {
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = position;
-	transitioner.Update_NoTransition(new_state.transform);
+	transitioner.Update_NoTransition(&new_state.transform);
 }
 
 void SpatialObject::SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long time)
@@ -178,11 +140,11 @@ void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, l
 	//TRM_utils::debug("Setting position.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = new_position;
-	transitioner.Update_StartTransition(currenttime, transitiontime, new_state.transform);
+	transitioner.Update_StartTransition(currenttime, transitiontime, &new_state.transform);
 	UpdateCurrentTime(currenttime);
 }
 
-void SpatialObject::SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime)
+void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
 {
 	//TRM_utils::debug("Set transform called.");
 	transitioner.Update_StartTransition(currenttime, transitiontime, new_transform);

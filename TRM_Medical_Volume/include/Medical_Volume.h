@@ -113,10 +113,10 @@ private:
 protected:
 	void BuildOrientationPairs();
 	static const int numberofviews = 6;
-	Transform_Transition::View views[numberofviews];
+	PerspectiveTransform views[numberofviews];
 
 public:
-	Transform_Transition::View GetOrientationView(Anatomic_Orientation orientation);
+	PerspectiveTransform GetOrientationView(Anatomic_Orientation orientation);
 
 	void SetDisplayMode(DisplayMode mode);
 

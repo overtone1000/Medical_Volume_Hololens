@@ -238,15 +238,15 @@ void Medical_Volume::OrientSliceTowardHead()
 	//Now rotate to face camera, first with the model rotation, then invert the camera transform...just like the model is done in the "UpdateCurrentTime" function
 	Transform_Transition::TransformState current_state = model->GetCurrentTransform();
 
-	XMVECTOR forward = XMLoadFloat3(&current_state.transform.inherent_model_rotation.forward);
-	XMVECTOR up = XMLoadFloat3(&current_state.transform.inherent_model_rotation.up);
-	XMMATRIX modelRotation = XMMatrixLookAtRH(head_position, forward, up);
-	XMMATRIX invertmodelRotation = XMMatrixInverse(nullptr, modelRotation);
+	//XMVECTOR forward = XMLoadFloat3(&current_state.transform.inherent_model_rotation.forward);
+	//XMVECTOR up = XMLoadFloat3(&current_state.transform.inherent_model_rotation.up);
+	//XMMATRIX modelRotation = XMMatrixLookAtRH(head_position, forward, up);
+	//XMMATRIX invertmodelRotation = XMMatrixInverse(nullptr, modelRotation);
 
-	forward = XMLoadFloat3(&current_state.transform.current_head_view.forward);
-	up = XMLoadFloat3(&current_state.transform.current_head_view.up);
-	XMMATRIX cameratransform1 = XMMatrixLookAtRH(head_position, forward, up);
-	XMMATRIX invertcameratransform1 = XMMatrixInverse(nullptr, cameratransform1);
+	//forward = XMLoadFloat3(&current_state.transform.current_head_view.forward);
+	//up = XMLoadFloat3(&current_state.transform.current_head_view.up);
+	//XMMATRIX cameratransform1 = XMMatrixLookAtRH(head_position, forward, up);
+	//XMMATRIX invertcameratransform1 = XMMatrixInverse(nullptr, cameratransform1);
 
 	//forward = XMLoadFloat3(&slice_status.cam_adjustment.forward);
 	//up = XMLoadFloat3(&slice_status.cam_adjustment.up);
@@ -264,9 +264,9 @@ void Medical_Volume::OrientSliceTowardHead()
 	//Confirmed working when placed BEFORE invertmodelrotation
 	totaltransform = XMMatrixMultiply(totaltransform, slice_status.cam_adjustment.GetInverseRotationTransform()); //Perform the inverse of the camera transform the last time the slice was set to face the camera.
 	//Confirmed working when placed AFTER invertcameratransform2
-	totaltransform = XMMatrixMultiply(totaltransform, cameratransform1); //Perform the current camera transform
+	totaltransform = XMMatrixMultiply(totaltransform, current_state.transform.current_head_view.GetRotationTransform()); //Perform the current camera transform
 	//Confirmed working when alone.
-	totaltransform = XMMatrixMultiply(totaltransform, invertmodelRotation); //Invert the model transform. This "undoes" the model rotation, which we don't want to impose upon the slice
+	totaltransform = XMMatrixMultiply(totaltransform, current_state.transform.inherent_model_rotation.GetInverseRotationTransform()); //Invert the model transform. This "undoes" the model rotation, which we don't want to impose upon the slice
 
 
 	for (int n = 0; n <= 2; n++)
@@ -1472,96 +1472,7 @@ ID3D11SamplerState * Medical_Volume::GetSamplerState(ID3D11Device * dev)
 
 void Medical_Volume::BuildOrientationPairs()
 {
-	/*
-	enum Dir
-	{
-		X,
-		Y,
-		Z
-	};
-
-	XMFLOAT3 tests[3];
-	tests[0] = t3D->volumedata.column_direction;
-	tests[1] = t3D->volumedata.row_direction;
-	tests[2] = t3D->volumedata.depth_direction;
-
-	XMFLOAT3 positives[3];
-	Dir directions[3];
-
-	bool dimfound[3];
-	bool testmatched[3];
-
-	for (int n = 0; n < 3; n++)
-	{
-		TRM_utils::debug("Direction " + TRM_utils::tostring((long long)n) + " is " + DXMathHelper::xmfloat3_tostring(tests[n]));
-		XMFLOAT3 test;
-		DXMathHelper::xmfloat3_copy(&tests[n], &test);
-
-		float x = abs(test.x);
-		float y = abs(test.y);
-		float z = abs(test.z);
-
-		if (x > y && x > z)
-		{
-			if (test.x < 0.0) {
-				test = DXMathHelper::xmfloat3_component_multiply(test, -1.0);
-			}
-			positives[0] = test;
-			dimfound[0] = true;
-			directions[n] = X;
-			testmatched[n] = true;
-		}
-		else if (y > x && y > z)
-		{
-			if (test.y < 0.0) {
-				test = DXMathHelper::xmfloat3_component_multiply(test, -1.0);
-			}
-			positives[1] = test;
-			dimfound[1] = true;
-			directions[n] = Y;
-			testmatched[n] = true;
-		}
-		else
-		{
-			if (test.z < 0.0) {
-				test = DXMathHelper::xmfloat3_component_multiply(test, -1.0);
-			}
-			positives[2] = test;
-			dimfound[2] = true;
-			directions[n] = Z;
-			testmatched[n] = true;
-		}
-	}
-
-	for (int n = 0; n < 3; n++)
-	{
-		if (!dimfound[n])
-		{
-			for (int m = 0; m < 3; m++)
-			{
-				if (!testmatched[m])
-				{
-					testmatched[m] = true;
-					dimfound[n] = true;
-					positives[n] = tests[m];
-					directions[m] = (Dir)n;
-					break;
-				}
-			}
-		}
-	}
-
-	if (!Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); } //Actually interested in negative y axis, so needs ot be inverted if coordinate system was inverted.
-
-	this->views[Anatomic_Orientation::Axial].forward = positives[2];
-	this->views[Anatomic_Orientation::Axial].up = positives[1];
-
-	this->views[Anatomic_Orientation::Coronal].forward = positives[1];
-	this->views[Anatomic_Orientation::Coronal].up = positives[2];
-
-	this->views[Anatomic_Orientation::Sagittal].forward = positives[0];
-	this->views[Anatomic_Orientation::Sagittal].up = positives[2];
-	*/
+	XMFLOAT3 zero = XMFLOAT3(0, 0, 0);
 
 	XMFLOAT3 positives[3];
 	positives[0] = XMFLOAT3(1, 0, 0);
@@ -1581,30 +1492,24 @@ void Medical_Volume::BuildOrientationPairs()
 		studypositives[1] = DXMathHelper::xmfloat3_component_multiply(studypositives[1], -1.0);
 	}
 
-	this->views[Anatomic_Orientation::Axial].forward = positives[2];
-	this->views[Anatomic_Orientation::Axial].up = positives[1];
+	this->views[Anatomic_Orientation::Axial].Set(zero, positives[2], positives[1]);
 
-	this->views[Anatomic_Orientation::Coronal].forward = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0);
-	this->views[Anatomic_Orientation::Coronal].up = positives[2];
+	this->views[Anatomic_Orientation::Coronal].Set(zero, DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0), positives[2]);
 
-	this->views[Anatomic_Orientation::Sagittal].forward = positives[0];
-	this->views[Anatomic_Orientation::Sagittal].up = positives[2];
+	this->views[Anatomic_Orientation::Sagittal].Set(zero, positives[0], positives[2]);
 
-	this->views[Anatomic_Orientation::Default].forward = studypositives[2];
-	this->views[Anatomic_Orientation::Default].up = studypositives[1];
+	this->views[Anatomic_Orientation::Default].Set(zero, studypositives[2], studypositives[1]);
 
-	this->views[Anatomic_Orientation::Bottom].forward = studypositives[1];
-	this->views[Anatomic_Orientation::Bottom].up = DXMathHelper::xmfloat3_component_multiply(studypositives[2], -1.0);
+	this->views[Anatomic_Orientation::Bottom].Set(zero, studypositives[1], DXMathHelper::xmfloat3_component_multiply(studypositives[2], -1.0));
 
-	this->views[Anatomic_Orientation::Side].forward = studypositives[0];
-	this->views[Anatomic_Orientation::Side].up = studypositives[1];
+	this->views[Anatomic_Orientation::Side].Set(zero, studypositives[0], studypositives[1]);
 }
 
-Transform_Transition::View Medical_Volume::GetOrientationView(Anatomic_Orientation orientation)
+PerspectiveTransform Medical_Volume::GetOrientationView(Anatomic_Orientation orientation)
 {
 	if (orientation > numberofviews)
 	{
-		Transform_Transition::View blank;
+		PerspectiveTransform blank;
 		TRM_utils::debug("Illegal orientation view request");
 		return blank;
 	}

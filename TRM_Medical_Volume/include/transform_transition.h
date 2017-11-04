@@ -3,24 +3,24 @@
 #include <d3d11.h>
 #include <DirectXMath.h>
 #include <DXMathHelper.h>
-
+#include "PerspectiveTransform.h"
 using namespace DirectX;
 
 class Transform_Transition
 {
 public:
-	
+	/*
 	struct View
 	{
 		XMFLOAT3 forward = XMFLOAT3(0, 0, 1);
 		XMFLOAT3 up =XMFLOAT3(0,1,0);
 	};
-	
+	*/
 	struct TransformParameters
 	{
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
-		View current_head_view;
-		View inherent_model_rotation;
+		PerspectiveTransform current_head_view;
+		PerspectiveTransform inherent_model_rotation;
 	};
 
 	struct TransformState
@@ -29,13 +29,13 @@ public:
 		long long  time = 0;
 	};
 	Transform_Transition();
-	void Initialize(TransformState state);
+	void Initialize(TransformState* state);
 	bool TransitionFinished();
 	TransformState CurrentTransform(long long  thistime);
-	void Update_StartTransition(long long thistime, long long transitiontime, TransformParameters transform);
-	void Update_NoTransition(TransformParameters transform);
+	void Update_StartTransition(long long thistime, long long transitiontime, TransformParameters* transform);
+	void Update_NoTransition(TransformParameters* transform);
 	TransformState FinalState();
-	static bool ParametersValid(TransformParameters par);
+	static bool ParametersValid(TransformParameters* par);
 private:
 	TransformState TransformInterpolation(long long thistime);
 	bool transition_finished = false;

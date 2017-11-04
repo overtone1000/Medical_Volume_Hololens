@@ -6,20 +6,17 @@ Transform_Transition::Transform_Transition()
 {
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
-	initialstate.transform.position = XMFLOAT3(0,0,0);
-	initialstate.transform.inherent_model_rotation.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.inherent_model_rotation.up = XMFLOAT3(0, 1, 0);
-	initialstate.transform.current_head_view.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.current_head_view.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, 1), XMFLOAT3(0, 1, 0));
+	initialstate.transform.current_head_view.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, 1), XMFLOAT3(0, 1, 0));
 
 	this->start = initialstate;
 	this->stop = initialstate;
 }
 
-void Transform_Transition::Initialize(TransformState state)
+void Transform_Transition::Initialize(TransformState* state)
 {
-	this->start = state;
-	this->stop = state;
+	this->start = *state;
+	this->stop = *state;
 }
 
 bool Transform_Transition::TransitionFinished()
@@ -49,7 +46,7 @@ Transform_Transition::TransformState Transform_Transition::CurrentTransform(long
 	}
 }
 
-void Transform_Transition::Update_StartTransition(long long thistime, long long transitiontime, Transform_Transition::TransformParameters transform)
+void Transform_Transition::Update_StartTransition(long long thistime, long long transitiontime, TransformParameters* transform)
 {
 	//TRM_utils::debug("Transform transition started.");
 	if (transition_finished)
@@ -63,15 +60,15 @@ void Transform_Transition::Update_StartTransition(long long thistime, long long 
 	}
 
 	this->stop.time = thistime + transitiontime;
-	this->stop.transform = transform;
+	this->stop.transform = *transform;
 
 	transition_finished = false;
 }
 
-void Transform_Transition::Update_NoTransition(TransformParameters transform)
+void Transform_Transition::Update_NoTransition(TransformParameters* transform)
 {
-	this->start.transform = transform;
-	this->stop.transform = transform;
+	this->start.transform = *transform;
+	this->stop.transform = *transform;
 	transition_finished = true;
 }
 
@@ -80,16 +77,16 @@ Transform_Transition::TransformState Transform_Transition::FinalState()
 	return stop;
 }
 
-bool Transform_Transition::ParametersValid(TransformParameters par)
+bool Transform_Transition::ParametersValid(TransformParameters* par)
 {
-	if (DXMathHelper::xmfloat3_length(par.current_head_view.forward) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.current_head_view.up) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.inherent_model_rotation.forward) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.inherent_model_rotation.up) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->current_head_view.GetForward()) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->current_head_view.GetUp()) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->inherent_model_rotation.GetForward()) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->inherent_model_rotation.GetUp()) == 0) { return false; }
 	XMFLOAT3 cross;
-	DXMathHelper::xmfloat3_cross(par.current_head_view.forward, par.current_head_view.up, &cross);
+	DXMathHelper::xmfloat3_cross(par->current_head_view.GetForward(), par->current_head_view.GetUp(), &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
-	DXMathHelper::xmfloat3_cross(par.inherent_model_rotation.forward, par.inherent_model_rotation.up, &cross);
+	DXMathHelper::xmfloat3_cross(par->inherent_model_rotation.GetForward(), par->inherent_model_rotation.GetUp(), &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
 	return true;
 }
@@ -112,10 +109,16 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);
-	retval.transform.current_head_view.forward = DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.forward, stop.transform.current_head_view.forward, along);
-	retval.transform.current_head_view.up = DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.up, stop.transform.current_head_view.up, along);
-	retval.transform.inherent_model_rotation.forward = DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.forward, stop.transform.inherent_model_rotation.forward, along);
-	retval.transform.inherent_model_rotation.up = DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.up, stop.transform.inherent_model_rotation.up, along);
+	retval.transform.current_head_view.Set(
+		XMFLOAT3(0,0,0),
+		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetForward(), stop.transform.current_head_view.GetForward(), along),
+		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetUp(), stop.transform.current_head_view.GetUp(), along)
+		);
+	retval.transform.inherent_model_rotation.Set(
+		XMFLOAT3(0,0,0),
+		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetForward(), stop.transform.inherent_model_rotation.GetForward(), along),
+		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetUp(), stop.transform.inherent_model_rotation.GetUp(), along)
+		);
 	retval.time = thistime;
 
 	return retval;

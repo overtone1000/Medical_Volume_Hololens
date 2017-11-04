@@ -900,19 +900,17 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	float3 u = head->UpDirection;
 	DirectX::XMFLOAT3 cam_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
 
-	Transform_Transition::View orientation_view;
-	orientation_view.forward = XMFLOAT3(0, 0, -1); //This needs to be negative so that the correct side of the texture faces the opposite direction of the camera.
-	orientation_view.up = XMFLOAT3(0, 1, 0);
-	TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
-	TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.up));
+	PerspectiveTransform orientation_view;
+	orientation_view.Set(XMFLOAT3(0,0,0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0)); //Forward needs to be negative so that the correct side of the texture faces the opposite direction of the camera.
+	//TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
+	//TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.up));
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.current_head_view.forward = cam_forward;
-	transform.current_head_view.up = cam_up;
-	transform.inherent_model_rotation.forward = orientation_view.forward;
-	transform.inherent_model_rotation.up = orientation_view.up;
-	SetTransform(transform, currenttime, 10000000);
+	transform.current_head_view.Set(XMFLOAT3(0, 0, 0), cam_forward, cam_up);
+	transform.inherent_model_rotation=orientation_view;
+	
+	SetTransform(&transform, currenttime, 10000000);
 }
 
 void ImageStream::EnableRendering()

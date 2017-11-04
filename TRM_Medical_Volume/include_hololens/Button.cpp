@@ -77,6 +77,23 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	{
 		return;
 	}
+
+	//XMFLOAT3 new_position_xm3 = anchor->GetObjectCenter(); //so this doesn't work because it's in the anchor's modelspace.
+	//XMVECTOR new_position = XMLoadFloat3(&new_position_xm3);
+	//new_position.m128_f32[3] = 1.0f;
+	//new_position = XMVector4Transform(new_position, anchor->GetCurrentTransform().transform.position); //need to transform it. probably should move this to a function...
+	//XMStoreFloat3(&new_position_xm3, new_position);
+
+	Transform_Transition::TransformParameters tp;
+	tp.position = anchor->GetCurrentTransform().transform.position;
+	tp.current_head_view = *pt;
+	tp.inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
+	SpatialObject::SetTransform(&tp, currenttime, 0);
+	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
+	SpatialObject::UpdateCurrentTime(currenttime);
+	IntersectableObject::UpdateIntersectionTest(pt);
+
+
 	/*
 	XMFLOAT3 new_position_xm3 = anchor->GetObjectCenter(); //so this doesn't work because it's in the anchor's modelspace.
 	XMVECTOR new_position = XMLoadFloat3(&new_position_xm3);
@@ -84,8 +101,8 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	new_position = XMVector4Transform(new_position, anchor->dtransforms_for_DXfunctions.objectToWorld); //need to transform it. probably should move this to a function...
 	XMStoreFloat3(&new_position_xm3, new_position);
 	XMVECTOR forward; XMVECTOR up;
-	forward = XMLoadFloat3(&gaze_direction);
-	up = XMLoadFloat3(&head_up_direction);
+	forward = XMLoadFloat3(&(pt->GetForward()));
+	up = XMLoadFloat3(&(pt->GetUp()));
 	XMVECTOR right = XMVector3Cross(forward, up);
 	right = XMVector3Normalize(right);
 	XMFLOAT3 right_xmf3;
@@ -93,11 +110,13 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	right_xmf3.x *= 0.5;
 	right_xmf3.y *= 0.5;
 	right_xmf3.z *= 0.5;
-	DXMathHelper::xmfloat3_component_add(new_position_xm3, right_xmf3);
-	SpatialObject::SetPosition_NoTransition(new_position_xm3);
+	XMFLOAT3 final_position = DXMathHelper::xmfloat3_component_add(new_position_xm3, right_xmf3);
+	
+	SpatialObject::SetPosition_NoTransition(final_position);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(head_position, gaze_direction);
+	IntersectableObject::UpdateIntersectionTest(pt);
 	*/
+	
 }
 
 void Button::Render(ID3D11DeviceContext* deviceContext)
@@ -119,9 +138,11 @@ void Button::Render(ID3D11DeviceContext* deviceContext)
 
 	// Send the constant buffer to the vertex shader.
 	deviceContext->VSSetConstantBuffers(0, 1, SpatialObject::ModelWorldTransformBuffer());
+	//deviceContext->VSSetConstantBuffers(0, 1, anchor->ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
 	deviceContext->PSSetConstantBuffers(0, 1, SpatialObject::ModelWorldTransformBuffer());
+	//deviceContext->VSSetConstantBuffers(0, 1, anchor->ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	//deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
 
