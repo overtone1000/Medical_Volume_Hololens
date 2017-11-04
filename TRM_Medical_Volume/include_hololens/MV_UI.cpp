@@ -208,7 +208,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 0: //Reposition
 			{TRM_utils::debug("Verbal reposition requested.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-			med_vol->model->SetPosition(meters_ahead(spp,2.0f), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
+			med_vol->model->SetPosition_1secTransition(meters_ahead(spp,2.0f), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 			}
 			break;
 			case 1: //Test

@@ -213,7 +213,7 @@ void ImageStream::Update(ID3D11Device * device, XMFLOAT3 camera_position, XMFLOA
 	}
 
 	//
-	UpdateModelTransform(currenttime);
+	UpdateCurrentTime(currenttime);
 
 	/*
 	

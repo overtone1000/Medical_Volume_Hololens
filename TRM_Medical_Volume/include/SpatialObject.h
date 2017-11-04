@@ -18,21 +18,24 @@ public:
 	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center);
 	void ReleaseResources();
 	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateModelTransform(long long  currenttime); //call this at the beginning of the child's update function
-	void UpdateModelTransform(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
+	void UpdateCurrentTime(long long  currenttime); //call this at the beginning of the child's update function
+	//void UpdateCurrentTime(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
 	
 	//Center functions
 	XMFLOAT3 GetObjectCenter();
 	void SetObjectCenter(XMFLOAT3 center);
 
 	//Transitioner functions
-	void SetPosition(DirectX::XMFLOAT3 position, long long time);
-	void SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime);
-	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime);
-	Transform_Transition::TransformState GetCurrentTransform(long long currenttime);
+	void SetPosition_NoTransition(DirectX::XMFLOAT3 position);
+	void SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long starttime);
+	void SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, long long  starttime, long long  transitiontime);
+	void SetTransform(Transform_Transition::TransformParameters new_transform, long long  starttime, long long  transitiontime);
+	Transform_Transition::TransformState GetCurrentTransform();
 	XMFLOAT3 GetNextPosition();
 
 private:
+	Transform_Transition::TransformState current_transition_state;
+
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
 	struct DynamicTransforms
 	{
@@ -54,7 +57,7 @@ private:
 
 	Transform_Transition transitioner;
 
-protected:
+public:
 	DynamicTransforms dtransforms_for_DXfunctions;
-	
+
 };

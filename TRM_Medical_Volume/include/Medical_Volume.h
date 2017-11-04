@@ -149,8 +149,8 @@ public:
 	//The slice
 	Mesh<VertexType_tex> mesh_slice; //= Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	bool UpdateSliceBuffers(ID3D11Device* device, Slice_Orientation orientation);
-	void OrientSliceTowardCamera(long long currenttime);
-	void OrientSliceTowardCamera(long long currenttime, Transform_Transition::View cameraview);
+	void OrientSliceTowardCamera();
+	void OrientSliceTowardCamera(Transform_Transition::View cameraview);
 	void OrientSliceAlongOrientation(ID3D11Device * device); //This needs to be rewritten to not call UpdateSliceBuffers(ID3D11Device*,XMFLOAT3). Too inefficient.
 	bool UpdateSliceBuffers(ID3D11Device* device, XMFLOAT3 texturespaceplane[3]); //This needs to be completely rewritten.
 	bool UpdateSliceBuffers(ID3D11Device* device);

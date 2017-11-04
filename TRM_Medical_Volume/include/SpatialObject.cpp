@@ -19,7 +19,7 @@ void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 cent
 
 	//Initialize transitioner to whatever it's previous final state was
 	transitioner.Initialize(transitioner.FinalState());
-	UpdateModelTransform(transitioner.FinalState());
+	UpdateCurrentTime(transitioner.FinalState().time);
 }
 
 void SpatialObject::ReleaseResources()
@@ -49,21 +49,21 @@ bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 	return true;
 }
 
-void SpatialObject::UpdateModelTransform(long long  currenttime)
+void SpatialObject::UpdateCurrentTime(long long  currenttime)
 {
 	if (transitioner.TransitionFinished())
 	{
 		return;
 	}
-
-	UpdateModelTransform(transitioner.CurrentTransform(currenttime));
-}
-
-void SpatialObject::UpdateModelTransform(Transform_Transition::TransformState state)
-{
+	current_transition_state = transitioner.CurrentTransform(currenttime);
+//	UpdateCurrentTime(transitioner.CurrentTransform(currenttime));
+//}
+//
+//void SpatialObject::UpdateCurrentTime(Transform_Transition::TransformState state)
+//{
 	//TRM_utils::debug("Updating transform.");
 
-	if (!Transform_Transition::ParametersValid(state.transform))
+	if (!Transform_Transition::ParametersValid(current_transition_state.transform))
 	{
 		TRM_utils::debug("Invalid transform.");
 		return;
@@ -77,7 +77,7 @@ void SpatialObject::UpdateModelTransform(Transform_Transition::TransformState st
 	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
 
 	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
-	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(state.transform.position)));
+	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
 
 
 	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
@@ -90,13 +90,13 @@ void SpatialObject::UpdateModelTransform(Transform_Transition::TransformState st
 
 	XMFLOAT3 testvec;
 	float result;
-	DXMathHelper::xmfloat3_cross(state.transform.orientation.forward, state.transform.orientation.up, &testvec);
+	DXMathHelper::xmfloat3_cross(current_transition_state.transform.orientation.forward, current_transition_state.transform.orientation.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&state.transform.orientation.forward);
-		XMVECTOR up = XMLoadFloat3(&state.transform.orientation.up);
+		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.orientation.forward);
+		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.orientation.up);
 
 		modelRotation = XMMatrixLookAtRH(eye, focus, up);
 		//TRM_utils::debug("Successful orientation lookat.");
@@ -107,13 +107,13 @@ void SpatialObject::UpdateModelTransform(Transform_Transition::TransformState st
 		modelRotation = XMMatrixIdentity();
 	}
 
-	DXMathHelper::xmfloat3_cross(state.transform.head.forward, state.transform.head.up, &testvec);
+	DXMathHelper::xmfloat3_cross(current_transition_state.transform.head.forward, current_transition_state.transform.head.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&state.transform.head.forward);
-		XMVECTOR up = XMLoadFloat3(&state.transform.head.up);
+		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.head.forward);
+		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.head.up);
 		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
 		//TRM_utils::debug("Successful camera lookat.");
 		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
@@ -161,28 +161,35 @@ XMFLOAT3 SpatialObject::GetNextPosition()
 	return transitioner.FinalState().transform.position;
 }
 
-void SpatialObject::SetPosition(DirectX::XMFLOAT3 position, long long time)
+void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 {
-	SpatialObject::SetPosition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
+	Transform_Transition::TransformState new_state = GetCurrentTransform();
+	new_state.transform.position = position;
+	transitioner.Update_NoTransition(new_state.transform);
 }
 
-void SpatialObject::SetPosition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
+void SpatialObject::SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long time)
 {
-	TRM_utils::debug("Setting position.");
-	Transform_Transition::TransformState current_state = transitioner.CurrentTransform(currenttime);
-	current_state.transform.position = new_position;
-	transitioner.StartTransform(currenttime, transitiontime, current_state.transform);
-	UpdateModelTransform(currenttime);
+	SpatialObject::SetPosition_WithTransition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
+}
+
+void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
+{
+	//TRM_utils::debug("Setting position.");
+	Transform_Transition::TransformState new_state = GetCurrentTransform();
+	new_state.transform.position = new_position;
+	transitioner.Update_StartTransition(currenttime, transitiontime, new_state.transform);
+	UpdateCurrentTime(currenttime);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters new_transform, long long  currenttime, long long  transitiontime)
 {
-	TRM_utils::debug("Set transform called.");
-	transitioner.StartTransform(currenttime, transitiontime, new_transform);
-	UpdateModelTransform(currenttime);
+	//TRM_utils::debug("Set transform called.");
+	transitioner.Update_StartTransition(currenttime, transitiontime, new_transform);
+	UpdateCurrentTime(currenttime);
 }
 
-Transform_Transition::TransformState SpatialObject::GetCurrentTransform(long long currenttime)
+Transform_Transition::TransformState SpatialObject::GetCurrentTransform()
 {
-	return transitioner.CurrentTransform(currenttime);
+	return current_transition_state;
 }

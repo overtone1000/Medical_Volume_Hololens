@@ -6,19 +6,39 @@
 
 using namespace DirectX;
 
+class ViewTransform
+{
+private :
+	XMFLOAT3 position = XMFLOAT3(0, 0, 0);
+	XMFLOAT3 forward = XMFLOAT3(0, 0, 1);
+	XMFLOAT3 up = XMFLOAT3(0, 1, 0);
+
+	XMMATRIX view_transform;
+	XMMATRIX inverse_view_transform;
+
+public:
+	ViewTransform(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up);
+	~ViewTransform();
+	void Update(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up);
+	XMMATRIX GetViewTransform();
+	XMMATRIX GetInverseViewTransform();
+};
+
 class Transform_Transition
 {
 public:
+	
 	struct View
 	{
 		XMFLOAT3 forward = XMFLOAT3(0, 0, 1);
 		XMFLOAT3 up =XMFLOAT3(0,1,0);
 	};
+	
 	struct TransformParameters
 	{
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
-		View head;
-		View orientation;
+		ViewTransform head;
+		ViewTransform orientation;
 	};
 
 	struct TransformState
@@ -30,7 +50,8 @@ public:
 	void Initialize(TransformState state);
 	bool TransitionFinished();
 	TransformState CurrentTransform(long long  thistime);
-	void StartTransform(long long thistime, long long transitiontime, TransformParameters transform);
+	void Update_StartTransition(long long thistime, long long transitiontime, TransformParameters transform);
+	void Update_NoTransition(TransformParameters transform);
 	TransformState FinalState();
 	static bool ParametersValid(TransformParameters par);
 private:

@@ -49,9 +49,9 @@ Transform_Transition::TransformState Transform_Transition::CurrentTransform(long
 	}
 }
 
-void Transform_Transition::StartTransform(long long thistime, long long transitiontime, Transform_Transition::TransformParameters transform)
+void Transform_Transition::Update_StartTransition(long long thistime, long long transitiontime, Transform_Transition::TransformParameters transform)
 {
-	TRM_utils::debug("Transform transition started.");
+	//TRM_utils::debug("Transform transition started.");
 	if (transition_finished)
 	{
 		this->start.transform = this->stop.transform;
@@ -66,6 +66,13 @@ void Transform_Transition::StartTransform(long long thistime, long long transiti
 	this->stop.transform = transform;
 
 	transition_finished = false;
+}
+
+void Transform_Transition::Update_NoTransition(TransformParameters transform)
+{
+	this->start.transform = transform;
+	this->stop.transform = transform;
+	transition_finished = true;
 }
 
 Transform_Transition::TransformState Transform_Transition::FinalState()
@@ -112,4 +119,36 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 	retval.time = thistime;
 
 	return retval;
+}
+
+ViewTransform::ViewTransform(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up)
+{
+	Update(position, foward, up);
+}
+
+ViewTransform::~ViewTransform()
+{
+}
+
+void ViewTransform::Update(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up)
+{
+	this->position = position;
+	this->forward = forward;
+	this->up = up;
+
+	XMVECTOR position_vec = XMLoadFloat3(&position);
+	XMVECTOR forward_vec = XMLoadFloat3(&forward);
+	XMVECTOR up_vec = XMLoadFloat3(&up);
+	view_transform = XMMatrixLookAtRH(position_vec, forward_vec, up_vec);
+	inverse_view_transform = XMMatrixInverse(nullptr, view_transform);
+}
+
+XMMATRIX ViewTransform::GetInverseViewTransform()
+{
+	return view_transform;
+}
+
+XMMATRIX ViewTransform::GetViewTransform()
+{
+	return inverse_view_transform;
 }

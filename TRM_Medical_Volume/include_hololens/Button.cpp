@@ -39,6 +39,11 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	initialized = true;
 }
 
+void Button::SetAnchor(SpatialObject * anchor)
+{
+	this->anchor = anchor;
+}
+
 void Button::ReleaseResources()
 {
 	IntersectableObject::ReleaseResources();
@@ -72,7 +77,24 @@ void Button::Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head
 	{
 		return;
 	}
-	SpatialObject::UpdateModelTransform(currenttime);
+	XMFLOAT3 new_position_xm3 = anchor->GetObjectCenter(); //so this doesn't work because it's in the anchor's modelspace.
+	XMVECTOR new_position = XMLoadFloat3(&new_position_xm3);
+	new_position.m128_f32[3] = 1.0f;
+	new_position = XMVector4Transform(new_position, anchor->dtransforms_for_DXfunctions.objectToWorld); //need to transform it. probably should move this to a function...
+	XMStoreFloat3(&new_position_xm3, new_position);
+	XMVECTOR forward; XMVECTOR up;
+	forward = XMLoadFloat3(&gaze_direction);
+	up = XMLoadFloat3(&head_up_direction);
+	XMVECTOR right = XMVector3Cross(forward, up);
+	right = XMVector3Normalize(right);
+	XMFLOAT3 right_xmf3;
+	XMStoreFloat3(&right_xmf3, right);
+	right_xmf3.x *= 0.5;
+	right_xmf3.y *= 0.5;
+	right_xmf3.z *= 0.5;
+	DXMathHelper::xmfloat3_component_add(new_position_xm3, right_xmf3);
+	SpatialObject::SetPosition_NoTransition(new_position_xm3);
+	SpatialObject::UpdateCurrentTime(currenttime);
 	IntersectableObject::UpdateIntersectionTest(head_position, gaze_direction);
 }
 

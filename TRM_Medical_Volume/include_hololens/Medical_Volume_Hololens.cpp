@@ -171,7 +171,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	std::wstring file(Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin());
 	file += L"\\Icons\\TestIcon.png";
 	testbutton.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-
+	testbutton.SetAnchor((SpatialObject*)this);
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 	
 	m_loadingComplete = true;

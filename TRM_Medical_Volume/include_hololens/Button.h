@@ -2,9 +2,10 @@
 
 #include "d3d11.h"
 #include "TRM_utils.h"
-#include "PanelModel.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
+#include "IntersectableObject.h"
+#include "Wincodec.h" //For image processing for texture creation
 
 class Button : public IntersectableObject
 {
@@ -19,6 +20,7 @@ public:
 	};
 
 	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file);
+	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head_up_direction, XMFLOAT3 gaze_direction);
 	void Render(ID3D11DeviceContext* deviceContext);
@@ -29,6 +31,8 @@ protected:
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
 
 	ID3D11SamplerState * CreateSamplerState(ID3D11Device * dev);
+
+	SpatialObject* anchor;
 
 private:
 	ID3D11BlendState* g_pBlendState = nullptr; //This should probably be a shared object.
