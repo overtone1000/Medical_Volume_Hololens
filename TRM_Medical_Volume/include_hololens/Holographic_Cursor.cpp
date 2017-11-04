@@ -86,7 +86,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 	//test.Render(deviceContext, 2);
 }
 
-void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, float intersection_distance, long long currenttime)
+void Holographic_Cursor::Update(ID3D11Device * device, PerspectiveTransform* pt, float intersection_distance, long long currenttime)
 {
 	if (!initialized)
 	{
@@ -121,9 +121,9 @@ void Holographic_Cursor::Update(ID3D11Device * device, XMFLOAT3 head_position, X
 	Holographic_Cursorcbuff.col_lerp = 0.0;
 	Holographic_Cursorcbuff.pos_lerp = click.Sinusoidal_Progress(currenttime);
 	Holographic_Cursorcbuff.distance = intersection_distance;
-	Holographic_Cursorcbuff.head_position = head_position;
-	Holographic_Cursorcbuff.gaze_direction = gaze_direction;
-	Holographic_Cursorcbuff.head_up_direction = head_up_direction;
+	Holographic_Cursorcbuff.head_position = pt->GetOrigin();
+	Holographic_Cursorcbuff.gaze_direction = pt->GetForward();
+	Holographic_Cursorcbuff.head_up_direction = pt->GetUp();
 	
 }
 

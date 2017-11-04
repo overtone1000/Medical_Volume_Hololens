@@ -24,6 +24,8 @@
 #include "SpatialModel.h"
 #include "RegularGrid.h"
 
+#include "PerspectiveTransform.h"
+
 using namespace DirectX;
 using namespace Medical_Structs;
 
@@ -126,7 +128,7 @@ protected:
 		float slice_displacement_high = 1;
 		XMFLOAT3 texture_plane[3];
 		XMFLOAT3 texture_plane_normal;
-		Transform_Transition::View cam_adjustment;
+		PerspectiveTransform cam_adjustment;
 	};
 	SliceLocationParameters slice_status;
 	Anatomic_Orientation slice_orientation = Anatomic_Orientation::Default;
@@ -143,14 +145,14 @@ private:
 	};
 
 public:
-	void Update(ID3D11Device* device, XMFLOAT3 camera_position, Transform_Transition::View camera_view, long long currenttime);
+	void Update(ID3D11Device* device, PerspectiveTransform* pt, long long currenttime);
 	void SetSliceOrientation(Anatomic_Orientation new_orientation);
 
 	//The slice
 	Mesh<VertexType_tex> mesh_slice; //= Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	bool UpdateSliceBuffers(ID3D11Device* device, Slice_Orientation orientation);
-	void OrientSliceTowardCamera();
-	void OrientSliceTowardCamera(Transform_Transition::View cameraview);
+	void OrientSliceTowardHead();
+	void OrientSliceTowardHead(PerspectiveTransform* pt);
 	void OrientSliceAlongOrientation(ID3D11Device * device); //This needs to be rewritten to not call UpdateSliceBuffers(ID3D11Device*,XMFLOAT3). Too inefficient.
 	bool UpdateSliceBuffers(ID3D11Device* device, XMFLOAT3 texturespaceplane[3]); //This needs to be completely rewritten.
 	bool UpdateSliceBuffers(ID3D11Device* device);

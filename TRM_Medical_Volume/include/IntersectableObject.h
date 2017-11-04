@@ -2,6 +2,7 @@
 
 #include "SpatialObject.h"
 #include "DebugRenderer.h"
+#include "PerspectiveTransform.h"
 
 class IntersectableObject : public SpatialObject
 {
@@ -14,7 +15,7 @@ public:
 	};
 
 	void SetPlanesToCheck(std::vector<Plane> planes);
-	void UpdateIntersectionTest(XMFLOAT3 headposition, XMFLOAT3 gazedirection); //call this immediately after UpdateTransform
+	void UpdateIntersectionTest(PerspectiveTransform* pt); //call this immediately after UpdateTransform
 
 	bool Intersected();
 	float IntersectionDistance();

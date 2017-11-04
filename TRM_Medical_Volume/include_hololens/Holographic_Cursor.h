@@ -17,7 +17,7 @@ public:
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, ViewProjection* view_projection);
 	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext);
-	void Update(ID3D11Device* device, XMFLOAT3 head_position, XMFLOAT3 gaze_direction, XMFLOAT3 head_up_direction, float intersection_distance, long long currenttime); //Currently, this looks unnecessary.
+	void Update(ID3D11Device* device, PerspectiveTransform* pt, float intersection_distance, long long currenttime); //Currently, this looks unnecessary.
 	//Gets rid of all created resources
 	void ReleaseResources();
 

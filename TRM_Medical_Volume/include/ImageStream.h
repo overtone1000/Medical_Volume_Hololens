@@ -52,7 +52,7 @@ public:
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
 	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	void Update(ID3D11Device* device, XMFLOAT3 camera_position, XMFLOAT3 camera_direction, long long currenttime);
+	void Update(ID3D11Device* device, PerspectiveTransform* pt, long long currenttime);
 	//Gets rid of all created resources
 	void ReleaseResources();
 

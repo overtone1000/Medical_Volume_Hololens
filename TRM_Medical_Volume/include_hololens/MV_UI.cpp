@@ -214,32 +214,32 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			case 1: //Test
 			{TRM_utils::debug("Verbal request test functional if this output is visible."); }
 			break;
-			case 2: //Axial orientation
+			case 2: //Axial inherent_model_rotation
 			{TRM_utils::debug("Verbal request for axial orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
-			case 3: //Sagittal orientation
+			case 3: //Sagittal inherent_model_rotation
 			{TRM_utils::debug("Verbal request for sagittal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
-			case 4: //Coronal orientation
+			case 4: //Coronal inherent_model_rotation
 			{TRM_utils::debug("Verbal request for coronal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
-			case 5: //Default orientation
+			case 5: //Default inherent_model_rotation
 			{TRM_utils::debug("Verbal request for default orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
-			case 6: //Bottom orientation
+			case 6: //Bottom inherent_model_rotation
 			{TRM_utils::debug("Verbal request for bottom orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
-			case 7: //Side orientation
+			case 7: //Side inherent_model_rotation
 			{TRM_utils::debug("Verbal request for side orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(meters_ahead(spp,2.0f), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
@@ -451,7 +451,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 			case Medical_Volume_Hololens::RaycastingType::MIP:
 			{
 				med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
-				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for head CT summation raycaster
+				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for current_head_view CT summation raycaster
 				float adjust;
 				adjust = 0.75f*(float)med_vol->GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
 				min *= adjust;
@@ -463,7 +463,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 			case Medical_Volume_Hololens::RaycastingType::Summation:
 			{
 				med_vol->SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
-				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head CT MIP raycaster
+				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for current_head_view CT MIP raycaster
 				windowing_coefficient = (max - min) / 5.0;
 				med_vol->SetWindows((max + min) / 2.0f, max - min);
 				break;

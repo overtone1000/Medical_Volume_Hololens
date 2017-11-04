@@ -358,16 +358,19 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 		f = spp->Head->UpDirection;
 		head_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
 
+		PerspectiveTransform pt;
+		pt.Set(head_position, head_forward, head_up);
+
 		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
-		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, head_position, head_forward, head_up, currenttime);
-		image_stream->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, currenttime);
+		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, &pt, currenttime);
+		image_stream->Update(m_deviceResources->GetD3DDevice(), &pt, currenttime);
 
 		float distance = image_stream->IntersectionDistance();
 
 		if (distance >= 2.0f) { distance = 2.0f; }
 		if (distance <= 0.5f) { distance = 0.5f; }
 
-		cursor->Update(m_deviceResources->GetD3DDevice(), head_position, head_forward, head_up, distance, currenttime);
+		cursor->Update(m_deviceResources->GetD3DDevice(), &pt, distance, currenttime);
 	}
 
     // This sample uses default image stabilization settings, and does not set the focus point.

@@ -6,24 +6,6 @@
 
 using namespace DirectX;
 
-class ViewTransform
-{
-private :
-	XMFLOAT3 position = XMFLOAT3(0, 0, 0);
-	XMFLOAT3 forward = XMFLOAT3(0, 0, 1);
-	XMFLOAT3 up = XMFLOAT3(0, 1, 0);
-
-	XMMATRIX view_transform;
-	XMMATRIX inverse_view_transform;
-
-public:
-	ViewTransform(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up);
-	~ViewTransform();
-	void Update(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up);
-	XMMATRIX GetViewTransform();
-	XMMATRIX GetInverseViewTransform();
-};
-
 class Transform_Transition
 {
 public:
@@ -37,8 +19,8 @@ public:
 	struct TransformParameters
 	{
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
-		ViewTransform head;
-		ViewTransform orientation;
+		View current_head_view;
+		View inherent_model_rotation;
 	};
 
 	struct TransformState

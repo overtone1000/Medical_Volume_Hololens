@@ -223,10 +223,10 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.head.forward = head_forward;
-	transform.head.up = head_up;
-	transform.orientation.forward = orientation_view.forward;
-	transform.orientation.up = orientation_view.up;
+	transform.current_head_view.forward = head_forward;
+	transform.current_head_view.up = head_up;
+	transform.inherent_model_rotation.forward = orientation_view.forward;
+	transform.inherent_model_rotation.up = orientation_view.up;
 	model->SetTransform(transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
 }
@@ -237,16 +237,16 @@ void Medical_Volume_Hololens::ReorientSlice(long long currenttime)
 	Transform_Transition::View camview;
 	camview.forward = XMFLOAT3(0,0,1);
 	camview.up = XMFLOAT3(0,1,0);
-	OrientSliceTowardCamera(currenttime, camview);
+	OrientSliceTowardHead(currenttime, camview);
 }
 
 
-void Medical_Volume_Hololens::ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose ^ head)
+void Medical_Volume_Hololens::ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose ^ current_head_view)
 {
 	Transform_Transition::View camview;
-	camview.forward= XMFLOAT3(head->ForwardDirection.x, head->ForwardDirection.y, head->ForwardDirection.z);
-	camview.up= XMFLOAT3(head->UpDirection.x, head->UpDirection.y, head->UpDirection.z);
-	OrientSliceTowardCamera(currenttime,camview);
+	camview.forward= XMFLOAT3(current_head_view->ForwardDirection.x, current_head_view->ForwardDirection.y, current_head_view->ForwardDirection.z);
+	camview.up= XMFLOAT3(current_head_view->UpDirection.x, current_head_view->UpDirection.y, current_head_view->UpDirection.z);
+	OrientSliceTowardHead(currenttime,camview);
 }
 */
 void Medical_Volume_Hololens::SetDefaultWindows()
@@ -431,7 +431,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 			//TRM_utils::debug("Configuring transforms.");
 			//ConfigureTransforms(ratio, false); //DirectX usually uses a left-handed coordinate system, but the hololens does not.
 
-			//TRM_utils::debug("Building orientation pairs.");
+			//TRM_utils::debug("Building inherent_model_rotation pairs.");
 			//BuildOrientationPairs();
 
 			//TRM_utils::debug("Updating buffers.");
@@ -890,7 +890,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	testbutton.Render(deviceContext);
 }
 
-void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime)
+void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
 {
 	if (!RenderingEnabled())
 	{
@@ -921,13 +921,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 		}
 	}
 
-	Transform_Transition::View headview;
-	
-
-	headview.forward = head_forward;
-	headview.up = head_up;
-
-	Medical_Volume::Update(device, head_position, headview, currenttime);
+	Medical_Volume::Update(device, pt, currenttime);
 
 	if (updateMC)
 	{
@@ -970,7 +964,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	RayCastingTest1(device);
 	RayCastingTest2(device);
 
-	testbutton.Update(currenttime, head_position, headview.up, headview.forward);
+	testbutton.Update(currenttime, pt);
 }
 
 void Medical_Volume_Hololens::ReleaseResources()

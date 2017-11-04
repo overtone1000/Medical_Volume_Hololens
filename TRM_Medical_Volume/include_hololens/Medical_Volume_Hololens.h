@@ -68,14 +68,14 @@ public:
 	
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, XMFLOAT3 head_position, XMFLOAT3 head_forward, XMFLOAT3 head_up, long long currenttime);
+	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime);
 	
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
 
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime);
 	//void ReorientSlice(long long currenttime);
-	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ head);
+	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ current_head_view);
 
 	void SetDefaultWindows();
 	void SetWindows(float Center, float Width);

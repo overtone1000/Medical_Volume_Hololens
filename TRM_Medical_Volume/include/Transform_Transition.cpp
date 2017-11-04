@@ -7,10 +7,10 @@ Transform_Transition::Transform_Transition()
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
 	initialstate.transform.position = XMFLOAT3(0,0,0);
-	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
-	initialstate.transform.head.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.head.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.inherent_model_rotation.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.inherent_model_rotation.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.current_head_view.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.current_head_view.up = XMFLOAT3(0, 1, 0);
 
 	this->start = initialstate;
 	this->stop = initialstate;
@@ -82,14 +82,14 @@ Transform_Transition::TransformState Transform_Transition::FinalState()
 
 bool Transform_Transition::ParametersValid(TransformParameters par)
 {
-	if (DXMathHelper::xmfloat3_length(par.head.forward) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.head.up) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.orientation.forward) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par.orientation.up) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.current_head_view.forward) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.current_head_view.up) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.inherent_model_rotation.forward) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par.inherent_model_rotation.up) == 0) { return false; }
 	XMFLOAT3 cross;
-	DXMathHelper::xmfloat3_cross(par.head.forward, par.head.up, &cross);
+	DXMathHelper::xmfloat3_cross(par.current_head_view.forward, par.current_head_view.up, &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
-	DXMathHelper::xmfloat3_cross(par.orientation.forward, par.orientation.up, &cross);
+	DXMathHelper::xmfloat3_cross(par.inherent_model_rotation.forward, par.inherent_model_rotation.up, &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
 	return true;
 }
@@ -112,43 +112,11 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);
-	retval.transform.head.forward = DXMathHelper::xmfloat3_lerp(start.transform.head.forward, stop.transform.head.forward, along);
-	retval.transform.head.up = DXMathHelper::xmfloat3_lerp(start.transform.head.up, stop.transform.head.up, along);
-	retval.transform.orientation.forward = DXMathHelper::xmfloat3_lerp(start.transform.orientation.forward, stop.transform.orientation.forward, along);
-	retval.transform.orientation.up = DXMathHelper::xmfloat3_lerp(start.transform.orientation.up, stop.transform.orientation.up, along);
+	retval.transform.current_head_view.forward = DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.forward, stop.transform.current_head_view.forward, along);
+	retval.transform.current_head_view.up = DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.up, stop.transform.current_head_view.up, along);
+	retval.transform.inherent_model_rotation.forward = DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.forward, stop.transform.inherent_model_rotation.forward, along);
+	retval.transform.inherent_model_rotation.up = DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.up, stop.transform.inherent_model_rotation.up, along);
 	retval.time = thistime;
 
 	return retval;
-}
-
-ViewTransform::ViewTransform(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up)
-{
-	Update(position, foward, up);
-}
-
-ViewTransform::~ViewTransform()
-{
-}
-
-void ViewTransform::Update(XMFLOAT3 position, XMFLOAT3 forward, XMFLOAT3 up)
-{
-	this->position = position;
-	this->forward = forward;
-	this->up = up;
-
-	XMVECTOR position_vec = XMLoadFloat3(&position);
-	XMVECTOR forward_vec = XMLoadFloat3(&forward);
-	XMVECTOR up_vec = XMLoadFloat3(&up);
-	view_transform = XMMatrixLookAtRH(position_vec, forward_vec, up_vec);
-	inverse_view_transform = XMMatrixInverse(nullptr, view_transform);
-}
-
-XMMATRIX ViewTransform::GetInverseViewTransform()
-{
-	return view_transform;
-}
-
-XMMATRIX ViewTransform::GetViewTransform()
-{
-	return inverse_view_transform;
 }

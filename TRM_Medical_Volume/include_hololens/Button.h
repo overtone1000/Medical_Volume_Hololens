@@ -22,7 +22,7 @@ public:
 	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file);
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
-	void Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head_up_direction, XMFLOAT3 gaze_direction);
+	void Update(long long currenttime, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
 protected:
 	bool rendering_enabled = true;

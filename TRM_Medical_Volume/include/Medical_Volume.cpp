@@ -77,10 +77,10 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 
 
 
-void Medical_Volume::Update(ID3D11Device* device, XMFLOAT3 camera_position, Transform_Transition::View head_view, long long currenttime) //head_view should actually provide the vector from the camera to the center of the model
+void Medical_Volume::Update(ID3D11Device* device, PerspectiveTransform* pt, long long currenttime) //head_view should actually provide the vector from the camera to the center of the model
 {
 	model->UpdateCurrentTime(currenttime);
-	model->UpdateIntersectionTest(camera_position, head_view.forward);
+	model->UpdateIntersectionTest(pt);
 
 	switch (mode)
 	{
@@ -91,7 +91,7 @@ void Medical_Volume::Update(ID3D11Device* device, XMFLOAT3 camera_position, Tran
 	break;
 	case DisplayMode::OrientationSlice:
 	{
-		//TRM_utils::debug("Mode is orientation slice.");
+		//TRM_utils::debug("Mode is inherent_model_rotation slice.");
 		OrientSliceAlongOrientation(device);
 		//UpdateSliceBuffers(device); //This is called by orientslicealongorientation
 	}
@@ -105,7 +105,7 @@ void Medical_Volume::Update(ID3D11Device* device, XMFLOAT3 camera_position, Tran
 	case DisplayMode::FloatingSlice:
 	{
 
-		OrientSliceTowardCamera(head_view); //These probably both need to go eventually..
+		OrientSliceTowardHead(pt); //These probably both need to go eventually..
 		//UpdateSliceBuffers(device); //This probably needs to be more efficient
 		UpdateSliceBuffers2(device);
 	}
@@ -215,7 +215,7 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device* device, Slice_Orientation 
 	return mesh_slice.Update(device, vertices, vertexCount, indices, indexCount);
 }
 
-void Medical_Volume::OrientSliceTowardCamera()
+void Medical_Volume::OrientSliceTowardHead()
 {
 	SliceLocationParameters newstatus = slice_status;
 
@@ -238,20 +238,20 @@ void Medical_Volume::OrientSliceTowardCamera()
 	//Now rotate to face camera, first with the model rotation, then invert the camera transform...just like the model is done in the "UpdateCurrentTime" function
 	Transform_Transition::TransformState current_state = model->GetCurrentTransform();
 
-	XMVECTOR forward = XMLoadFloat3(&current_state.transform.orientation.forward);
-	XMVECTOR up = XMLoadFloat3(&current_state.transform.orientation.up);
+	XMVECTOR forward = XMLoadFloat3(&current_state.transform.inherent_model_rotation.forward);
+	XMVECTOR up = XMLoadFloat3(&current_state.transform.inherent_model_rotation.up);
 	XMMATRIX modelRotation = XMMatrixLookAtRH(head_position, forward, up);
 	XMMATRIX invertmodelRotation = XMMatrixInverse(nullptr, modelRotation);
 
-	forward = XMLoadFloat3(&current_state.transform.head.forward);
-	up = XMLoadFloat3(&current_state.transform.head.up);
+	forward = XMLoadFloat3(&current_state.transform.current_head_view.forward);
+	up = XMLoadFloat3(&current_state.transform.current_head_view.up);
 	XMMATRIX cameratransform1 = XMMatrixLookAtRH(head_position, forward, up);
 	XMMATRIX invertcameratransform1 = XMMatrixInverse(nullptr, cameratransform1);
 
-	forward = XMLoadFloat3(&slice_status.cam_adjustment.forward);
-	up = XMLoadFloat3(&slice_status.cam_adjustment.up);
-	XMMATRIX cameratransform2 = XMMatrixLookAtRH(head_position, forward, up);
-	XMMATRIX invertcameratransform2 = XMMatrixInverse(nullptr, cameratransform2);
+	//forward = XMLoadFloat3(&slice_status.cam_adjustment.forward);
+	//up = XMLoadFloat3(&slice_status.cam_adjustment.up);
+	//XMMATRIX cameratransform2 = XMMatrixLookAtRH(head_position, forward, up);
+	//XMMATRIX invertcameratransform2 = XMMatrixInverse(nullptr, cameratransform2);
 
 	//TRM_utils::debug("Reorienting slice by camera view");
 	//TRM_utils::debug("Cam adjustment 1 forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
@@ -262,11 +262,11 @@ void Medical_Volume::OrientSliceTowardCamera()
 	XMMATRIX totaltransform = XMMatrixIdentity();
 
 	//Confirmed working when placed BEFORE invertmodelrotation
-	totaltransform = XMMatrixMultiply(totaltransform, invertcameratransform2); //Invert the camera transform. This makes the plane move with the camera.	
+	totaltransform = XMMatrixMultiply(totaltransform, slice_status.cam_adjustment.GetInverseRotationTransform()); //Perform the inverse of the camera transform the last time the slice was set to face the camera.
 	//Confirmed working when placed AFTER invertcameratransform2
-	totaltransform = XMMatrixMultiply(totaltransform, cameratransform1); //Perform the first camera transform, then...
+	totaltransform = XMMatrixMultiply(totaltransform, cameratransform1); //Perform the current camera transform
 	//Confirmed working when alone.
-	totaltransform = XMMatrixMultiply(totaltransform, invertmodelRotation); //Invert the model transform. This makes the plane move opposite the model.
+	totaltransform = XMMatrixMultiply(totaltransform, invertmodelRotation); //Invert the model transform. This "undoes" the model rotation, which we don't want to impose upon the slice
 
 
 	for (int n = 0; n <= 2; n++)
@@ -312,10 +312,15 @@ void Medical_Volume::OrientSliceTowardCamera()
 	slice_status = newstatus;
 }
 
-void Medical_Volume::OrientSliceTowardCamera(Transform_Transition::View head_view)
+void Medical_Volume::OrientSliceTowardHead(PerspectiveTransform* pt)
 {
-	slice_status.cam_adjustment = head_view;
-	OrientSliceTowardCamera();
+	if (pt)
+	{
+		//slice_status.cam_adjustment = head_view;
+		//memcpy(&(slice_status.cam_adjustment), pt, sizeof(PerspectiveTransform));
+		slice_status.cam_adjustment = *pt;
+		OrientSliceTowardHead();
+	}
 }
 
 void Medical_Volume::OrientSliceAlongOrientation(ID3D11Device * device)

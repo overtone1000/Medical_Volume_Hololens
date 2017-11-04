@@ -58,8 +58,8 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
 	initialstate.transform.position = XMFLOAT3(0, 0, 2);
-	initialstate.transform.orientation.forward = XMFLOAT3(0, 0, 1);
-	initialstate.transform.orientation.up = XMFLOAT3(0, 1, 0);
+	initialstate.transform.inherent_model_rotation.forward = XMFLOAT3(0, 0, 1);
+	initialstate.transform.inherent_model_rotation.up = XMFLOAT3(0, 1, 0);
 	initialstate.transform.camera.forward = XMFLOAT3(0, 0, 1);
 	initialstate.transform.camera.up = XMFLOAT3(0, 1, 0);
 	*/
@@ -191,7 +191,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	//TRM_utils::debug("Finished ImageStream rednering.");
 }
 
-void ImageStream::Update(ID3D11Device * device, XMFLOAT3 camera_position, XMFLOAT3 camera_direction, long long currenttime)
+void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long long currenttime)
 {
 	if (!RenderingEnabled())
 	{
@@ -219,10 +219,10 @@ void ImageStream::Update(ID3D11Device * device, XMFLOAT3 camera_position, XMFLOA
 	
 	*/
 
-	UpdateIntersectionTest(camera_position,camera_direction);
+	UpdateIntersectionTest(pt);
 
 	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.
-	XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
+	//XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
 	
 	//This successfully positions the cursor 2 meters in front of the model when using the shader the performs model-to-world transform
 	//XMFLOAT3 cursorpos = XMFLOAT3(0, 0, 2);
@@ -908,10 +908,10 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.head.forward = cam_forward;
-	transform.head.up = cam_up;
-	transform.orientation.forward = orientation_view.forward;
-	transform.orientation.up = orientation_view.up;
+	transform.current_head_view.forward = cam_forward;
+	transform.current_head_view.up = cam_up;
+	transform.inherent_model_rotation.forward = orientation_view.forward;
+	transform.inherent_model_rotation.up = orientation_view.up;
 	SetTransform(transform, currenttime, 10000000);
 }
 

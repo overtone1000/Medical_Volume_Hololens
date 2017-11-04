@@ -116,6 +116,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MeshObjects.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\PanelModel.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\PerspectiveTransform.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\RegularGrid.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
@@ -172,6 +173,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MeshObjects.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\PanelModel.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\PerspectiveTransform.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\RegularGrid.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />

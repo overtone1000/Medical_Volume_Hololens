@@ -71,12 +71,13 @@ void Button::ReleaseResources()
 	mesh_texture.Release();
 }
 
-void Button::Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head_up_direction, XMFLOAT3 gaze_direction)
+void Button::Update(long long currenttime, PerspectiveTransform* pt)
 {
 	if (!(rendering_enabled && initialized))
 	{
 		return;
 	}
+	/*
 	XMFLOAT3 new_position_xm3 = anchor->GetObjectCenter(); //so this doesn't work because it's in the anchor's modelspace.
 	XMVECTOR new_position = XMLoadFloat3(&new_position_xm3);
 	new_position.m128_f32[3] = 1.0f;
@@ -96,6 +97,7 @@ void Button::Update(long long currenttime, XMFLOAT3 head_position, XMFLOAT3 head
 	SpatialObject::SetPosition_NoTransition(new_position_xm3);
 	SpatialObject::UpdateCurrentTime(currenttime);
 	IntersectableObject::UpdateIntersectionTest(head_position, gaze_direction);
+	*/
 }
 
 void Button::Render(ID3D11DeviceContext* deviceContext)

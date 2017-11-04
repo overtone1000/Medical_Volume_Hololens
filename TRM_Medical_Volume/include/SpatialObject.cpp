@@ -69,8 +69,8 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 		return;
 	}
 
-	//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.forward));
-	//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.orientation.up));
+	//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
+	//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
 	//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
 	//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
 
@@ -86,20 +86,20 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	XMMATRIX cameraDeRotation;
 
 	XMFLOAT3 zero = XMFLOAT3(0, 0, 0);
-	XMVECTOR eye = XMLoadFloat3(&zero);
+	XMVECTOR head = XMLoadFloat3(&zero);
 
 	XMFLOAT3 testvec;
 	float result;
-	DXMathHelper::xmfloat3_cross(current_transition_state.transform.orientation.forward, current_transition_state.transform.orientation.up, &testvec);
+	DXMathHelper::xmfloat3_cross(current_transition_state.transform.inherent_model_rotation.forward, current_transition_state.transform.inherent_model_rotation.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.orientation.forward);
-		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.orientation.up);
+		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.inherent_model_rotation.forward);
+		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.inherent_model_rotation.up);
 
-		modelRotation = XMMatrixLookAtRH(eye, focus, up);
-		//TRM_utils::debug("Successful orientation lookat.");
+		modelRotation = XMMatrixLookAtRH(head, focus, up);
+		//TRM_utils::debug("Successful inherent_model_rotation lookat.");
 	}
 	else
 	{
@@ -107,14 +107,14 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 		modelRotation = XMMatrixIdentity();
 	}
 
-	DXMathHelper::xmfloat3_cross(current_transition_state.transform.head.forward, current_transition_state.transform.head.up, &testvec);
+	DXMathHelper::xmfloat3_cross(current_transition_state.transform.current_head_view.forward, current_transition_state.transform.current_head_view.up, &testvec);
 	result = DXMathHelper::xmfloat3_length(testvec);
 	//TRM_utils::debug(TRM_utils::tostring(result));
 	if (result != 0.0f) //Protect against zeros
 	{
-		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.head.forward);
-		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.head.up);
-		cameraDeRotation = XMMatrixLookAtRH(eye, focus, up);
+		XMVECTOR focus = XMLoadFloat3(&current_transition_state.transform.current_head_view.forward);
+		XMVECTOR up = XMLoadFloat3(&current_transition_state.transform.current_head_view.up);
+		cameraDeRotation = XMMatrixLookAtRH(head, focus, up);
 		//TRM_utils::debug("Successful camera lookat.");
 		cameraDeRotation = XMMatrixInverse(nullptr, cameraDeRotation);
 		//TRM_utils::debug("Successful inversion.");
