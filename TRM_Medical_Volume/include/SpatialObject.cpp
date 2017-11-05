@@ -82,6 +82,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 
 	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
 
+	//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
 	XMMATRIX modelRotation;
 	XMMATRIX cameraDeRotation;
 	modelRotation = current_transition_state.transform.inherent_model_rotation.GetRotationTransform();
