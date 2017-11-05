@@ -166,8 +166,8 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	}
 
 	Button::ButtonParameters params;
-	params.width = 0.4;
-	params.height = 0.2;
+	params.width = 0.05;
+	params.height = 0.05;
 	std::wstring file(Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin());
 	file += L"\\Icons\\TestIcon.png";
 	testbutton.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);

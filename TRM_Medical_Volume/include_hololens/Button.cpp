@@ -20,6 +20,24 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	sampler = CreateSamplerState(device);
 	InitializeMesh(device,params);
 
+	//Create the blend state for depth buffering
+	D3D11_BLEND_DESC BlendState;
+	ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
+	for (int n = 0; n < 8; n++)
+	{
+		BlendState.RenderTarget[n].BlendEnable = TRUE;
+		BlendState.RenderTarget[n].BlendOp = D3D11_BLEND_OP_ADD;
+		BlendState.RenderTarget[n].BlendOpAlpha = D3D11_BLEND_OP_MAX;
+		BlendState.RenderTarget[n].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+		BlendState.RenderTarget[n].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+		BlendState.RenderTarget[n].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+		BlendState.RenderTarget[n].SrcBlendAlpha = D3D11_BLEND_ONE;
+		BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
+	}
+	DX::ThrowIfFailed(
+		device->CreateBlendState(&BlendState, &g_pBlendState)
+	);
+
 	//Texture
 	CreateTexture(device, texture_file);
 
