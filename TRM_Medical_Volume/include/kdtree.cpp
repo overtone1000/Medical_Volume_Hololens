@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "kdtree.h"
+#include "..\include_hololens\TreeMenu.h"
 
 const float kdtree::TerminalNodeRange = 2.0;
 

@@ -165,13 +165,9 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 		t.detach(); //Detach the thread so that it can operate after this function completes. Risks uncaught errors.
 	}
 
-	Button::ButtonParameters params;
-	params.width = 0.05;
-	params.height = 0.05;
-	std::wstring file(Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin());
-	file += L"\\Icons\\TestIcon.png";
-	testbutton.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	testbutton.SetAnchor((SpatialObject*)this->model);
+
+	menu.InitializeVolumeMenu(device, devicesupportsVPRT, view_projection, this->model); //(SpatialObject*)
+
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 	
 	m_loadingComplete = true;
@@ -885,7 +881,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 		mesh_raycast.Render(deviceContext, 2);
 	}
 
-	testbutton.Render(deviceContext);
+	menu.Render(deviceContext);
 }
 
 void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
@@ -962,7 +958,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	RayCastingTest1(device);
 	RayCastingTest2(device);
 
-	testbutton.Update(currenttime, pt);
+	menu.Update(currenttime, pt);
 }
 
 void Medical_Volume_Hololens::ReleaseResources()

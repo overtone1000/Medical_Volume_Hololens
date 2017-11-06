@@ -10,7 +10,7 @@
 #include "TextureFileOperations.h"
 #include <ViewProjection.h>
 
-#include "Button.h"
+#include "TreeMenu.h"
 
 /*
 To incorporate this class in a sample Hololens project:
@@ -183,6 +183,6 @@ private:
 	std::string GetVolumeFileName(); //temporary function
 
 private:
-	Button testbutton;
+	TreeMenu menu;
 };
 
