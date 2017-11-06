@@ -25,5 +25,10 @@ struct PixelInputType
 
 float4 main(PixelInputType input) : SV_TARGET
 {
-	return shaderTexture.Sample(SampleType, input.tex);
+	float4 retval = shaderTexture.Sample(SampleType, input.tex);
+	if (retval[3] == 0.0f)
+	{
+		discard;
+	}
+	return retval;
 }

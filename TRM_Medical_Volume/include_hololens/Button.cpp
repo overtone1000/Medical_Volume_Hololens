@@ -42,7 +42,10 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	CreateTexture(device, texture_file);
 
 	//Spatial stuff
-	SpatialObject::InitializeSpatialObject(device, XMFLOAT3(0, 0, 0));
+	float radius;
+	radius = params.width / 2.0f;
+	if (params.height / 2.0f > radius) { radius = params.height / 2.0f; }
+	SpatialObject::InitializeSpatialObject(device, XMFLOAT3(0, 0, 0), radius);
 
 	std::vector<IntersectableObject::Plane> planes_to_check;
 	Plane p;
@@ -52,7 +55,9 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	planes_to_check.push_back(p);
 	IntersectableObject::SetPlanesToCheck(planes_to_check);
 
-	
+	this->SetObjectCenter(XMFLOAT3(0, 0, 0));
+
+	model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
 
 	initialized = true;
 }
@@ -102,10 +107,39 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	//new_position = XMVector4Transform(new_position, anchor->GetCurrentTransform().transform.position); //need to transform it. probably should move this to a function...
 	//XMStoreFloat3(&new_position_xm3, new_position);
 
+	XMVECTOR anchor_position = XMLoadFloat3(&(XMFLOAT3(anchor->GetCurrentTransform().transform.position)));
+
+	XMVECTOR head_position = XMLoadFloat3(&pt->GetOrigin());
+	XMVECTOR original_forward = XMLoadFloat3(&pt->GetForward());
+	XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
+
+	XMVECTOR length = XMVector3Length(difference);
+	float radius;
+	XMStoreFloat(&radius, length);
+
+	float displacement = (this->GetObjectRadius() + anchor->GetObjectRadius())*1.1f; //half a meter for now
+	float angle = -displacement/radius;
+
+	XMVECTOR rotation_axis = XMLoadFloat3(&pt->GetUp());
+
+	XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
+
+	difference = XMVector3Transform(difference, rotation_matrix);
+	XMVECTOR new_forward = XMVector3Transform(original_forward, rotation_matrix);
+	XMFLOAT3 new_forward_f3;
+	XMStoreFloat3(&new_forward_f3, new_forward);
+
+	XMVECTOR final_position = XMVectorAdd(head_position, difference);
+	XMFLOAT3 final_position_f3;
+	XMStoreFloat3(&final_position_f3,final_position);
+
+	PerspectiveTransform new_pt;
+	new_pt.Set(pt->GetOrigin(), new_forward_f3, pt->GetUp());
+
 	Transform_Transition::TransformParameters tp;
-	tp.position = anchor->GetCurrentTransform().transform.position;
-	tp.current_head_view = *pt;
-	tp.inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
+	tp.position = final_position_f3;
+	tp.current_head_view = new_pt;
+	tp.inherent_model_rotation = model_pt;
 	SpatialObject::SetTransform(&tp, currenttime, 0);
 	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
 	SpatialObject::UpdateCurrentTime(currenttime);

@@ -15,7 +15,7 @@ public:
 	ID3D11Buffer** ModelWorldTransformBuffer();
 
 	//Mandatory functions for children
-	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center);
+	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center, float radius);
 	void ReleaseResources();
 	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
 	void UpdateCurrentTime(long long  currenttime); //call this at the beginning of the child's update function
@@ -24,6 +24,8 @@ public:
 	//Center functions
 	XMFLOAT3 GetObjectCenter();
 	void SetObjectCenter(XMFLOAT3 center);
+	float GetObjectRadius();
+	void SetObjectRadius(float r);
 
 	//Transitioner functions
 	void SetPosition_NoTransition(DirectX::XMFLOAT3 position);
@@ -54,6 +56,7 @@ private:
 	ID3D11Buffer* m_modelworldtransformbuffer = nullptr;
 
 	XMFLOAT3 object_center=XMFLOAT3(0,0,0);
+	float object_radius = 0.0f;
 
 	Transform_Transition transitioner;
 

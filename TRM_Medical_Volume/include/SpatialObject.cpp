@@ -1,9 +1,10 @@
 #include "pch.h"
 #include "SpatialObject.h"
 
-void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center)
+void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center, float radius)
 {
 	SetObjectCenter(center);
+	SetObjectRadius(radius);
 	//Create the dynamic model-world transform buffer
 	if (m_modelworldtransformbuffer != nullptr)
 	{
@@ -117,6 +118,16 @@ XMFLOAT3 SpatialObject::GetObjectCenter()
 void SpatialObject::SetObjectCenter(XMFLOAT3 center)
 {
 	object_center = center;
+}
+
+float SpatialObject::GetObjectRadius()
+{
+	return object_radius;
+}
+
+void SpatialObject::SetObjectRadius(float r)
+{
+	object_radius = r;
 }
 
 XMFLOAT3 SpatialObject::GetNextPosition()

@@ -97,7 +97,20 @@ void SpatialModel::InitializeSpatialModel(ID3D11Device * device, ModelParameters
 	model_center = XMVector4Transform(model_center, stransforms_for_DXfunctions.textureToModelspace);
 	XMFLOAT3 model_center_xmf3;
 	XMStoreFloat3(&model_center_xmf3, model_center);
-	SpatialObject::InitializeSpatialObject(device, model_center_xmf3);
+
+	XMVECTOR model_corner;
+	float radius = 0;
+	for (int n = 0; n < 8; n++)
+	{
+		XMVECTOR model_corner = XMVector4Transform(XMLoadFloat4(&texturespace_corners[n]), stransforms_for_DXfunctions.textureToModelspace);
+		XMVECTOR difference = XMVectorSubtract(model_corner, model_center);
+		XMVECTOR length = XMVector3Length(difference);
+		float len;
+		XMStoreFloat(&len, length);
+		if (len > radius) { radius = len; }
+	}
+	
+	SpatialObject::InitializeSpatialObject(device, model_center_xmf3, radius);
 
 	std::vector<IntersectableObject::Plane> planes_to_check;
 	for (int n = 0; n < 6; n++)

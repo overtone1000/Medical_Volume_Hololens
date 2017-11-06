@@ -52,4 +52,6 @@ private:
 	};
 	Mesh<VertexType_tex> mesh_texture;
 	void InitializeMesh(ID3D11Device * device, ButtonParameters params);
+
+	PerspectiveTransform model_pt;
 };
