@@ -1038,7 +1038,7 @@ SpatialModel* Medical_Volume::CreateRegularGridModel(ID3D11Device * device, floa
 {
 	RegularGridConfiguration* config = (RegularGridConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
 
-	//Initialize the RegularGrid parent class using the t3D->volumedata information
+	//Initialize the RegularGrid anchor class using the t3D->volumedata information
 	RegularGrid::RegularGridSpatialParameters spatial_parameters;
 	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
 	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;
@@ -1063,7 +1063,7 @@ SpatialModel* Medical_Volume::CreateSectionedPyramidModel(ID3D11Device * device,
 {
 	SectionedPyramidConfiguration* config = (SectionedPyramidConfiguration*)this->t3D->volumedata.GetSpatialConfiguration();
 
-	//Initialize the RegularGrid parent class using the t3D->volumedata information
+	//Initialize the RegularGrid anchor class using the t3D->volumedata information
 	RegularGrid::RegularGridSpatialParameters spatial_parameters;
 	spatial_parameters.model_voxelcounts[0] = this->t3D->volumedata.width;
 	spatial_parameters.model_voxelcounts[1] = this->t3D->volumedata.height;

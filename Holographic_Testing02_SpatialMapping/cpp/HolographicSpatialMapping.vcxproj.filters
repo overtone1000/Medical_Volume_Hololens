@@ -650,7 +650,16 @@
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Icons\TestIcon.png">
+    <Image Include="Icons\Icon base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scaling.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Windowing.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
   </ItemGroup>

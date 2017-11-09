@@ -29,13 +29,13 @@ void Panel::InitializeSpatialModel(ID3D11Device * device, PanelSpatialParameters
 		modelspace_parameters.corners[n] = XMVector4Transform(texturespace_parameters.corners[n], stransforms_for_DXfunctions.textureToModelspace);
 	}
 
-	//Run the parent class initialization
+	//Run the anchor class initialization
 	SpatialModel::ModelParameters m_params;
 	m_params.type = SpatialConfiguration::ModelTypes::Panel;
 	m_params.voxelcounts[0] = params.model_pixelcounts[0];
 	m_params.voxelcounts[1] = params.model_pixelcounts[1];
 	m_params.voxelcounts[2] = 1;
-	SpatialModel::InitializeSpatialModel(device, m_params); //After the transforms have been initialize, run the parent function
+	SpatialModel::InitializeSpatialModel(device, m_params); //After the transforms have been initialize, run the anchor function
 }
 
 void Panel::ConfigureTransforms(PanelSpatialParameters params)

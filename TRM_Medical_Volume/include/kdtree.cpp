@@ -466,7 +466,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 
 	//Shouldn't do this. Let the Map_and_Trim function get rid of empty nodes
 	//But need another way to define minsplit and maxsplit
-	//Should just subdivide the parent's range into smaller pieces and divide it evenly
+	//Should just subdivide the anchor's range into smaller pieces and divide it evenly
 	if (InitializationLeaves.size() <= 1) //if there is only one leaf
 	{
 		this->Type = NodeType::Terminal;

@@ -15,22 +15,30 @@ void MenuNode::ReleaseResources()
 {
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
-		(*it)->ReleaseResources();
-		delete (*it);
-		(*it) = nullptr;
+		if (*it)
+		{
+			(*it)->ReleaseResources();
+			delete (*it);
+			(*it) = nullptr;
+		}
 	}
 	children.clear();
 }
 
 void MenuNode::SetParent(SpatialObject * parent)
 {
-	this->parent = parent;
+	this->anchor = parent;
 }
 
 void MenuNode::InitializeButton(ID3D11Device * device, Button::ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring file)
 {
 	this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	this_node_button.SetAnchor(parent);
+	this_node_button.SetAnchor(anchor);
+}
+
+void MenuNode::SetModelRotationAxis(float clockface_angle)
+{
+	rotation_axis = XMVectorSet(cos(clockface_angle), sin(clockface_angle), 0.0f, 0.0f);
 }
 
 void MenuNode::AddNode(MenuNode* newnode)
@@ -38,49 +46,132 @@ void MenuNode::AddNode(MenuNode* newnode)
 	children.push_back(newnode);
 }
 
-void MenuNode::Update(long long currenttime, PerspectiveTransform * pt)
+void MenuNode::Update(long long currenttime, PerspectiveTransform * headview)
 {
-	this_node_button.Update(currenttime,pt);
-	for (auto it = children.begin(); it != children.end(); it++)
+	//Only called by the parent node. Maybe take it out and put it in inherited classes...
+	if (enabled)
 	{
-		(*it)->Update(currenttime, pt);
+		XMVECTOR anchor_position = XMLoadFloat3(&(anchor->GetObjectCenter()));
+		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
+		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
+		XMVECTOR length = XMVector3Length(difference);
+		float radius;
+		XMStoreFloat(&radius, length);
+
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Update(currenttime, headview, anchor->GetObjectRadius(), radius);
+		}
 	}
 }
 
 void MenuNode::Render(ID3D11DeviceContext * deviceContext)
 {
-	this_node_button.Render(deviceContext);
-	for (auto it = children.begin(); it != children.end(); it++)
+	if (enabled)
 	{
-		(*it)->Render(deviceContext);
+			this_node_button.Render(deviceContext);
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Render(deviceContext);
+		}
+	}
+}
+
+void MenuNode::Show()
+{
+	enabled = true;
+}
+
+void MenuNode::Hide()
+{
+	enabled = false;
+}
+
+void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance)
+{
+	if (enabled)
+	{
+		float displacement_distance = (this_node_button.GetObjectRadius()*1.1f + total_displacement_from_anchor);
+		float angle = -displacement_distance / head_to_anchor_distance;
+
+		XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
+
+		XMVECTOR head_to_anchor = XMVectorSet(0, 0, head_to_anchor_distance, 0);
+		XMVECTOR new_forward = XMVector3Transform(head_to_anchor, rotation_matrix);
+
+		XMVECTOR displacement = XMVector3Transform(head_to_anchor, rotation_matrix);
+		//subtract displacement from head_to_anchor to get the pseudo-position of the head for the look-at matrix
+		displacement = XMVectorSubtract(head_to_anchor,displacement);
+		
+		XMFLOAT3 new_forward_f3;
+		XMStoreFloat3(&new_forward_f3, new_forward);
+
+		XMFLOAT3 head_position_f3;
+		XMStoreFloat3(&head_position_f3, displacement);
+
+		XMFLOAT3 up_f3;
+		XMStoreFloat3(&up_f3, rotation_axis);
+
+		PerspectiveTransform new_model_pt;
+
+		up_f3 = XMFLOAT3(0, 1, 0);
+		new_forward_f3 = XMFLOAT3(0, 0, -1);
+		head_position_f3 = XMFLOAT3(0, 0, 0);
+		new_model_pt.Set(head_position_f3, new_forward_f3, up_f3);
+		this_node_button.Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
+
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Update(currenttime, headview, anchor->GetObjectRadius(), displacement_distance);
+		}
 	}
 }
 
 
 
-TreeMenu::TreeMenu()
+MedicalVolumeMenu::MedicalVolumeMenu()
 {
 }
 
-TreeMenu::~TreeMenu()
+MedicalVolumeMenu::~MedicalVolumeMenu()
 {
 	MenuNode::ReleaseResources();
 }
 
-void TreeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor)
+void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor)
 {
+	this->Show();
 	this->SetParent(anchor);
-
-	MenuNode* testnode=new MenuNode();
-	testnode->SetParent(anchor);
 	
 	Button::ButtonParameters params;
 	params.width = 0.05;
 	params.height = 0.05;
-	std::wstring file(Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin());
-	file += L"\\Icons\\TestIcon.png";
+	std::wstring file;
 	
+	MenuNode* testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file += L"\\Icons\\Move.png";
 	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->SetModelRotationAxis(0);
+	testnode->Show();
+	this->AddNode(testnode);
 
+	testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file += L"\\Icons\\Scaling.png";
+	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->SetModelRotationAxis(XM_PI/4.0f);
+	testnode->Show();
+	this->AddNode(testnode);
+
+	testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file += L"\\Icons\\Windowing.png";
+	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->SetModelRotationAxis(-XM_PI / 4.0f);
+	testnode->Show();
 	this->AddNode(testnode);
 }

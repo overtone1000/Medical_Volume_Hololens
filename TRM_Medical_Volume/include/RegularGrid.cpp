@@ -34,11 +34,11 @@ void RegularGrid::InitializeSpatialModel(ID3D11Device * device, RegularGridSpati
 		modelspace_parameters.corners[n] = XMVector4Transform(texturespace_parameters.corners[n], stransforms_for_DXfunctions.textureToModelspace);
 	}
 
-	//Run the parent class initialization
+	//Run the anchor class initialization
 	SpatialModel::ModelParameters m_params;
 	m_params.type = SpatialConfiguration::ModelTypes::RegularGrid;
 	memcpy(m_params.voxelcounts, spatial_parameters.model_voxelcounts, sizeof(m_params.voxelcounts));
-	SpatialModel::InitializeSpatialModel(device, m_params); //After the transforms have been initialize, run the parent function
+	SpatialModel::InitializeSpatialModel(device, m_params); //After the transforms have been initialize, run the anchor function
 }
 
 XMFLOAT3 RegularGrid::modelspace_dimensions(RegularGridSpatialParameters rg_spatial_parameters)

@@ -183,6 +183,6 @@ private:
 	std::string GetVolumeFileName(); //temporary function
 
 private:
-	TreeMenu menu;
+	MedicalVolumeMenu menu;
 };
 

@@ -84,24 +84,24 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
 
 	//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
-	XMMATRIX modelRotation;
+	XMMATRIX modelTransform;
 	XMMATRIX cameraDeRotation;
-	modelRotation = current_transition_state.transform.inherent_model_rotation.GetRotationTransform();
+	modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
 	cameraDeRotation = current_transition_state.transform.current_head_view.GetInverseRotationTransform();
 
-	XMMATRIX modelTransform;
-	modelTransform = XMMatrixMultiply(translation_to_modelcenter, modelRotation);
-	modelTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
-	modelTransform = XMMatrixMultiply(modelTransform, worldTranslation); //Now translate within space after rotation around the center
+	XMMATRIX objecttoworldTransform;
+	objecttoworldTransform = XMMatrixMultiply(translation_to_modelcenter, modelTransform);
+	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, cameraDeRotation);
+	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, worldTranslation); //Now translate within space after rotation around the center
 
 
-	dtransforms_for_DXfunctions.objectToWorld = modelTransform;
+	dtransforms_for_DXfunctions.objectToWorld = objecttoworldTransform;
 	dtransforms_for_shaders.objectToWorld = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld);
-	dtransforms_for_DXfunctions.worldToObject = XMMatrixInverse(nullptr, modelTransform);
+	dtransforms_for_DXfunctions.worldToObject = XMMatrixInverse(nullptr, objecttoworldTransform);
 	dtransforms_for_shaders.worldToObject = XMMatrixTranspose(dtransforms_for_DXfunctions.worldToObject);
 
 	XMMATRIX normalTransform;
-	normalTransform = XMMatrixMultiply(modelRotation, cameraDeRotation);
+	normalTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
 	dtransforms_for_DXfunctions.objectToWorld_normal = normalTransform;
 	dtransforms_for_shaders.objectToWorld_normal = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld_normal);
 	dtransforms_for_DXfunctions.worldToObject_normal = XMMatrixInverse(nullptr, normalTransform);

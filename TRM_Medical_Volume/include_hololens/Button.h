@@ -18,11 +18,10 @@ public:
 		float width;
 		float height;
 	};
-
 	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file);
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
-	void Update(long long currenttime, PerspectiveTransform* pt);
+	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
 protected:
 	bool rendering_enabled = true;
@@ -53,5 +52,5 @@ private:
 	Mesh<VertexType_tex> mesh_texture;
 	void InitializeMesh(ID3D11Device * device, ButtonParameters params);
 
-	PerspectiveTransform model_pt;
+	//PerspectiveTransform model_pt;
 };

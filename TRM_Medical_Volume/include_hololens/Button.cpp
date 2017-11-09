@@ -57,7 +57,7 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 
 	this->SetObjectCenter(XMFLOAT3(0, 0, 0));
 
-	model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
+	//model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
 
 	initialized = true;
 }
@@ -94,7 +94,7 @@ void Button::ReleaseResources()
 	mesh_texture.Release();
 }
 
-void Button::Update(long long currenttime, PerspectiveTransform* pt)
+void Button::Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* headview)
 {
 	if (!(rendering_enabled && initialized))
 	{
@@ -107,43 +107,16 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	//new_position = XMVector4Transform(new_position, anchor->GetCurrentTransform().transform.position); //need to transform it. probably should move this to a function...
 	//XMStoreFloat3(&new_position_xm3, new_position);
 
-	XMVECTOR anchor_position = XMLoadFloat3(&(XMFLOAT3(anchor->GetCurrentTransform().transform.position)));
-
-	XMVECTOR head_position = XMLoadFloat3(&pt->GetOrigin());
-	XMVECTOR original_forward = XMLoadFloat3(&pt->GetForward());
-	XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
-
-	XMVECTOR length = XMVector3Length(difference);
-	float radius;
-	XMStoreFloat(&radius, length);
-
-	float displacement = (this->GetObjectRadius() + anchor->GetObjectRadius())*1.1f; //half a meter for now
-	float angle = -displacement/radius;
-
-	XMVECTOR rotation_axis = XMLoadFloat3(&pt->GetUp());
-
-	XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
-
-	difference = XMVector3Transform(difference, rotation_matrix);
-	XMVECTOR new_forward = XMVector3Transform(original_forward, rotation_matrix);
-	XMFLOAT3 new_forward_f3;
-	XMStoreFloat3(&new_forward_f3, new_forward);
-
-	XMVECTOR final_position = XMVectorAdd(head_position, difference);
-	XMFLOAT3 final_position_f3;
-	XMStoreFloat3(&final_position_f3,final_position);
-
-	PerspectiveTransform new_pt;
-	new_pt.Set(pt->GetOrigin(), new_forward_f3, pt->GetUp());
+	
 
 	Transform_Transition::TransformParameters tp;
-	tp.position = final_position_f3;
-	tp.current_head_view = new_pt;
-	tp.inherent_model_rotation = model_pt;
+	tp.position = button_position;
+	tp.current_head_view = *headview;
+	tp.inherent_model_rotation = *modelview;
 	SpatialObject::SetTransform(&tp, currenttime, 0);
 	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(pt);
+	IntersectableObject::UpdateIntersectionTest(headview);
 
 
 	/*
@@ -153,8 +126,8 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	new_position = XMVector4Transform(new_position, anchor->dtransforms_for_DXfunctions.objectToWorld); //need to transform it. probably should move this to a function...
 	XMStoreFloat3(&new_position_xm3, new_position);
 	XMVECTOR forward; XMVECTOR up;
-	forward = XMLoadFloat3(&(pt->GetForward()));
-	up = XMLoadFloat3(&(pt->GetUp()));
+	forward = XMLoadFloat3(&(headview->GetForward()));
+	up = XMLoadFloat3(&(headview->GetUp()));
 	XMVECTOR right = XMVector3Cross(forward, up);
 	right = XMVector3Normalize(right);
 	XMFLOAT3 right_xmf3;
@@ -166,7 +139,7 @@ void Button::Update(long long currenttime, PerspectiveTransform* pt)
 	
 	SpatialObject::SetPosition_NoTransition(final_position);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(pt);
+	IntersectableObject::UpdateIntersectionTest(headview);
 	*/
 	
 }
