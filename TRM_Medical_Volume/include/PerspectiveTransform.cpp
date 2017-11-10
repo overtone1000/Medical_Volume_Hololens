@@ -3,17 +3,19 @@
 
 void PerspectiveTransform::Calculate()
 {
-	XMVECTOR position_vec = XMLoadFloat3(&perspective_origin);
-	XMVECTOR forward_vec = XMLoadFloat3(&forward);
-	XMVECTOR up_vec = XMLoadFloat3(&up);
-	
-	perspectiveTransform = XMMatrixLookAtRH(position_vec, forward_vec, up_vec);
-	inverse_PerspectiveTransform = XMMatrixInverse(nullptr, perspectiveTransform);
-
 	XMFLOAT3 zero(0, 0, 0);
 	XMVECTOR zer = XMLoadFloat3(&zero);
-	rotationTransform = XMMatrixLookAtRH(zer, forward_vec, up_vec);
+	XMVECTOR focus_vec = XMLoadFloat3(&forward);
+	XMVECTOR up_vec = XMLoadFloat3(&up);
+
+	rotationTransform = XMMatrixLookAtRH(zer, focus_vec, up_vec);
 	inverse_rotationTransform = XMMatrixInverse(nullptr, rotationTransform);
+
+	XMVECTOR position_vec = XMLoadFloat3(&perspective_origin);
+	focus_vec = XMVectorAdd(position_vec, focus_vec);
+
+	perspectiveTransform = XMMatrixLookAtRH(position_vec, focus_vec, up_vec);
+	inverse_PerspectiveTransform = XMMatrixInverse(nullptr, perspectiveTransform);
 }
 
 XMMATRIX PerspectiveTransform::GetPerspectiveTransform()

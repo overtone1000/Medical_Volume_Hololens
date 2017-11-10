@@ -30,6 +30,9 @@ private:
 	Button this_node_button;
 	XMVECTOR rotation_axis;
 	std::vector<MenuNode*> children;
+
+	static const XMVECTORF32 model_up;
+	static const XMFLOAT3 model_up_f3;
 };
 
 class MedicalVolumeMenu : public MenuNode

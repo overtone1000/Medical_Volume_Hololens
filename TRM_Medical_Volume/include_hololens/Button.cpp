@@ -357,16 +357,16 @@ void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)
 	std::vector<VertexType_tex> vertices;
 	std::vector<unsigned long> indices;
 	VertexType_tex vert;
-	vert.position = XMFLOAT3(-params.width / 2.0f, params.height / 2.0f, 0);
+	vert.position = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
 	vert.texture = XMFLOAT2(0, 0);
 	vertices.push_back(vert);
-	vert.position = XMFLOAT3(params.width / 2.0f, params.height / 2.0f, 0);
+	vert.position = XMFLOAT3(params.width / 2.0f, -params.height / 2.0f, 0);
 	vert.texture = XMFLOAT2(1, 0);
 	vertices.push_back(vert);
-	vert.position = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
+	vert.position = XMFLOAT3(-params.width / 2.0f, params.height / 2.0f, 0);
 	vert.texture = XMFLOAT2(0, 1);
 	vertices.push_back(vert);
-	vert.position = XMFLOAT3(params.width / 2.0f, -params.height / 2.0f, 0);
+	vert.position = XMFLOAT3(params.width / 2.0f, params.height / 2.0f, 0);
 	vert.texture = XMFLOAT2(1, 1);
 	vertices.push_back(vert);
 

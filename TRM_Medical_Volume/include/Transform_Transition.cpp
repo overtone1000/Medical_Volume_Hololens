@@ -110,12 +110,12 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);
 	retval.transform.current_head_view.Set(
-		XMFLOAT3(0,0,0),
+		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetOrigin(), stop.transform.current_head_view.GetOrigin(), along),
 		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetForward(), stop.transform.current_head_view.GetForward(), along),
 		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetUp(), stop.transform.current_head_view.GetUp(), along)
 		);
 	retval.transform.inherent_model_rotation.Set(
-		XMFLOAT3(0,0,0),
+		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetOrigin(), stop.transform.inherent_model_rotation.GetOrigin(), along),
 		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetForward(), stop.transform.inherent_model_rotation.GetForward(), along),
 		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetUp(), stop.transform.inherent_model_rotation.GetUp(), along)
 		);
