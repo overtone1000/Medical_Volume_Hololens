@@ -15,12 +15,25 @@ public:
 	};
 
 	void SetPlanesToCheck(std::vector<Plane> planes);
-	void UpdateIntersectionTest(PerspectiveTransform* pt); //call this immediately after UpdateTransform
+	void UpdateIntersectionTest(long long currenttime, PerspectiveTransform* pt); //call this immediately after UpdateTransform
 
-	bool Intersected();
+	bool IsIntersected();
 	float IntersectionDistance();
 
+	static IntersectableObject* GetFocusedObject();
+	static void BeginFocusCheck();
+	static void FinishFocusCheck(long long currenttime);
+	
+public:
+	virtual void Tapped(long long currenttime) = 0;
+protected:
+	virtual void AcquiredFocus(long long currenttime) = 0;
+	virtual void LostFocus(long long currenttime) = 0;
+
 private:
+	static IntersectableObject* focused_object;
+	static IntersectableObject* previous_focused_object;
+
 	std::vector<Plane> planes_to_check;
 	struct RayPlaneIntersectionSolution
 	{

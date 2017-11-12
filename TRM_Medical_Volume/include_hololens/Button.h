@@ -7,8 +7,15 @@
 #include "IntersectableObject.h"
 #include "Wincodec.h" //For image processing for texture creation
 
+
 class Button : public IntersectableObject
 {
+public:
+	void Tapped(long long currenttime);
+protected:
+	void AcquiredFocus(long long currenttime);
+	void LostFocus(long long currenttime);
+
 public:
 	Button();
 	~Button();
@@ -23,6 +30,9 @@ public:
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
+
+	
+
 protected:
 	bool rendering_enabled = true;
 	bool initialized = false;
@@ -33,7 +43,9 @@ protected:
 
 	SpatialObject* anchor;
 
+
 private:
+	
 	ID3D11BlendState* g_pBlendState = nullptr; //This should probably be a shared object.
 	ShaderSet_Hololens t_shader; //These should also probably be shared eventually...
 	ID3D11SamplerState* sampler = nullptr; //This should probably be shared.

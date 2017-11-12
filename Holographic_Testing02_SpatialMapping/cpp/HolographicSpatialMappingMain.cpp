@@ -361,14 +361,21 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 		PerspectiveTransform pt;
 		pt.Set(head_position, head_forward, head_up);
 
-		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //This makes medical_volume go to the correct position...
+		IntersectableObject::BeginFocusCheck(); //Before updating anything that contains intersectable objects, start focus check
 		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, &pt, currenttime);
 		image_stream->Update(m_deviceResources->GetD3DDevice(), &pt, currenttime);
+		IntersectableObject::FinishFocusCheck(currenttime); //After the last intersectable objects have been updated, end focus check
 
-		float distance = image_stream->IntersectionDistance();
-
+		IntersectableObject* focused_object = IntersectableObject::GetFocusedObject();
+		float distance = FLT_MAX;
+		if (focused_object)
+		{
+			distance = focused_object->IntersectionDistance();
+		}
 		if (distance >= 2.0f) { distance = 2.0f; }
 		if (distance <= 0.5f) { distance = 0.5f; }
+
+		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //Update MVUI after intersectable object testing so that the right object is set as the focus.
 
 		cursor->Update(m_deviceResources->GetD3DDevice(), &pt, distance, currenttime);
 	}

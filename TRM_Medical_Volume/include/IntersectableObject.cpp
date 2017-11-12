@@ -1,12 +1,15 @@
 #include "pch.h"
 #include "IntersectableObject.h"
 
+IntersectableObject* IntersectableObject::focused_object = nullptr;
+IntersectableObject* IntersectableObject::previous_focused_object = nullptr;
+
 void IntersectableObject::SetPlanesToCheck(std::vector<Plane> planes)
 {
 	planes_to_check=std::vector<Plane>(planes);
 }
 
-void IntersectableObject::UpdateIntersectionTest(PerspectiveTransform* pt)
+void IntersectableObject::UpdateIntersectionTest(long long currenttime, PerspectiveTransform* pt)
 {
 	//XMVECTOR describing the plane coefficients (A, B, C, D) for the plane equation Ax+By+Cz+D=0
 
@@ -87,22 +90,60 @@ void IntersectableObject::UpdateIntersectionTest(PerspectiveTransform* pt)
 			*/
 
 			intersected = true;
+			
 			if (solution.rayplanespace_intersection.x < intersectiondistance)
 			{
 				intersectiondistance = solution.rayplanespace_intersection.x;
 			}
 
+			if (focused_object)
+			{
+				if (focused_object->IntersectionDistance() < this->IntersectionDistance())
+				{
+					focused_object = this;
+				}
+			}
+			else
+			{
+				focused_object = this;
+			}
 		}
 	}
 }
 
-bool IntersectableObject::Intersected()
+bool IntersectableObject::IsIntersected()
 {
 	return intersected;
 }
 float IntersectableObject::IntersectionDistance()
 {
 	return intersectiondistance;
+}
+
+IntersectableObject * IntersectableObject::GetFocusedObject()
+{
+	return focused_object;
+}
+
+void IntersectableObject::BeginFocusCheck()
+{
+	previous_focused_object = focused_object;
+	focused_object = nullptr;
+}
+
+void IntersectableObject::FinishFocusCheck(long long currenttime)
+{
+	if (previous_focused_object != focused_object)
+	{
+		if (previous_focused_object)
+		{
+			previous_focused_object->LostFocus(currenttime);
+		}
+		if (focused_object)
+		{
+			focused_object->AcquiredFocus(currenttime);
+		}
+	}
 }
 
 IntersectableObject::RayPlaneIntersectionSolution IntersectableObject::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, Plane p)

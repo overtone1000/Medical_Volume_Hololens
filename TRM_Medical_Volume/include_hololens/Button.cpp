@@ -1,6 +1,21 @@
 #include "pch.h"
 #include "Button.h"
 
+void Button::Tapped(long long currenttime)
+{
+	TRM_utils::debug("Button tapped.");
+}
+
+void Button::AcquiredFocus(long long currenttime)
+{
+	TRM_utils::debug("Button gained focus.");
+}
+
+void Button::LostFocus(long long currenttime)
+{
+	TRM_utils::debug("Button lost focus.");
+}
+
 Button::Button() :
 	mesh_texture(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK)
 {
@@ -116,7 +131,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 	SpatialObject::SetTransform(&tp, currenttime, 0);
 	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(headview);
+	IntersectableObject::UpdateIntersectionTest(currenttime, headview);
 
 
 	/*
@@ -176,6 +191,8 @@ void Button::Render(ID3D11DeviceContext* deviceContext)
 
 	mesh_texture.Render(deviceContext, 2);
 }
+
+
 
 void Button::InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT)
 {

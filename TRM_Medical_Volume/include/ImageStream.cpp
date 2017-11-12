@@ -167,7 +167,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 	//TRM_utils::debug("Rendering lines.");
 	cline_shader_hl.PushToContext(deviceContext);
-	if (Intersected())
+	if (this->IsIntersected())
 	{
 		mesh_frame_selected.Render(deviceContext, 2);
 	}
@@ -219,7 +219,7 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 	
 	*/
 
-	UpdateIntersectionTest(pt);
+	UpdateIntersectionTest(currenttime,pt);
 
 	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.
 	//XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);

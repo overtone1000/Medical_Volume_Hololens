@@ -33,12 +33,6 @@ void MenuNode::SetParent(SpatialObject * parent)
 	this->anchor = parent;
 }
 
-void MenuNode::InitializeButton(ID3D11Device * device, Button::ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring file)
-{
-	this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	this_node_button.SetAnchor(anchor);
-}
-
 void MenuNode::SetModelRotationAxis(float clockface_angle)
 {
 	rotation_axis = XMVectorSet(sin(clockface_angle), -cos(clockface_angle), 0.0f, 0.0f);
@@ -54,7 +48,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview)
 	//Only called by the parent node. Maybe take it out and put it in inherited classes...
 	if (enabled)
 	{
-		XMVECTOR anchor_position = XMLoadFloat3(&(anchor->GetCurrentTransform().transform.position));
+		XMVECTOR anchor_position = XMLoadFloat3(&XMFLOAT3(anchor->GetCurrentTransform().transform.position));
 		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
 		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
 		XMVECTOR length = XMVector3Length(difference);
@@ -155,7 +149,8 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Move.png";
-	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.SetAnchor(anchor);
 	testnode->SetModelRotationAxis(0);
 	testnode->Show();
 	this->AddNode(testnode);
@@ -164,7 +159,8 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Scaling.png";
-	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.SetAnchor(anchor);
 	testnode->SetModelRotationAxis(XM_PI / 2.0f);
 	testnode->Show();
 	this->AddNode(testnode);
@@ -173,8 +169,14 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Windowing.png";
-	testnode->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button.SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-XM_PI / 2.0f);
 	testnode->Show();
 	this->AddNode(testnode);
+}
+
+void MedicalVolumeMenu::Test(long long currenttime)
+{
+	TRM_utils::debug("Intersection test working as of " + TRM_utils::tostring(currenttime));
 }

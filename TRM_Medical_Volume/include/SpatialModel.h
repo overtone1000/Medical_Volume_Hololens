@@ -7,6 +7,13 @@ using namespace DirectX;
 
 class SpatialModel : public IntersectableObject
 {
+	//For now, spatial models dont react to focus or tapping.
+public:
+	void Tapped(long long currenttime) {};
+protected:
+	void AcquiredFocus(long long currenttime) {};
+	void LostFocus(long long currenttime) {};
+
 public:
 	virtual ~SpatialModel() {};
 
