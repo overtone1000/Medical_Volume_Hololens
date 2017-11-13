@@ -137,13 +137,22 @@ void IntersectableObject::FinishFocusCheck(long long currenttime)
 	{
 		if (previous_focused_object)
 		{
-			previous_focused_object->LostFocus(currenttime);
+			previous_focused_object->LostNearestIntersection(currenttime);
 		}
 		if (focused_object)
 		{
-			focused_object->AcquiredFocus(currenttime);
+			focused_object->AcquiredNearestIntersection(currenttime);
 		}
 	}
+}
+
+void IntersectableObject::AcquiredNearestIntersection(long long currenttime)
+{
+}
+
+void IntersectableObject::LostNearestIntersection(long long currenttime)
+{
+	LostFocus(currenttime);
 }
 
 IntersectableObject::RayPlaneIntersectionSolution IntersectableObject::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, Plane p)

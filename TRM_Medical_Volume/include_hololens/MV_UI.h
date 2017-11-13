@@ -6,6 +6,7 @@
 #include "Medical_Volume_Hololens.h"
 #include "ImageStream.h"
 #include "Holographic_Cursor.h"
+#include "ButtonTypes.h"
 
 using namespace Platform;
 using namespace Platform::Collections;
@@ -20,7 +21,7 @@ using namespace Windows::Perception::Spatial;
 
 //#define EMULATING;
 
-class MV_UI
+class MV_UI : ButtonHandler
 {
 public:
 	enum MeshDisplayMode
@@ -36,7 +37,9 @@ public:
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
 	MV_UI::MeshDisplayMode GetMeshDisplayMode();
-
+	void Button_Move_Action(long long currenttime) { TRM_utils::debug("Move in MV_UI called."); }
+	void Button_Windowing_Action(long long currenttime) { TRM_utils::debug("Windowing in MV_UI called."); }
+	void Button_Scaling_Action(long long currenttime) { TRM_utils::debug("Scaling in MV_UI called."); }
 private:
 	enum InteractionMode
 	{

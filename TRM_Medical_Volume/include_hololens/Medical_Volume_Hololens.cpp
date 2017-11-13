@@ -15,7 +15,7 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
 }
 
-void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
+void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection, ButtonHandler* handler)
 {
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
@@ -166,7 +166,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	}
 
 
-	menu.InitializeVolumeMenu(device, devicesupportsVPRT, view_projection, this->model); //(SpatialObject*)
+	menu.InitializeVolumeMenu(device, devicesupportsVPRT, view_projection, this->model, handler); //(SpatialObject*)
 
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 	
@@ -181,15 +181,15 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 }
 */
 
-void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
+void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection, ButtonHandler* handler)
 {
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
 	
 	m_loadingComplete = false;
-	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection]()
+	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection, handler]()
 	{
-		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection);
+		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection, handler);
 	});
 }
 

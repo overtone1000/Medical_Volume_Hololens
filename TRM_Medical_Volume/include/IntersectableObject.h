@@ -25,10 +25,17 @@ public:
 	static void FinishFocusCheck(long long currenttime);
 	
 public:
-	virtual void Tapped(long long currenttime) = 0;
-protected:
 	virtual void AcquiredFocus(long long currenttime) = 0;
 	virtual void LostFocus(long long currenttime) = 0;
+	virtual void Pressed(long long currenttime) = 0;
+	virtual void Released(long long currenttime) = 0;
+private:
+	void AcquiredNearestIntersection(long long currenttime);
+	void LostNearestIntersection(long long currenttime);
+
+protected:
+	bool is_pressed = false;
+	bool is_focused = false;
 
 private:
 	static IntersectableObject* focused_object;

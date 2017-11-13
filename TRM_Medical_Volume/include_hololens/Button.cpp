@@ -1,19 +1,30 @@
 #include "pch.h"
 #include "Button.h"
 
-void Button::Tapped(long long currenttime)
-{
-	TRM_utils::debug("Button tapped.");
-}
-
 void Button::AcquiredFocus(long long currenttime)
 {
-	TRM_utils::debug("Button gained focus.");
+	is_focused = true;
 }
 
 void Button::LostFocus(long long currenttime)
 {
-	TRM_utils::debug("Button lost focus.");
+	is_focused = false;
+	is_pressed = false;
+}
+
+void Button::Pressed(long long currenttime)
+{
+	is_pressed = true;
+}
+
+void Button::Released(long long currenttime)
+{
+	if (is_pressed)
+	{
+		//Perform button action
+		this->Action(currenttime);
+	}
+	is_pressed = false;
 }
 
 Button::Button() :

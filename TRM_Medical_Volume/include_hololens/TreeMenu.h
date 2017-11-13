@@ -3,8 +3,8 @@
 #include "d3d11.h"
 #include "TRM_utils.h"
 #include "ViewProjection.h"
-#include "Button.h"
-
+#include "ButtonTypes.h"
+#include "SpatialObject.h"
 
 class MenuNode
 {
@@ -22,7 +22,7 @@ public:
 	void Show();
 	void Hide();
 
-	Button this_node_button;
+	Button* this_node_button;
 
 private:
 	
@@ -45,6 +45,6 @@ class MedicalVolumeMenu : public MenuNode
 public:
 	MedicalVolumeMenu();
 	~MedicalVolumeMenu();
-	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor);
+	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 	void Test(long long currenttime);
 };

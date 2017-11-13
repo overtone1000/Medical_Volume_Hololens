@@ -11,10 +11,11 @@
 class Button : public IntersectableObject
 {
 public:
-	void Tapped(long long currenttime);
-protected:
+	virtual void Action(long long currenttime)=0;
 	void AcquiredFocus(long long currenttime);
 	void LostFocus(long long currenttime);
+	void Pressed(long long currenttime);
+	void Released(long long currenttime);
 
 public:
 	Button();

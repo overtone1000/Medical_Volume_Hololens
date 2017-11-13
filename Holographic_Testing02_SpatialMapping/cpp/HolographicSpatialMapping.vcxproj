@@ -129,6 +129,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Button.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ButtonTypes.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h" />

@@ -424,11 +424,6 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 
 	if (args->TapCount == 1)
 	{
-		IntersectableObject* focused_object = IntersectableObject::GetFocusedObject();
-		if (focused_object)
-		{
-			focused_object->Tapped(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		}
 		//image_stream->EnableRendering();
 		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		//image_stream->SetOrientation(meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
@@ -519,10 +514,13 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind==Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		//{
-			cursor->ShowCursor(args->State->Timestamp->TargetTime.UniversalTime);
-		//}
+		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
+		cursor->ShowCursor(currenttime);
+		IntersectableObject* object= IntersectableObject::GetFocusedObject();
+		if (object)
+		{
+			object->AcquiredFocus(currenttime);
+		}
 	}
 }
 
@@ -530,10 +528,13 @@ void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteraction
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		//{
-			cursor->ClickDown(args->State->Timestamp->TargetTime.UniversalTime);
-		//}
+		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
+		cursor->ClickDown(currenttime);
+		IntersectableObject* object = IntersectableObject::GetFocusedObject();
+		if (object)
+		{
+			object->Pressed(currenttime);
+		}
 	}
 }
 
@@ -541,10 +542,13 @@ void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractio
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		//{
-			cursor->ClickRelease(args->State->Timestamp->TargetTime.UniversalTime);
-		//}
+		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
+		cursor->ClickRelease(currenttime);
+		IntersectableObject* object = IntersectableObject::GetFocusedObject();
+		if (object)
+		{
+			object->Released(currenttime);
+		}
 	}
 }
 
@@ -552,10 +556,14 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 {
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
-		//if (holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime)
-		//{
-			cursor->HideCursor(args->State->Timestamp->TargetTime.UniversalTime);
+		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
+		cursor->HideCursor(currenttime);
 		//}
+		IntersectableObject* object = IntersectableObject::GetFocusedObject();
+		if (object)
+		{
+			object->LostFocus(currenttime);
+		}
 	}
 }
 

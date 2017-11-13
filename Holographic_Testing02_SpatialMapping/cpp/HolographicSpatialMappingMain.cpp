@@ -118,7 +118,7 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	view_projection = std::make_unique<ViewProjection>();
 	view_projection->Initialize(dev, m_locator);
 	cursor->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get(), (ButtonHandler*)mvui.get());
 	image_stream->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
 }
 
@@ -499,7 +499,7 @@ void HolographicSpatialMappingMain::OnDeviceRestored()
 
 	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
 	cursor->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get(), (ButtonHandler*)mvui.get());
 	image_stream->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
 }
 

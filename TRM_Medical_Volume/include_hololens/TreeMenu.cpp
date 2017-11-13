@@ -26,6 +26,12 @@ void MenuNode::ReleaseResources()
 		}
 	}
 	children.clear();
+
+	if (this_node_button)
+	{
+		delete this_node_button;
+		this_node_button = nullptr;
+	}
 }
 
 void MenuNode::SetParent(SpatialObject * parent)
@@ -66,7 +72,10 @@ void MenuNode::Render(ID3D11DeviceContext * deviceContext)
 {
 	if (enabled)
 	{
-			this_node_button.Render(deviceContext);
+		if (this_node_button)
+		{
+			this_node_button->Render(deviceContext);
+		}
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
 			(*it)->Render(deviceContext);
@@ -88,7 +97,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 {
 	if (enabled)
 	{
-		float displacement_distance = (this_node_button.GetObjectRadius()*1.1f + total_displacement_from_anchor);
+		float displacement_distance = (this_node_button->GetObjectRadius()*1.1f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
 		XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
@@ -115,7 +124,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		//new_forward_f3 = XMFLOAT3(0, 0, 1);
 		//head_position_f3 = XMFLOAT3(0, 0, 0);
 		new_model_pt.Set(head_position_f3, new_forward_f3, model_up_f3);
-		this_node_button.Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
+		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
@@ -135,7 +144,7 @@ MedicalVolumeMenu::~MedicalVolumeMenu()
 	MenuNode::ReleaseResources();
 }
 
-void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor)
+void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui)
 {
 	this->Show();
 	this->SetParent(anchor);
@@ -149,8 +158,9 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Move.png";
-	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	testnode->this_node_button.SetAnchor(anchor);
+	testnode->this_node_button = new MoveButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(0);
 	testnode->Show();
 	this->AddNode(testnode);
@@ -159,8 +169,9 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Scaling.png";
-	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	testnode->this_node_button.SetAnchor(anchor);
+	testnode->this_node_button = new ScalingButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(XM_PI / 2.0f);
 	testnode->Show();
 	this->AddNode(testnode);
@@ -169,8 +180,9 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	testnode->SetParent(anchor);
 	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
 	file += L"\\Icons\\Windowing.png";
-	testnode->this_node_button.InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
-	testnode->this_node_button.SetAnchor(anchor);
+	testnode->this_node_button = new WindowingButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-XM_PI / 2.0f);
 	testnode->Show();
 	this->AddNode(testnode);
