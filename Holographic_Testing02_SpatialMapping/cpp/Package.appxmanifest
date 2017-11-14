@@ -33,5 +33,6 @@
     <Capability Name="privateNetworkClientServer" />
     <uap2:Capability Name="spatialPerception" />
     <DeviceCapability Name="microphone" />
+    <DeviceCapability Name="proximity" />
   </Capabilities>
 </Package>

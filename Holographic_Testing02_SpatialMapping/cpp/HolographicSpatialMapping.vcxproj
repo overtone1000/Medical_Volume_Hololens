@@ -138,6 +138,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.h" />
     <ClInclude Include="AppView.h" />
     <ClInclude Include="Content\GetDataFromIBuffer.h" />
     <ClInclude Include="Content\RealtimeSurfaceMeshRenderer.h" />
@@ -194,6 +195,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.cpp" />
     <ClCompile Include="AppView.cpp" />
     <ClCompile Include="Content\RealtimeSurfaceMeshRenderer.cpp" />
     <ClCompile Include="Content\SurfaceMesh.cpp" />
