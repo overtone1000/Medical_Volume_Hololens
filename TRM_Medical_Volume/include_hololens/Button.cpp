@@ -3,28 +3,47 @@
 
 void Button::AcquiredFocus(long long currenttime)
 {
+	state_mutex.lock();
+	TRM_utils::debug("Button focused.");
 	is_focused = true;
+	texture_resourceview = texture_focused_resourceview;
+	state_mutex.unlock();
 }
 
 void Button::LostFocus(long long currenttime)
 {
+	state_mutex.lock();
+	TRM_utils::debug("Button lost focus.");
 	is_focused = false;
 	is_pressed = false;
+	texture_resourceview = texture_base_resourceview;
+	state_mutex.unlock();
 }
 
 void Button::Pressed(long long currenttime)
 {
-	is_pressed = true;
+	state_mutex.lock();
+	if (is_focused)
+	{
+		TRM_utils::debug("Button pressed.");
+		is_pressed = true;
+		texture_resourceview = texture_pressed_resourceview;
+	}
+	state_mutex.unlock();
 }
 
 void Button::Released(long long currenttime)
 {
+	state_mutex.lock();
+	TRM_utils::debug("Button released.");
 	if (is_pressed)
 	{
 		//Perform button action
 		this->Action(currenttime);
+		texture_resourceview = texture_focused_resourceview;
 	}
 	is_pressed = false;
+	state_mutex.unlock();
 }
 
 Button::Button() :
@@ -38,7 +57,7 @@ Button::~Button()
 	ReleaseResources();
 }
 
-void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file)
+void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring base_texture_file, std::wstring focused_texture_file, std::wstring pressed_texture_file)
 {
 	//Rendering stuff
 	this->view_projection = view_projection;
@@ -65,7 +84,10 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	);
 
 	//Texture
-	CreateTexture(device, texture_file);
+	CreateTexture(device, base_texture_file, &texture_base, &texture_base_resourceview);
+	CreateTexture(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
+	CreateTexture(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
+	texture_resourceview = texture_base_resourceview;
 
 	//Spatial stuff
 	float radius;
@@ -107,15 +129,35 @@ void Button::ReleaseResources()
 		sampler->Release();
 		sampler = nullptr;
 	}
-	if (texture)
+	if (texture_base)
 	{
-		texture->Release();
-		texture = nullptr;
+		texture_base->Release();
+		texture_base = nullptr;
 	}
-	if (texture_resourceview)
+	if (texture_base_resourceview)
 	{
-		texture_resourceview->Release();
-		texture_resourceview = nullptr;
+		texture_base_resourceview->Release();
+		texture_base_resourceview = nullptr;
+	}
+	if (texture_focused)
+	{
+		texture_focused->Release();
+		texture_focused = nullptr;
+	}
+	if (texture_focused_resourceview)
+	{
+		texture_focused_resourceview->Release();
+		texture_focused_resourceview = nullptr;
+	}
+	if (texture_pressed)
+	{
+		texture_pressed->Release();
+		texture_pressed = nullptr;
+	}
+	if (texture_pressed_resourceview)
+	{
+		texture_pressed_resourceview->Release();
+		texture_pressed_resourceview = nullptr;
 	}
 	mesh_texture.Release();
 }
@@ -260,7 +302,7 @@ ID3D11SamplerState* Button::CreateSamplerState(ID3D11Device* dev)
 	return retval;
 }
 
-void Button::CreateTexture(ID3D11Device * device, std::wstring filename)
+void Button::CreateTexture(ID3D11Device * device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview)
 {
 	IWICImagingFactory *pFactory = nullptr;
 	IWICBitmapDecoder *pDecoder = nullptr;
@@ -355,7 +397,7 @@ void Button::CreateTexture(ID3D11Device * device, std::wstring filename)
 
 	//Create the Texture2D resource
 	TRM_utils::debug("Creating Texture2D");
-	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, &texture);
+	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, texture);
 	if (res != 0)
 	{
 		TRM_utils::debug("Error: Problem with texture 2D creation");
@@ -372,7 +414,7 @@ void Button::CreateTexture(ID3D11Device * device, std::wstring filename)
 
 	// Create the shader resource view for the texture.
 	TRM_utils::debug("Creating Texture2D resource view");
-	res = device->CreateShaderResourceView(texture, &srvDesc, &texture_resourceview);
+	res = device->CreateShaderResourceView(*texture, &srvDesc, resourceview);
 	if (res != 0)
 	{
 		TRM_utils::debug("Error: Problem with texture 2D resource view creation");

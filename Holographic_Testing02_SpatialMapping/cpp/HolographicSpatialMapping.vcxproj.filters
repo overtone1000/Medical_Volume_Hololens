@@ -659,16 +659,31 @@
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Icons\Icon base.png">
+    <Image Include="Icons\Move_base.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
-    <Image Include="Icons\Move.png">
+    <Image Include="Icons\Move_focused.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
-    <Image Include="Icons\Scaling.png">
+    <Image Include="Icons\Move_pressed.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
-    <Image Include="Icons\Windowing.png">
+    <Image Include="Icons\Scale_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_pressed.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
   </ItemGroup>

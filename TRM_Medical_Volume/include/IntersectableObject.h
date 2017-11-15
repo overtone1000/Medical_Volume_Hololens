@@ -3,6 +3,7 @@
 #include "SpatialObject.h"
 #include "DebugRenderer.h"
 #include "PerspectiveTransform.h"
+#include <mutex>
 
 class IntersectableObject : public SpatialObject
 {
@@ -36,7 +37,7 @@ private:
 protected:
 	bool is_pressed = false;
 	bool is_focused = false;
-
+	std::mutex state_mutex;
 private:
 	static IntersectableObject* focused_object;
 	static IntersectableObject* previous_focused_object;

@@ -537,10 +537,15 @@
     <Image Include="Assets\WideTile.scale-150.png" />
     <Image Include="Assets\WideTile.scale-200.png" />
     <Image Include="Assets\WideTile.scale-400.png" />
-    <Image Include="Icons\Icon base.png" />
-    <Image Include="Icons\Move.png" />
-    <Image Include="Icons\Scaling.png" />
-    <Image Include="Icons\Windowing.png" />
+    <Image Include="Icons\Move_base.png" />
+    <Image Include="Icons\Move_focused.png" />
+    <Image Include="Icons\Move_pressed.png" />
+    <Image Include="Icons\Scale_base.png" />
+    <Image Include="Icons\Scale_focused.png" />
+    <Image Include="Icons\Scale_pressed.png" />
+    <Image Include="Icons\Window_base.png" />
+    <Image Include="Icons\Window_focused.png" />
+    <Image Include="Icons\Window_pressed.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

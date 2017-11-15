@@ -152,14 +152,20 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	Button::ButtonParameters params;
 	params.width = 0.05;
 	params.height = 0.05;
-	std::wstring file;
+	std::wstring file_base;
+	std::wstring file_focused;
+	std::wstring file_pressed;
 	
 	MenuNode* testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file += L"\\Icons\\Move.png";
+	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_base += L"\\Icons\\Move_base.png";
+	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_focused += L"\\Icons\\Move_focused.png";
+	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_pressed += L"\\Icons\\Move_pressed.png";
 	testnode->this_node_button = new MoveButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base,file_focused,file_pressed);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(0);
 	testnode->Show();
@@ -167,10 +173,14 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file += L"\\Icons\\Scaling.png";
+	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_base += L"\\Icons\\Scale_base.png";
+	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_focused += L"\\Icons\\Scale_focused.png";
+	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_pressed += L"\\Icons\\Scale_pressed.png";
 	testnode->this_node_button = new ScalingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base, file_focused, file_pressed);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(XM_PI / 2.0f);
 	testnode->Show();
@@ -178,10 +188,14 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file += L"\\Icons\\Windowing.png";
+	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_base += L"\\Icons\\Window_base.png";
+	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_focused += L"\\Icons\\Window_focused.png";
+	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
+	file_pressed += L"\\Icons\\Window_pressed.png";
 	testnode->this_node_button = new WindowingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base, file_focused, file_pressed);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-XM_PI / 2.0f);
 	testnode->Show();

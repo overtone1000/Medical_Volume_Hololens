@@ -26,7 +26,7 @@ public:
 		float width;
 		float height;
 	};
-	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring texture_file);
+	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring base_texture_file, std::wstring focused_texture_file, std::wstring pressed_texture_file);
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
@@ -53,9 +53,17 @@ private:
 
 	ViewProjection* view_projection;
 
-	ID3D11Texture2D * texture=nullptr;
+	//ID3D11Texture2D * texture = nullptr;
 	ID3D11ShaderResourceView * texture_resourceview = nullptr;
-	void CreateTexture(ID3D11Device* device, std::wstring filename);
+
+	ID3D11Texture2D * texture_base=nullptr;
+	ID3D11ShaderResourceView * texture_base_resourceview = nullptr;
+	ID3D11Texture2D * texture_focused = nullptr;
+	ID3D11ShaderResourceView * texture_focused_resourceview = nullptr;
+	ID3D11Texture2D * texture_pressed = nullptr;
+	ID3D11ShaderResourceView * texture_pressed_resourceview = nullptr;
+
+	static void CreateTexture(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
 	
 	struct VertexType_tex
 	{
