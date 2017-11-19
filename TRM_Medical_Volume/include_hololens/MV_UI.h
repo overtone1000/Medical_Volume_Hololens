@@ -7,6 +7,8 @@
 #include "ImageStream.h"
 #include "Holographic_Cursor.h"
 #include "ButtonTypes.h"
+#include "UserInputInterface.h"
+#include "HolographicSpaceCalculations.h"
 
 using namespace Platform;
 using namespace Platform::Collections;
@@ -21,7 +23,7 @@ using namespace Windows::Perception::Spatial;
 
 //#define EMULATING;
 
-class MV_UI : ButtonHandler
+class MV_UI//public UserInputInterface can't do this, it was throwing exceptions when events were being handled.
 {
 public:
 	enum MeshDisplayMode
@@ -32,23 +34,15 @@ public:
 		Solid
 	};
 
-	MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream);
+	MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume);// ImageStream* const image_stream);
 	~MV_UI();
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
 	MV_UI::MeshDisplayMode GetMeshDisplayMode();
-	void Button_Move_Action(long long currenttime) { TRM_utils::debug("Move in MV_UI called."); }
-	void Button_Windowing_Action(long long currenttime) { TRM_utils::debug("Windowing in MV_UI called."); }
-	void Button_Scaling_Action(long long currenttime) { TRM_utils::debug("Scaling in MV_UI called."); }
+	
+	
 private:
-	enum InteractionMode
-	{
-		SlicePosition,
-		Threshold,
-		Windowing,
-		Rotation
-	};
-	InteractionMode imode = InteractionMode::SlicePosition;
+	
 
 #ifdef EMULATING
 	MeshDisplayMode meshdisplaymode = MV_UI::MeshDisplayMode::Solid;
@@ -58,7 +52,7 @@ private:
 	
 	Holographic_Cursor* cursor;
 	Medical_Volume_Hololens* med_vol;
-	ImageStream* image_stream;
+	//ImageStream* image_stream;
 
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
 	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);
@@ -67,10 +61,7 @@ private:
 	void SpatialInteractionDetected(SpatialInteractionManager^, SpatialInteractionDetectedEventArgs^);
 	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
 	
-	float3 last_scroll_value = float3(0,0,0);
-	float position_coefficient = 1.0f;
-	float threshold_coefficient = 200.0f;
-	float windowing_coefficient = 100.0f;
+	
 
 
 	void SourceDetected(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
@@ -88,8 +79,6 @@ private:
 	SpeechRecognitionListConstraint^ spConstraint;
 	HolographicFrame^ holographicFrame;
 	SpatialCoordinateSystem^ coordinateSystem;
-
-	DirectX::XMFLOAT3 meters_ahead(SpatialPointerPose^ spp, float metersahead);
 
 	SpatialGestureRecognizer^ m_spatialgesturerecognizer;
 	SpatialInteractionManager^ m_interactionManager;

@@ -66,7 +66,7 @@ namespace HolographicSpatialMapping
 		std::unique_ptr<Holographic_Cursor> cursor;
 		std::unique_ptr<ViewProjection> view_projection;
 		std::unique_ptr<Medical_Volume_Hololens> m_med_vol;
-		std::unique_ptr<ImageStream> image_stream;
+		//std::unique_ptr<ImageStream> image_stream;
 		std::unique_ptr<MV_UI> mvui;
 
         // Asynchronously creates resources for new holographic cameras.

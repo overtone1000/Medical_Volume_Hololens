@@ -109,8 +109,8 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	//TRM code
 	cursor = std::make_unique<Holographic_Cursor>();
 	m_med_vol = std::make_unique<Medical_Volume_Hololens>();
-	image_stream = std::make_unique<ImageStream>();
-	mvui = std::make_unique<MV_UI>(cursor.get(), m_med_vol.get(), image_stream.get());
+	//image_stream = std::make_unique<ImageStream>();
+	mvui = std::make_unique<MV_UI>(cursor.get(), m_med_vol.get());// image_stream.get());
 
 	ID3D11Device* dev = m_deviceResources->GetD3DDevice();
 	ID3D11DeviceContext* devcon = m_deviceResources->GetD3DDeviceContext();
@@ -118,8 +118,8 @@ void HolographicSpatialMappingMain::SetHolographicSpace(
 	view_projection = std::make_unique<ViewProjection>();
 	view_projection->Initialize(dev, m_locator);
 	cursor->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get(), (ButtonHandler*)mvui.get());
-	image_stream->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
+	m_med_vol->InitializeAsynchronously(dev, "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	//image_stream->InitializeAsynchronously(dev, m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());  //Asynchronous initialization of BOTH medical_volume and image_stream doesn't work. Probably need to put it all on the same thread.
 }
 
 void HolographicSpatialMappingMain::UnregisterHolographicEventHandlers()
@@ -362,8 +362,8 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 		pt.Set(head_position, head_forward, head_up);
 
 		IntersectableObject::BeginFocusCheck(); //Before updating anything that contains intersectable objects, start focus check
-		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, pointerState, &pt, currenttime);
-		image_stream->Update(m_deviceResources->GetD3DDevice(), &pt, currenttime);
+		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState, &pt, currenttime);
+		//image_stream->Update(m_deviceResources->GetD3DDevice(), &pt, currenttime);
 		IntersectableObject::FinishFocusCheck(currenttime); //After the last intersectable objects have been updated, end focus check
 
 		IntersectableObject* focused_object = IntersectableObject::GetFocusedObject();
@@ -458,7 +458,7 @@ bool HolographicSpatialMappingMain::Render(
 
 				context->OMSetRenderTargets(1, targets, depthStencilView);
 				m_med_vol->Render(m_deviceResources->GetD3DDeviceContext(), cameraPose);
-				image_stream->Render(m_deviceResources->GetD3DDeviceContext(), cameraPose);
+				//image_stream->Render(m_deviceResources->GetD3DDeviceContext(), cameraPose);
 				cursor->Render(m_deviceResources->GetD3DDeviceContext());
 				atLeastOneCameraRendered = true;
             }	
@@ -487,7 +487,7 @@ void HolographicSpatialMappingMain::OnDeviceLost()
 	view_projection->ReleaseResources();
 	cursor->ReleaseResources();
 	m_med_vol->ReleaseResources();
-	image_stream->ReleaseResources();
+	//image_stream->ReleaseResources();
 }
 
 // Notifies classes that use Direct3D device resources that the device resources
@@ -499,8 +499,8 @@ void HolographicSpatialMappingMain::OnDeviceRestored()
 
 	view_projection->Initialize(m_deviceResources->GetD3DDevice(), m_locator);
 	cursor->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
-	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get(), (ButtonHandler*)mvui.get());
-	image_stream->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
+	m_med_vol->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), "meaningless right now", m_deviceResources->GetDeviceSupportsVprt(), view_projection.get());
+	//image_stream->InitializeAsynchronously(m_deviceResources->GetD3DDevice(), m_deviceResources->GetDeviceSupportsVprt(), m_locator, view_projection.get());
 }
 
 void HolographicSpatialMappingMain::OnPositionalTrackingDeactivating(

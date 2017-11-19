@@ -130,6 +130,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Button.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ButtonTypes.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\HolographicSpaceCalculations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h" />
@@ -137,6 +138,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\UserInputInterface.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.h" />
     <ClInclude Include="AppView.h" />
@@ -194,6 +196,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TextureFileOperations.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\TreeMenu.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\UserInputInterface.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ViewProjection.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.cpp" />
     <ClCompile Include="AppView.cpp" />

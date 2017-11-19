@@ -201,6 +201,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.cpp">
       <Filter>TRM\Hololens\UI</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\UserInputInterface.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -360,6 +363,12 @@
       <Filter>TRM\Hololens\UI</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\WiFiDirectManager.h">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\UserInputInterface.h">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\HolographicSpaceCalculations.h">
       <Filter>TRM\Hololens\UI</Filter>
     </ClInclude>
   </ItemGroup>

@@ -15,7 +15,7 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 {
 }
 
-void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection, ButtonHandler* handler)
+void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
 {
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
@@ -166,7 +166,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	}
 
 
-	menu.InitializeVolumeMenu(device, devicesupportsVPRT, view_projection, this->model, handler); //(SpatialObject*)
+	menu.InitializeVolumeMenu(device, devicesupportsVPRT, view_projection, this->model, this); //(SpatialObject*)
 
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 	
@@ -181,15 +181,15 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 }
 */
 
-void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection, ButtonHandler* handler)
+void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection)
 {
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
 	
 	m_loadingComplete = false;
-	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection, handler]()
+	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection]()
 	{
-		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection, handler);
+		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection);
 	});
 }
 
@@ -884,7 +884,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	menu.Render(deviceContext);
 }
 
-void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
+void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ newcoordinateSystem, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
 {
 	if (!RenderingEnabled())
 	{
@@ -893,6 +893,24 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ hol
 	if (!m_loadingComplete)
 	{
 		return;
+	}
+
+	this->holographicFrame = newholographicFrame;
+	this->coordinateSystem = newcoordinateSystem;
+
+	if (attached_to_head)
+	{
+		Transform_Transition::TransformState current_transform = model->GetCurrentTransform();
+		current_transform.time = currenttime;
+		current_transform.transform.current_head_view = *pt;
+		XMVECTOR difference = XMLoadFloat3(&pt->GetForward());
+		difference = XMVector3Normalize(difference);
+		difference = XMVectorScale(difference, distance_from_head);
+		XMVECTOR head = XMLoadFloat3(&pt->GetOrigin());
+		XMVECTOR new_position = XMVectorAdd(head, difference);
+		XMFLOAT3 new_position_f3;
+		XMStoreFloat3(&new_position_f3, new_position);
+		current_transform.transform.position = new_position_f3;
 	}
 
 	auto poses = holographicFrame->CurrentPrediction->CameraPoses;
@@ -1063,4 +1081,184 @@ std::string Medical_Volume_Hololens::GetVolumeFileName()
 	TextureFileOperations::checkread(fileName_str);
 
 	return fileName_str;
+}
+
+void Medical_Volume_Hololens::Button_Move_Action(long long currenttime)
+{
+	AttachToHead();
+	imode = Moving;
+}
+
+void Medical_Volume_Hololens::Button_Windowing_Action(long long currenttime)
+{
+	imode = Windowing;
+}
+
+void Medical_Volume_Hololens::Button_Scaling_Action(long long currenttime)
+{
+	imode = Scaling;
+}
+
+void Medical_Volume_Hololens::AttachToHead()
+{
+	attached_to_head = true;
+}
+
+void Medical_Volume_Hololens::ReleaseFromHead()
+{
+	attached_to_head = false;
+}
+
+void Medical_Volume_Hololens::SetDistanceFromHead(float distance)
+{
+	distance_from_head = distance;
+}
+
+bool Medical_Volume_Hololens::IsAttachedToHead()
+{
+	return attached_to_head;
+}
+
+float Medical_Volume_Hololens::DistanceFromHead()
+{
+	return distance_from_head;
+}
+
+void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args)
+{
+	//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+	SpatialPointerPose^ spp = args->TryGetPointerPose(this->coordinateSystem); //This is preferred. This is the position when the gesture was detected.
+
+	if (args->TapCount == 1)
+	{
+		//image_stream->EnableRendering();
+		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		//image_stream->SetOrientation(meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	if (args->TapCount == 2)
+	{
+		//Double tap is a good place for debug stuff
+		//med_vol->DisableRendering();
+		//image_stream->SetOrientation(two_meters_aheadax(spp), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+
+		//image_stream->DisableRendering();
+		//med_vol->EnableRendering();
+
+		float min = GetTexture()->get_minimum_value();
+		float max = GetTexture()->get_maximum_value();
+
+		if (GetSliceDisplay())
+		{
+			//imode = InteractionMode::Windowing;
+			SetSliceDisplay(false);
+			SetRaycastDisplay(true);
+			switch (GetRaycastType())
+			{
+			case Medical_Volume_Hololens::RaycastingType::MIP:
+			{
+				SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
+				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for current_head_view CT summation raycaster
+				float adjust;
+				adjust = 0.75f*(float)GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
+				min *= adjust;
+				max *= adjust;
+				windowing_coefficient = (max - min) / 5.0;
+				SetWindows((max + min) / 2.0f, max - min);
+				break;
+			}
+			case Medical_Volume_Hololens::RaycastingType::Summation:
+			{
+				SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
+				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for current_head_view CT MIP raycaster
+				windowing_coefficient = (max - min) / 5.0;
+				SetWindows((max + min) / 2.0f, max - min);
+				break;
+			}
+			default:
+				break;
+			}
+		}
+		else
+		{
+			//imode = InteractionMode::SlicePosition;
+			SetSliceDisplay(true);
+			SetRaycastDisplay(false);
+			windowing_coefficient = (max - min) / 5.0;
+			SetWindows((max + min) / 2.0f, max - min);
+		}
+
+
+		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		SetOrientation(HolographicSpaceCalculations::meters_ahead(spp, distance_from_head), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+}
+
+void Medical_Volume_Hololens::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	menu.Show();
+}
+
+void Medical_Volume_Hololens::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+}
+
+void Medical_Volume_Hololens::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+}
+
+void Medical_Volume_Hololens::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	//menu.Hide();
+}
+
+void Medical_Volume_Hololens::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)
+{
+	last_scroll_value = 0;
+
+	switch (imode)
+	{
+	case InteractionMode::SlicePosition:
+		break;
+	case InteractionMode::Threshold:
+		break;
+	case InteractionMode::Rotation:
+		break;
+	case InteractionMode::Windowing:
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
+}
+
+void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigationUpdatedEventArgs ^ args)
+{
+	float3 delta = args->NormalizedOffset - last_scroll_value;
+	last_scroll_value = args->NormalizedOffset;
+
+	switch (imode)
+	{
+	case InteractionMode::SlicePosition:
+		TexturespaceDistanceDelta(-delta.z*position_coefficient);
+		break;
+	case InteractionMode::Threshold:
+		OverlayThresholdDelta(delta.y*threshold_coefficient);
+		break;
+	case InteractionMode::Windowing:
+		DeltaWindows(delta.x*windowing_coefficient, delta.y*windowing_coefficient);
+		break;
+	case InteractionMode::Rotation:
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
+}
+
+void Medical_Volume_Hololens::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNavigationCompletedEventArgs ^ args)
+{
+}
+
+void Medical_Volume_Hololens::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialNavigationCanceledEventArgs ^ args)
+{
 }

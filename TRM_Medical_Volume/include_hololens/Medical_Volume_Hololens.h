@@ -1,6 +1,6 @@
 #pragma once
 #include "Medical_Volume.h"
-
+#include "HolographicSpaceCalculations.h"
 #include "MarchingCubes.h"
 #include "Mesh.h"
 #include "ProjectIncludes.h"
@@ -9,7 +9,7 @@
 #include "ShaderSet_Hololens.h"
 #include "TextureFileOperations.h"
 #include <ViewProjection.h>
-
+#include "UserInputInterface.h"
 #include "TreeMenu.h"
 
 /*
@@ -55,20 +55,22 @@ using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
 using namespace WindowsHolographicCodeSamples;
 
-class Medical_Volume_Hololens :	public Medical_Volume
+class Medical_Volume_Hololens :	public Medical_Volume, public ButtonHandler, public UserInputInterface
 {
 protected:
 	static const float Hololens_DICOM_ratio;
+	HolographicFrame^ holographicFrame;
+	SpatialCoordinateSystem^ coordinateSystem;
 
 public:
 	Medical_Volume_Hololens();
 	~Medical_Volume_Hololens();
-	void Initialize(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection, ButtonHandler* handler);
-	void InitializeAsynchronously(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection, ButtonHandler* handler);
+	void Initialize(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
+	void InitializeAsynchronously(ID3D11Device* device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection* view_projection);
 	
 public:
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
-	void Update(ID3D11Device* device, HolographicFrame^ holographicFrame, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime);
+	void Update(ID3D11Device* device, HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ newcoordinateSystem, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime);
 	
 	void ReleaseResources();
 	SpatialCoordinateSystem^ GetCoordinateSystem();
@@ -182,7 +184,47 @@ private:
 	
 	std::string GetVolumeFileName(); //temporary function
 
-private:
-	MedicalVolumeMenu menu;
-};
+public:
+	void Button_Move_Action(long long currenttime);
+	void Button_Windowing_Action(long long currenttime);
+	void Button_Scaling_Action(long long currenttime);
 
+	MedicalVolumeMenu menu;
+	void AttachToHead();
+	void ReleaseFromHead();
+	void SetDistanceFromHead(float distance);
+	bool IsAttachedToHead();
+	float DistanceFromHead();
+private:
+	enum InteractionMode
+	{
+		SlicePosition,
+		Moving,
+		Windowing,
+		Scaling,
+		Threshold,
+		Rotation
+	};
+	InteractionMode imode = InteractionMode::Windowing;
+	
+	bool attached_to_head = false;
+	float distance_from_head = 0.5f;
+
+	float position_coefficient = 1.0f;
+	float threshold_coefficient = 200.0f;
+	float windowing_coefficient = 100.0f;
+
+	//UserInputInterface virtual functions
+public:
+	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
+
+	void SourceDetected(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourcePressed(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceReleased(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceLost(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+
+	void NavigationStarted(SpatialGestureRecognizer^ sender, SpatialNavigationStartedEventArgs^ args);
+	void NavigationUpdated(SpatialGestureRecognizer^ sender, SpatialNavigationUpdatedEventArgs^ args);
+	void NavigationCompleted(SpatialGestureRecognizer^ sender, SpatialNavigationCompletedEventArgs^ args);
+	void NavigationCanceled(SpatialGestureRecognizer^ sender, SpatialNavigationCanceledEventArgs^ args);
+};
