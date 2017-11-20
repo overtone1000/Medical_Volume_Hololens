@@ -2,6 +2,7 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
+#include "PerspectiveTransform.h"
 using namespace Windows::UI::Input::Spatial;
 using namespace Windows::Foundation::Numerics;
 using namespace DirectX;
@@ -21,5 +22,11 @@ namespace HolographicSpaceCalculations
 		// This will be used as the translation component of the hologram's
 		// model transform.
 		return DirectX::XMFLOAT3(gazeAtTwoMeters.x, gazeAtTwoMeters.y, gazeAtTwoMeters.z);
+	}
+	static XMFLOAT3 meters_ahead(PerspectiveTransform* pt, float metersahead)
+	{
+		XMFLOAT3 normalized_forward = DXMathHelper::xmfloat3_norm(pt->GetForward());
+		XMFLOAT3 scaled_forward = DXMathHelper::xmfloat3_component_multiply(normalized_forward, metersahead);
+		return DXMathHelper::xmfloat3_component_add(pt->GetOrigin(), scaled_forward);
 	}
 };

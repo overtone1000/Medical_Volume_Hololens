@@ -903,7 +903,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 		Transform_Transition::TransformState ts = this->model->GetFinalTransform();
 		Transform_Transition::TransformParameters tp = ts.transform;
 		tp.head_view_when_positioned = *pt;
-		tp.position = HolographicSpaceCalculations::meters_ahead(pointerState->TryGetPointerPose(coordinateSystem), distance_from_head);
+		tp.position = HolographicSpaceCalculations::meters_ahead(pt, distance_from_head);
 		this->model->SetTransform(&tp);
 	}
 

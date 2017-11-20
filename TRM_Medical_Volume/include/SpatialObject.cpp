@@ -157,8 +157,8 @@ void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, l
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters * new_transform)
 {
-	transitioner.Update_NoTransition(new_transform);
-	current_transition_state = transitioner.CurrentTransform(0);
+	transitioner.Update_StartTransition(0,0,new_transform);
+	UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
