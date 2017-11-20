@@ -219,7 +219,7 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.current_head_view.Set(XMFLOAT3(0, 0, 0), head_forward, head_up);
+	transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), head_forward, head_up);
 	transform.inherent_model_rotation = orientation_view;
 	model->SetTransform(&transform, currenttime, 10000000);
 	//Medical_Volume::SetTransform(transform, currenttime, 0); //for debugging
@@ -235,11 +235,11 @@ void Medical_Volume_Hololens::ReorientSlice(long long currenttime)
 }
 
 
-void Medical_Volume_Hololens::ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose ^ current_head_view)
+void Medical_Volume_Hololens::ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose ^ head_view_when_positioned)
 {
 	Transform_Transition::View camview;
-	camview.forward= XMFLOAT3(current_head_view->ForwardDirection.x, current_head_view->ForwardDirection.y, current_head_view->ForwardDirection.z);
-	camview.up= XMFLOAT3(current_head_view->UpDirection.x, current_head_view->UpDirection.y, current_head_view->UpDirection.z);
+	camview.forward= XMFLOAT3(head_view_when_positioned->ForwardDirection.x, head_view_when_positioned->ForwardDirection.y, head_view_when_positioned->ForwardDirection.z);
+	camview.up= XMFLOAT3(head_view_when_positioned->UpDirection.x, head_view_when_positioned->UpDirection.y, head_view_when_positioned->UpDirection.z);
 	OrientSliceTowardHead(currenttime,camview);
 }
 */
@@ -900,17 +900,11 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 
 	if (attached_to_head)
 	{
-		Transform_Transition::TransformState current_transform = model->GetCurrentTransform();
-		current_transform.time = currenttime;
-		current_transform.transform.current_head_view = *pt;
-		XMVECTOR difference = XMLoadFloat3(&pt->GetForward());
-		difference = XMVector3Normalize(difference);
-		difference = XMVectorScale(difference, distance_from_head);
-		XMVECTOR head = XMLoadFloat3(&pt->GetOrigin());
-		XMVECTOR new_position = XMVectorAdd(head, difference);
-		XMFLOAT3 new_position_f3;
-		XMStoreFloat3(&new_position_f3, new_position);
-		current_transform.transform.position = new_position_f3;
+		Transform_Transition::TransformState ts = this->model->GetFinalTransform();
+		Transform_Transition::TransformParameters tp = ts.transform;
+		tp.head_view_when_positioned = *pt;
+		tp.position = HolographicSpaceCalculations::meters_ahead(pointerState->TryGetPointerPose(coordinateSystem), distance_from_head);
+		this->model->SetTransform(&tp);
 	}
 
 	auto poses = holographicFrame->CurrentPrediction->CameraPoses;
@@ -1085,7 +1079,7 @@ std::string Medical_Volume_Hololens::GetVolumeFileName()
 
 void Medical_Volume_Hololens::Button_Move_Action(long long currenttime)
 {
-	AttachToHead();
+	attached_to_head = true;
 	imode = Moving;
 }
 
@@ -1099,24 +1093,9 @@ void Medical_Volume_Hololens::Button_Scaling_Action(long long currenttime)
 	imode = Scaling;
 }
 
-void Medical_Volume_Hololens::AttachToHead()
-{
-	attached_to_head = true;
-}
-
-void Medical_Volume_Hololens::ReleaseFromHead()
-{
-	attached_to_head = false;
-}
-
 void Medical_Volume_Hololens::SetDistanceFromHead(float distance)
 {
 	distance_from_head = distance;
-}
-
-bool Medical_Volume_Hololens::IsAttachedToHead()
-{
-	return attached_to_head;
 }
 
 float Medical_Volume_Hololens::DistanceFromHead()
@@ -1131,6 +1110,14 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 
 	if (args->TapCount == 1)
 	{
+		switch (imode)
+		{
+		case Moving:
+			attached_to_head = !attached_to_head;
+			break;
+		case Default:
+			break;
+		}
 		//image_stream->EnableRendering();
 		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 		//image_stream->SetOrientation(meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
@@ -1157,7 +1144,7 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 			case Medical_Volume_Hololens::RaycastingType::MIP:
 			{
 				SetRaycastType(Medical_Volume_Hololens::RaycastingType::Summation);
-				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for current_head_view CT summation raycaster
+				//med_vol->SetWindows(311110.563, 402346.719); //Center = 311110, Width = 402346 is good for head_view_when_positioned CT summation raycaster
 				float adjust;
 				adjust = 0.75f*(float)GetTexture()->volumedata.depth; //assume that the densest thing is only 75% the thickness of the depth for US
 				min *= adjust;
@@ -1169,7 +1156,7 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 			case Medical_Volume_Hololens::RaycastingType::Summation:
 			{
 				SetRaycastType(Medical_Volume_Hololens::RaycastingType::MIP);
-				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for current_head_view CT MIP raycaster
+				//med_vol->SetWindows(1035, 2350); //Center = 1035, Width = 2350 is good for head_view_when_positioned CT MIP raycaster
 				windowing_coefficient = (max - min) / 5.0;
 				SetWindows((max + min) / 2.0f, max - min);
 				break;
@@ -1208,7 +1195,7 @@ void Medical_Volume_Hololens::SourceReleased(SpatialInteractionManager ^ sender,
 
 void Medical_Volume_Hololens::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
-	//menu.Hide();
+	menu.Hide();
 }
 
 void Medical_Volume_Hololens::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)

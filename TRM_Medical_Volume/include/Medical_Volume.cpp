@@ -243,8 +243,8 @@ void Medical_Volume::OrientSliceTowardHead()
 	//XMMATRIX modelRotation = XMMatrixLookAtRH(head_position, forward, up);
 	//XMMATRIX invertmodelRotation = XMMatrixInverse(nullptr, modelRotation);
 
-	//forward = XMLoadFloat3(&current_state.transform.current_head_view.forward);
-	//up = XMLoadFloat3(&current_state.transform.current_head_view.up);
+	//forward = XMLoadFloat3(&current_state.transform.head_view_when_positioned.forward);
+	//up = XMLoadFloat3(&current_state.transform.head_view_when_positioned.up);
 	//XMMATRIX cameratransform1 = XMMatrixLookAtRH(head_position, forward, up);
 	//XMMATRIX invertcameratransform1 = XMMatrixInverse(nullptr, cameratransform1);
 
@@ -264,7 +264,7 @@ void Medical_Volume::OrientSliceTowardHead()
 	//Confirmed working when placed BEFORE invertmodelrotation
 	totaltransform = XMMatrixMultiply(totaltransform, slice_status.cam_adjustment.GetInverseRotationTransform()); //Perform the inverse of the camera transform the last time the slice was set to face the camera.
 	//Confirmed working when placed AFTER invertcameratransform2
-	totaltransform = XMMatrixMultiply(totaltransform, current_state.transform.current_head_view.GetRotationTransform()); //Perform the current camera transform
+	totaltransform = XMMatrixMultiply(totaltransform, current_state.transform.head_view_when_positioned.GetRotationTransform()); //Perform the current camera transform
 	//Confirmed working when alone.
 	totaltransform = XMMatrixMultiply(totaltransform, current_state.transform.inherent_model_rotation.GetInverseRotationTransform()); //Invert the model transform. This "undoes" the model rotation, which we don't want to impose upon the slice
 

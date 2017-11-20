@@ -7,7 +7,7 @@ Transform_Transition::Transform_Transition()
 	Transform_Transition::TransformState initialstate;
 	initialstate.time = 0;
 	initialstate.transform.inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, 1), XMFLOAT3(0, 1, 0));
-	initialstate.transform.current_head_view.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, 1), XMFLOAT3(0, 1, 0));
+	initialstate.transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, 1), XMFLOAT3(0, 1, 0));
 
 	this->start = initialstate;
 	this->stop = initialstate;
@@ -79,12 +79,12 @@ Transform_Transition::TransformState Transform_Transition::FinalState()
 
 bool Transform_Transition::ParametersValid(TransformParameters* par)
 {
-	if (DXMathHelper::xmfloat3_length(par->current_head_view.GetForward()) == 0) { return false; }
-	if (DXMathHelper::xmfloat3_length(par->current_head_view.GetUp()) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->head_view_when_positioned.GetForward()) == 0) { return false; }
+	if (DXMathHelper::xmfloat3_length(par->head_view_when_positioned.GetUp()) == 0) { return false; }
 	if (DXMathHelper::xmfloat3_length(par->inherent_model_rotation.GetForward()) == 0) { return false; }
 	if (DXMathHelper::xmfloat3_length(par->inherent_model_rotation.GetUp()) == 0) { return false; }
 	XMFLOAT3 cross;
-	DXMathHelper::xmfloat3_cross(par->current_head_view.GetForward(), par->current_head_view.GetUp(), &cross);
+	DXMathHelper::xmfloat3_cross(par->head_view_when_positioned.GetForward(), par->head_view_when_positioned.GetUp(), &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
 	DXMathHelper::xmfloat3_cross(par->inherent_model_rotation.GetForward(), par->inherent_model_rotation.GetUp(), &cross);
 	if (DXMathHelper::xmfloat3_length(cross) == 0) { return false; }
@@ -109,10 +109,10 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);
-	retval.transform.current_head_view.Set(
-		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetOrigin(), stop.transform.current_head_view.GetOrigin(), along),
-		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetForward(), stop.transform.current_head_view.GetForward(), along),
-		DXMathHelper::xmfloat3_lerp(start.transform.current_head_view.GetUp(), stop.transform.current_head_view.GetUp(), along)
+	retval.transform.head_view_when_positioned.Set(
+		DXMathHelper::xmfloat3_lerp(start.transform.head_view_when_positioned.GetOrigin(), stop.transform.head_view_when_positioned.GetOrigin(), along),
+		DXMathHelper::xmfloat3_lerp(start.transform.head_view_when_positioned.GetForward(), stop.transform.head_view_when_positioned.GetForward(), along),
+		DXMathHelper::xmfloat3_lerp(start.transform.head_view_when_positioned.GetUp(), stop.transform.head_view_when_positioned.GetUp(), along)
 		);
 	retval.transform.inherent_model_rotation.Set(
 		DXMathHelper::xmfloat3_lerp(start.transform.inherent_model_rotation.GetOrigin(), stop.transform.inherent_model_rotation.GetOrigin(), along),

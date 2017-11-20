@@ -15,7 +15,7 @@ public:
 		XMFLOAT3 dim2 = XMFLOAT3(0, 0, 0);
 	};
 
-	void SetPlanesToCheck(std::vector<Plane> planes);
+	void SetModelSpacePlanesToCheck(std::vector<Plane> planes);
 	void UpdateIntersectionTest(long long currenttime, PerspectiveTransform* pt); //call this immediately after UpdateTransform
 
 	bool IsIntersected();
@@ -31,8 +31,8 @@ public:
 	virtual void Pressed(long long currenttime) = 0;
 	virtual void Released(long long currenttime) = 0;
 private:
-	void AcquiredNearestIntersection(long long currenttime);
-	void LostNearestIntersection(long long currenttime);
+	//void AcquiredNearestIntersection(long long currenttime);
+	//void LostNearestIntersection(long long currenttime);
 
 protected:
 	bool is_pressed = false;
@@ -41,6 +41,7 @@ protected:
 private:
 	static IntersectableObject* focused_object;
 	static IntersectableObject* previous_focused_object;
+	static IntersectableObject* next_focused_object;
 
 	std::vector<Plane> planes_to_check;
 	struct RayPlaneIntersectionSolution

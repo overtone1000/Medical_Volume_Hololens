@@ -80,14 +80,13 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
 	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
 
-
 	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
 
 	//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
 	XMMATRIX modelTransform;
 	XMMATRIX cameraDeRotation;
 	modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
-	cameraDeRotation = current_transition_state.transform.current_head_view.GetInverseRotationTransform();
+	cameraDeRotation = current_transition_state.transform.head_view_when_positioned.GetInverseRotationTransform();
 
 	XMMATRIX objecttoworldTransform;
 	objecttoworldTransform = XMMatrixMultiply(translation_to_modelcenter, modelTransform);
@@ -156,6 +155,12 @@ void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, l
 	UpdateCurrentTime(currenttime);
 }
 
+void SpatialObject::SetTransform(Transform_Transition::TransformParameters * new_transform)
+{
+	transitioner.Update_NoTransition(new_transform);
+	current_transition_state = transitioner.CurrentTransform(0);
+}
+
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
 {
 	//TRM_utils::debug("Set transform called.");
@@ -166,4 +171,9 @@ void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_
 Transform_Transition::TransformState SpatialObject::GetCurrentTransform()
 {
 	return current_transition_state;
+}
+
+Transform_Transition::TransformState SpatialObject::GetFinalTransform()
+{
+	return transitioner.FinalState();
 }

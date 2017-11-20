@@ -2,9 +2,10 @@
 #include "IntersectableObject.h"
 
 IntersectableObject* IntersectableObject::focused_object = nullptr;
+IntersectableObject* IntersectableObject::next_focused_object = nullptr;
 IntersectableObject* IntersectableObject::previous_focused_object = nullptr;
 
-void IntersectableObject::SetPlanesToCheck(std::vector<Plane> planes)
+void IntersectableObject::SetModelSpacePlanesToCheck(std::vector<Plane> planes)
 {
 	planes_to_check=std::vector<Plane>(planes);
 }
@@ -55,7 +56,7 @@ void IntersectableObject::UpdateIntersectionTest(long long currenttime, Perspect
 	{
 		XMFLOAT3 l1, l2;
 		XMFLOAT3 p1, p2, p3;
-
+		
 		XMStoreFloat3(&l1, mspace_points[0]);
 		XMStoreFloat3(&l2, mspace_points[1]);
 
@@ -75,9 +76,14 @@ void IntersectableObject::UpdateIntersectionTest(long long currenttime, Perspect
 			XMVECTOR result_wspace = XMLoadFloat3(&result);
 			result_wspace.m128_f32[3] = 1;
 			result_wspace = XMVector4Transform(result_wspace, dtransforms_for_DXfunctions.objectToWorld);
+
 			XMFLOAT3 result_wspace_xmf3;
 			XMStoreFloat3(&result_wspace_xmf3, result_wspace);
-			debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
+
+			XMFLOAT3 difference = DXMathHelper::xmfloat3_component_subtract(result_wspace_xmf3, headposition);
+			float distance = DXMathHelper::xmfloat3_length(difference);
+
+			//debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
 
 			/*
 			for (int n = 0; n < 8; n++)
@@ -91,21 +97,21 @@ void IntersectableObject::UpdateIntersectionTest(long long currenttime, Perspect
 
 			intersected = true;
 			
-			if (solution.rayplanespace_intersection.x < intersectiondistance)
+			if (distance < intersectiondistance)
 			{
-				intersectiondistance = solution.rayplanespace_intersection.x;
+				intersectiondistance = distance;
 			}
 
-			if (focused_object)
+			if (next_focused_object)
 			{
-				if (focused_object->IntersectionDistance() < this->IntersectionDistance())
+				if (next_focused_object->IntersectionDistance() < this->IntersectionDistance())
 				{
-					focused_object = this;
+					next_focused_object = this;
 				}
 			}
 			else
 			{
-				focused_object = this;
+				next_focused_object = this;
 			}
 		}
 	}
@@ -128,33 +134,36 @@ IntersectableObject * IntersectableObject::GetFocusedObject()
 void IntersectableObject::BeginFocusCheck()
 {
 	previous_focused_object = focused_object;
-	focused_object = nullptr;
+	next_focused_object = nullptr;
 }
 
 void IntersectableObject::FinishFocusCheck(long long currenttime)
 {
-	if (previous_focused_object != focused_object)
+	if (next_focused_object != focused_object)
 	{
+		focused_object = next_focused_object;
+
 		if (previous_focused_object)
 		{
-			previous_focused_object->LostNearestIntersection(currenttime);
+			previous_focused_object->LostFocus(currenttime);
+			//previous_focused_object->LostNearestIntersection(currenttime);
 		}
 		if (focused_object)
 		{
-			focused_object->AcquiredNearestIntersection(currenttime);
+			//focused_object->AcquiredNearestIntersection(currenttime);
+			focused_object->AcquiredFocus(currenttime);
 		}
 	}
 }
 
-void IntersectableObject::AcquiredNearestIntersection(long long currenttime)
-{
-}
+//void IntersectableObject::AcquiredNearestIntersection(long long currenttime)
+//{
+//}
 
-void IntersectableObject::LostNearestIntersection(long long currenttime)
-{
-	LostFocus(currenttime);
-}
-
+//void IntersectableObject::LostNearestIntersection(long long currenttime)
+//{
+//	LostFocus(currenttime);
+//}
 IntersectableObject::RayPlaneIntersectionSolution IntersectableObject::RayPlaneIntersection(XMFLOAT3 l1, XMFLOAT3 l2, Plane p)
 {
 

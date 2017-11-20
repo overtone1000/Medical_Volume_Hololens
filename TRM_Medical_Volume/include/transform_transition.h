@@ -19,7 +19,7 @@ public:
 	struct TransformParameters
 	{
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
-		PerspectiveTransform current_head_view;
+		PerspectiveTransform head_view_when_positioned;
 		PerspectiveTransform inherent_model_rotation;
 	};
 

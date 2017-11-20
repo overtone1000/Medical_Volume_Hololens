@@ -11,7 +11,7 @@ class PerspectiveTransform
 	/*
 	This class isn't designed to deliver matrices to the graphics pipeline, but is instead
 	to consolidate matrix math regarding positioning objects in the
-	3D space with respect to the users current_head_view position and 
+	3D space with respect to the users head_view_when_positioned position and 
 	*/
 private:
 	XMFLOAT3 perspective_origin=XMFLOAT3(0,0,0);

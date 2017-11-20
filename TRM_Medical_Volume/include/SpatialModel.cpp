@@ -121,7 +121,7 @@ void SpatialModel::InitializeSpatialModel(ID3D11Device * device, ModelParameters
 		p.dim2 = modelspace_parameters.get_plane_point(n, 2);
 		planes_to_check.push_back(p);
 	}
-	IntersectableObject::SetPlanesToCheck(planes_to_check);
+	IntersectableObject::SetModelSpacePlanesToCheck(planes_to_check);
 }
 
 

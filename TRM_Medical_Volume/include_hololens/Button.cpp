@@ -95,14 +95,6 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	if (params.height / 2.0f > radius) { radius = params.height / 2.0f; }
 	SpatialObject::InitializeSpatialObject(device, XMFLOAT3(0, 0, 0), radius);
 
-	std::vector<IntersectableObject::Plane> planes_to_check;
-	Plane p;
-	p.origin = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
-	p.dim1 = XMFLOAT3(params.width / 2.0f, 0, 0);
-	p.dim2 = XMFLOAT3(0, params.height / 2.0f, 0);
-	planes_to_check.push_back(p);
-	IntersectableObject::SetPlanesToCheck(planes_to_check);
-
 	this->SetObjectCenter(XMFLOAT3(0, 0, 0));
 
 	//model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
@@ -179,7 +171,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 
 	Transform_Transition::TransformParameters tp;
 	tp.position = button_position;
-	tp.current_head_view = *headview;
+	tp.head_view_when_positioned = *headview;
 	tp.inherent_model_rotation = *modelview;
 	SpatialObject::SetTransform(&tp, currenttime, 0);
 	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
@@ -448,4 +440,12 @@ void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)
 	indices.push_back(3);
 
 	mesh_texture.Update(device, vertices, indices);
+
+	std::vector<IntersectableObject::Plane> planes_to_check;
+	Plane p;
+	p.origin = XMFLOAT3(-params.width / 2.0f, -params.height / 2.0f, 0);
+	p.dim1 = XMFLOAT3(params.width / 2.0f, -params.height / 2.0f, 0);
+	p.dim2 = XMFLOAT3(-params.width / 2.0f, params.height / 2.0f, 0);
+	planes_to_check.push_back(p);
+	IntersectableObject::SetModelSpacePlanesToCheck(planes_to_check);
 }

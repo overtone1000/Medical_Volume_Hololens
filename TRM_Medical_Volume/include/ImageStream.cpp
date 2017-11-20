@@ -907,7 +907,7 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
-	transform.current_head_view.Set(XMFLOAT3(0, 0, 0), cam_forward, cam_up);
+	transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), cam_forward, cam_up);
 	transform.inherent_model_rotation=orientation_view;
 	
 	SetTransform(&transform, currenttime, 10000000);

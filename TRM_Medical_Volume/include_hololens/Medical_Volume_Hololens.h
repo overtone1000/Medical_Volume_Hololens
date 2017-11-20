@@ -77,7 +77,7 @@ public:
 
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Anatomic_Orientation orientation, Windows::Perception::People::HeadPose^ head, long long currenttime);
 	//void ReorientSlice(long long currenttime);
-	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ current_head_view);
+	//void ReorientSlice(long long currenttime, Windows::Perception::People::HeadPose^ head_view_when_positioned);
 
 	void SetDefaultWindows();
 	void SetWindows(float Center, float Width);
@@ -190,10 +190,7 @@ public:
 	void Button_Scaling_Action(long long currenttime);
 
 	MedicalVolumeMenu menu;
-	void AttachToHead();
-	void ReleaseFromHead();
 	void SetDistanceFromHead(float distance);
-	bool IsAttachedToHead();
 	float DistanceFromHead();
 private:
 	enum InteractionMode

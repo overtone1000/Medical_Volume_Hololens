@@ -442,12 +442,6 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 		{
 			uir->SourceDetected(sender, args);
 		}
-
-		IntersectableObject* object = IntersectableObject::GetFocusedObject();
-		if (object)
-		{
-			object->AcquiredFocus(currenttime);
-		}
 	}
 	UserInputInterface::interaction_mutex.unlock();
 }
@@ -513,12 +507,6 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 		if (uir)
 		{
 			uir->SourceLost(sender, args);
-		}
-
-		IntersectableObject* object = IntersectableObject::GetFocusedObject();
-		if (object)
-		{
-			object->LostFocus(currenttime);
 		}
 	}
 	UserInputInterface::interaction_mutex.unlock();
