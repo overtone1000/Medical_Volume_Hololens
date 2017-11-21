@@ -24,8 +24,8 @@ public:
 	//Center functions
 	XMFLOAT3 GetObjectCenter();
 	void SetObjectCenter(XMFLOAT3 center);
-	float GetObjectRadius();
-	void SetObjectRadius(float r);
+	float GetObjectScaledRadius();
+	void SetObjectUnscaledRadius(float r);
 
 	//Transitioner functions
 	void SetPosition_NoTransition(DirectX::XMFLOAT3 position);
@@ -65,4 +65,10 @@ private:
 public:
 	DynamicTransforms dtransforms_for_DXfunctions;
 
+public:
+	void SetScaleFactor(float scalefactor);
+	float GetScaleFactor();
+private:
+	float scale_factor = 1.0f;
+	
 };

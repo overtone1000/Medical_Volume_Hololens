@@ -63,7 +63,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview)
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectRadius(), radius);
+			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), radius);
 		}
 	}
 }
@@ -97,7 +97,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 {
 	if (enabled)
 	{
-		float displacement_distance = (this_node_button->GetObjectRadius()*1.1f + total_displacement_from_anchor);
+		float displacement_distance = (this_node_button->GetObjectScaledRadius()*1.1f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
 		XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
@@ -128,7 +128,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectRadius(), displacement_distance);
+			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), displacement_distance);
 		}
 	}
 }

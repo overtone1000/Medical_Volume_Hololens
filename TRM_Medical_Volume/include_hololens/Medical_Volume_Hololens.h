@@ -210,6 +210,7 @@ private:
 	float position_coefficient = 1.0f;
 	float threshold_coefficient = 200.0f;
 	float windowing_coefficient = 100.0f;
+	float scaling_coefficient = 0.1f;
 
 	//UserInputInterface virtual functions
 public:

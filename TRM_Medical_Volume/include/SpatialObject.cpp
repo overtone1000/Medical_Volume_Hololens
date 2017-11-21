@@ -4,7 +4,7 @@
 void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center, float radius)
 {
 	SetObjectCenter(center);
-	SetObjectRadius(radius);
+	SetObjectUnscaledRadius(radius);
 	//Create the dynamic model-world transform buffer
 	if (m_modelworldtransformbuffer != nullptr)
 	{
@@ -56,6 +56,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	{
 		return;
 	}
+
 	current_transition_state = transitioner.CurrentTransform(currenttime);
 //	UpdateCurrentTime(transitioner.CurrentTransform(currenttime));
 //}
@@ -86,10 +87,12 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	XMMATRIX modelTransform;
 	XMMATRIX cameraDeRotation;
 	modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
+	XMMATRIX scalingTransform = XMMatrixScaling(scale_factor, scale_factor, scale_factor);
 	cameraDeRotation = current_transition_state.transform.head_view_when_positioned.GetInverseRotationTransform();
 
 	XMMATRIX objecttoworldTransform;
 	objecttoworldTransform = XMMatrixMultiply(translation_to_modelcenter, modelTransform);
+	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, scalingTransform);
 	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, cameraDeRotation);
 	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, worldTranslation); //Now translate within space after rotation around the center
 
@@ -119,12 +122,12 @@ void SpatialObject::SetObjectCenter(XMFLOAT3 center)
 	object_center = center;
 }
 
-float SpatialObject::GetObjectRadius()
+float SpatialObject::GetObjectScaledRadius()
 {
-	return object_radius;
+	return object_radius*scale_factor;
 }
 
-void SpatialObject::SetObjectRadius(float r)
+void SpatialObject::SetObjectUnscaledRadius(float r)
 {
 	object_radius = r;
 }
@@ -132,6 +135,24 @@ void SpatialObject::SetObjectRadius(float r)
 XMFLOAT3 SpatialObject::GetNextPosition()
 {
 	return transitioner.FinalState().transform.position;
+}
+
+void SpatialObject::SetScaleFactor(float scalefactor)
+{
+	if (scalefactor < 0)
+	{
+		scale_factor = 0;
+	}
+	else
+	{
+		scale_factor = scalefactor;
+	}
+	transitioner.ForceAnUpdate();
+}
+
+float SpatialObject::GetScaleFactor()
+{
+	return scale_factor;
 }
 
 void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)

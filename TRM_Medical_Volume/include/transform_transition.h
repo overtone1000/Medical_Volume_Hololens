@@ -31,6 +31,7 @@ public:
 	Transform_Transition();
 	void Initialize(TransformState* state);
 	bool TransitionFinished();
+	void ForceAnUpdate();
 	TransformState CurrentTransform(long long  thistime);
 	void Update_StartTransition(long long thistime, long long transitiontime, TransformParameters* transform);
 	void Update_NoTransition(TransformParameters* transform);

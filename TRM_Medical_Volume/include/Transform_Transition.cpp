@@ -24,6 +24,11 @@ bool Transform_Transition::TransitionFinished()
 	return transition_finished;
 }
 
+void Transform_Transition::ForceAnUpdate()
+{
+	transition_finished = false;
+}
+
 Transform_Transition::TransformState Transform_Transition::CurrentTransform(long long thistime)
 {
 	if (transition_finished)
