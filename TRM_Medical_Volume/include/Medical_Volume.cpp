@@ -9,16 +9,12 @@ Medical_Volume::Medical_Volume() :
 	mesh_axes(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_BACK),
 	mesh_raycast(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK)
 {
-	t_shader = new textureshader();
-	c_shader = new colorshader();
 }
 
 
 Medical_Volume::~Medical_Volume()
 {
 	ReleaseResources();
-	if (t_shader) { t_shader->Shutdown(); delete t_shader; }
-	if (c_shader) { c_shader->Shutdown(); delete c_shader; }
 	if (sampler) { delete sampler; }
 	if (model) { delete model; }
 }
@@ -911,85 +907,9 @@ void Medical_Volume::ReleaseResources()
 	raycaster.ReleaseResources();
 }
 
-bool Medical_Volume::Initialize(ID3D11Device * device, HWND hwnd, char * textureFilename)
-{
-	bool result;
-
-	sampler = CreateSamplerState(device);
-
-	//Initialize the shaders
-	result = c_shader->Initialize(device, hwnd);
-	if (!result)
-	{
-		TRM_utils::debug("Could not initialize the color shader object.");
-		return false;
-	}
-
-	// Initialize the texture shader object.
-	result = t_shader->Initialize(device, hwnd, sampler);
-	if (!result)
-	{
-		TRM_utils::debug("Could not initialize the texture shader object.");
-		return false;
-	}
-
-	// Load the texture for this model.
-	TRM_utils::debug("Loading texture.");
-	result = LoadTexture(device, textureFilename);
-	if (!result)
-	{
-		return false;
-	}
-
-	InitializeSpatialModel(device, 1.0f, true);
-
-	UpdateSliceBuffers(device, Slice_Orientation::XY);
-	UpdateCubeBuffers(device);
-	UpdateAxesBuffers(device, 100);
-	Update3DcursorBuffers(device, model->GetObjectCenter(), 20);
-	UpdateSliceRimBuffers(device);
-	BuildOrientationPairs();
-
-	m_loadingComplete = true;
-
-	return true;
-}
-
 bool Medical_Volume::Initialized()
 {
 	return m_loadingComplete;
-}
-
-bool Medical_Volume::Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& worldMatrix, const XMMATRIX& viewMatrix, const XMMATRIX& projectionMatrix)
-{
-	bool result;
-
-	//Load window buffers
-	deviceContext->PSSetConstantBuffers(0, 1, t3D->get_windowbuffer_pp());
-	// Put the model vertex and index buffers on the graphics pipeline to prepare them for drawing.
-
-	// Render the model using the texture shader.
-	if (true)
-	{
-		result = t_shader->PushToContext(deviceContext, worldMatrix, viewMatrix, projectionMatrix, GetTexture()->get_textureview_p());
-		if (!result)
-		{
-			return false;
-		}
-		mesh_slice.Render(deviceContext, 1);
-	}
-
-	result = c_shader->PushToContext(deviceContext, worldMatrix, viewMatrix, projectionMatrix);
-	if (!result)
-	{
-		return false;
-	}
-	mesh_slicerim.Render(deviceContext, 1);
-	mesh_cube.Render(deviceContext, 1);
-	mesh_3Dcursor.Render(deviceContext, 1);
-	mesh_axes.Render(deviceContext, 1);
-
-	return true;
 }
 
 void Medical_Volume::EnableRendering()
@@ -1005,6 +925,59 @@ void Medical_Volume::DisableRendering()
 bool Medical_Volume::RenderingEnabled()
 {
 	return rendering_enabled;
+}
+
+bool Medical_Volume::LoadStaticTexture(ID3D11Device* device, std::string textureFilename)
+{
+	if (t3D)
+	{
+		t3D->ReleaseResources();
+		delete t3D;
+	}
+	t3D = new Medical_Texture3D(device);
+	if (t3D)
+	{
+		/*
+		bool createfromDICOM = false;
+		if(createfromDICOM)
+		{
+		if(!DCMTK_Operations::getdata_DCMTK(filename, &(m_Texture->data)))
+		{ TRM_utils::debug("DICOM file loading failed."); return false; }
+		m_Texture->data.save_asfile(testfile);
+		}
+		else
+		*/
+		if (!t3D->volumedata.load_fromfile(TRM_utils::tostring(textureFilename)))
+		{
+			TRM_utils::debug("Custom file loading failed.");
+			return false;
+		}
+		float min = FLT_MAX;
+		float max = -FLT_MAX;
+		for (int n = 0; n < t3D->volumedata.width*t3D->volumedata.height*t3D->volumedata.depth; n++)
+		{
+			if (t3D->volumedata.data[n] > max)
+			{
+				max = t3D->volumedata.data[n];
+			}
+			if (t3D->volumedata.data[n] < min)
+			{
+				min = t3D->volumedata.data[n];
+			}
+		}
+		t3D->set_minmax(min, max);
+		if (!t3D->CreateTexture()) {
+			TRM_utils::debug("Texture creation failed.");
+			return false;
+		}
+	}
+	else
+	{
+		TRM_utils::debug("m_Texture not initialized. Returning.");
+		return false;
+	}
+
+	return true;
 }
 
 void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
@@ -1409,60 +1382,6 @@ bool Medical_Volume::UpdateRayCastingVertexBuffers(ID3D11Device * device)
 	indices[35] = 23;
 
 	return mesh_raycast.Update(device, vertices, vertexCount, indices, indexCount);
-}
-
-bool Medical_Volume::LoadTexture(ID3D11Device* device, std::string filename)
-{
-
-	if (t3D)
-	{
-		t3D->ReleaseResources();
-		delete t3D;
-	}
-	t3D = new Medical_Texture3D(device);
-	if (t3D)
-	{
-		/*
-		bool createfromDICOM = false;
-		if(createfromDICOM)
-		{
-		if(!DCMTK_Operations::getdata_DCMTK(filename, &(m_Texture->data)))
-		{ TRM_utils::debug("DICOM file loading failed."); return false; }
-		m_Texture->data.save_asfile(testfile);
-		}
-		else
-		*/
-		if (!t3D->volumedata.load_fromfile(filename))
-		{
-			TRM_utils::debug("Custom file loading failed.");
-			return false;
-		}
-		float min= FLT_MAX;
-		float max=-FLT_MAX;
-		for (int n = 0; n < t3D->volumedata.width*t3D->volumedata.height*t3D->volumedata.depth; n++)
-		{
-			if (t3D->volumedata.data[n] > max)
-			{
-				max = t3D->volumedata.data[n];
-			}
-			if (t3D->volumedata.data[n] < min)
-			{
-				min = t3D->volumedata.data[n];
-			}
-		}
-		t3D->set_minmax(min, max);
-		if (!t3D->CreateTexture()) {
-			TRM_utils::debug("Texture creation failed.");
-			return false;
-		}
-	}
-	else
-	{
-		TRM_utils::debug("m_Texture not initialized. Returning.");
-		return false;
-	}
-
-	return true;
 }
 
 ID3D11SamplerState * Medical_Volume::GetSamplerState(ID3D11Device * dev)

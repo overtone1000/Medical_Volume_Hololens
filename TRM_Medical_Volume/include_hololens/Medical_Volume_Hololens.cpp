@@ -3,8 +3,8 @@
 
 const float Medical_Volume_Hololens::Hololens_DICOM_ratio = 0.001f; //Coordinate system for hololens is in m but is in mm for DICOM
 
-//const std::string study_of_interest = "consolidated_CTfaceLeah_v04";
-const std::string study_of_interest = "consolidated_synthetic_pyramid_v03";
+const std::string study_of_interest = "consolidated_CTfaceLeah_v04";
+//const std::string study_of_interest = "consolidated_synthetic_pyramid_v03";
 //const std::string study_of_interest = "consolidated_synthetic_v02";
 
 Medical_Volume_Hololens::Medical_Volume_Hololens()
@@ -19,14 +19,14 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 {
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
 	m_loadingComplete = false;
+
 	this->view_projection = view_projection;
 
 	sampler = CreateSamplerState(device);
 
 	std::string filename_str = GetVolumeFileName();
-	const char* filename = filename_str.c_str();
 	TRM_utils::debug("Loading texture.");
-	if (LoadTexture(device, filename))
+	if (LoadStaticTexture(device, filename_str))
 	{
 		TRM_utils::debug("Texture loaded.");
 	}
@@ -34,24 +34,24 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	{
 		TRM_utils::debug("Error loading texture.");
 	}
-	//Coordinate system needs to be inverted for DirectX
 
+	//After the texture3D file has been loaded, initialize the spatial model.
+	Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
+	
 	democursorsize = 20 * Hololens_DICOM_ratio;
 
-	Medical_Volume::InitializeSpatialModel(device, Hololens_DICOM_ratio, true); //Hololens examples do use a right-handed coordinate system
-
 	TRM_utils::debug("Updating buffers.");
-	UpdateSliceBuffers(device, Slice_Orientation::XY);
-	UpdateCubeBuffers(device);
-	UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
-	Update3DcursorBuffers(device, model->GetObjectCenter(), 20 * Hololens_DICOM_ratio);
-	UpdateSliceRimBuffers(device);
+	Medical_Volume::UpdateSliceBuffers(device, Slice_Orientation::XY);
+	Medical_Volume::UpdateCubeBuffers(device);
+	Medical_Volume::UpdateAxesBuffers(device, 100 * Hololens_DICOM_ratio);
+	Medical_Volume::Update3DcursorBuffers(device, model->GetObjectCenter(), 20 * Hololens_DICOM_ratio);
+	Medical_Volume::UpdateSliceRimBuffers(device);
 
-	UpdateRayCastingVertexBuffers(device);
+	Medical_Volume::UpdateRayCastingVertexBuffers(device);
 	t3D->update_maxmin_level_count(raycaster.MaxMinLevelCount());
 
 	TRM_utils::debug("Building orientation pairs.");
-	BuildOrientationPairs();
+	Medical_Volume::BuildOrientationPairs();
 
 	TRM_utils::debug("Initializing shaders");
 	InitializeShaders(device, devicesupportsVPRT);
@@ -116,12 +116,6 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 	DX::ThrowIfFailed(
 		device->CreateBlendState(&BlendState, &g_pBlendState)
 	);
-
-
-
-	//meshdisplaymode = MeshDisplayMode::Solid;
-	//SetDisplayMode(DisplayMode::FloatingSlice);
-	//slice_orientation = Anatomic_Orientation::Default;
 
 	TRM_utils::debug("Initializing marching cubes dictionary.");
 	std::string mc_filename = "MarchingCubeDictionary\\mcdictionary_v04.dat";
@@ -198,14 +192,14 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	TRM_utils::debug("Setting DisplayMode");
 	if (orientation == Anatomic_Orientation::Default || orientation == Anatomic_Orientation::Side || orientation == Anatomic_Orientation::Bottom)
 	{
-		SetDisplayMode(DisplayMode::OrientationSlice);
+		Medical_Volume::SetDisplayMode(DisplayMode::OrientationSlice);
 	}
 	else
 	{
-		SetDisplayMode(DisplayMode::FloatingSlice);
+		Medical_Volume::SetDisplayMode(DisplayMode::FloatingSlice);
 	}
 
-	slice_orientation = orientation;
+	Medical_Volume::SetSliceOrientation(orientation);
 
 	TRM_utils::debug("Setting orientation.");
 	float3 f = head->ForwardDirection;
@@ -933,30 +927,6 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 	{
 		//marchcubes.Build(device, this, old.threshold);
 		marchcubes.BuildFancy(device, this, old.threshold,tbd.timeconstant1);
-		/*
-		std::vector<unsigned long> testindices;
-		std::vector<VertexType_col> testvertices;
-
-		VertexType_col vert;
-		vert.color = XMFLOAT4(1, 0, 0, 1);
-
-		vert.position = Texturespace_to_Modelspace(XMFLOAT3(0, 0, 0));
-		testvertices.push_back(vert);
-		vert.position = Texturespace_to_Modelspace(XMFLOAT3(1, 0, 0));
-		testvertices.push_back(vert);
-		vert.position = Texturespace_to_Modelspace(XMFLOAT3(1, 1, 1));
-		testvertices.push_back(vert);
-
-		testindices.push_back(0);
-		testindices.push_back(1);
-		testindices.push_back(2);
-		testindices.push_back(0);
-		testindices.push_back(2);
-		testindices.push_back(1);
-
-		mesh_3Dcursor.Clear();
-		mesh_3Dcursor.Update(device, testvertices, testindices);
-		*/
 
 		updateMC = false;
 	}
@@ -977,7 +947,6 @@ void Medical_Volume_Hololens::ReleaseResources()
 {
 	this->m_loadingComplete = false;
 	Medical_Volume::ReleaseResources();
-
 
 	if (m_PS_colorbuffer) { m_PS_colorbuffer->Release(); m_PS_colorbuffer = nullptr; }
 }

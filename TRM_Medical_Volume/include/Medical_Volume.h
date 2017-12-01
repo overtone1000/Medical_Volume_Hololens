@@ -41,23 +41,22 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialize(ID3D11Device* device, HWND hwnd, char* textureFilename);
 	bool Initialized();
-	bool Render(ID3D11DeviceContext* deviceContext, const XMMATRIX& worldMatrix, const XMMATRIX& viewMatrix, const XMMATRIX& projectionMatrix);
-
+	
 	void EnableRendering();
 	void DisableRendering();
 	bool RenderingEnabled();
 
 	SpatialModel* model;
 
+	bool LoadStaticTexture(ID3D11Device* device, std::string textureFilename);
+
 private:
 	bool rendering_enabled = true;
 
-	
-
 protected:
-	
+	bool m_loadingComplete = false;
+
 	Raycaster raycaster;
 
 	void InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded);
@@ -94,17 +93,11 @@ protected:
 	bool update_positions = true;
 	ID3D11Buffer* m_positions;
 
-	bool m_loadingComplete = false;
-
 	struct SpatialParameters
 	{
 		XMFLOAT3 origin;
 		XMFLOAT3 volumedimension;
 	};
-
-	
-	
-	bool LoadTexture(ID3D11Device*, std::string);
 
 	ID3D11SamplerState* GetSamplerState(ID3D11Device* dev);
 
@@ -192,7 +185,5 @@ protected:
 	int demosection = 0;
 	float sectionfraction = 0.0;
 	ID3D11SamplerState* sampler=nullptr;
-	textureshader* t_shader;
-	colorshader* c_shader;
 };
 
