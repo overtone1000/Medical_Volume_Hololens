@@ -1,12 +1,12 @@
 #include "pch.h"
 #include "MV_UI.h"
 
-MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume)// ImageStream* const image_stream)
+MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream)
 {
 	this->cursor = hcursor;
 	this->med_vol = medical_volume;
 	
-	//this->image_stream = image_stream;
+	this->image_stream = image_stream;
 
 	SpatialGestureSettings gestures = SpatialGestureSettings::NavigationX | SpatialGestureSettings::NavigationY | SpatialGestureSettings::NavigationZ | SpatialGestureSettings::Tap | SpatialGestureSettings::DoubleTap;
 	m_spatialgesturerecognizer = ref new SpatialGestureRecognizer(gestures);
@@ -421,6 +421,18 @@ void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, Spati
 void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ args)
 {
 	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
+
+	if (args->TapCount == 2)
+	{
+		//Double tap is a good place for debug stuff
+		SpatialPointerPose^ spp = args->TryGetPointerPose(this->coordinateSystem); //This is preferred. This is the position when the gesture was detected.
+
+		image_stream->EnableRendering();
+		med_vol->DisableRendering();
+		image_stream->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	return;
+
 	UserInputInterface* uir = UserInputInterface::current_input_recipient;
 	if (uir)
 	{

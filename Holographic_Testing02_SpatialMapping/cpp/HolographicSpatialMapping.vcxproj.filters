@@ -150,9 +150,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\ImageStream.cpp">
-      <Filter>TRM\Streamer</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
       <Filter>TRM\Streamer</Filter>
     </ClCompile>
@@ -203,6 +200,12 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\UserInputInterface.cpp">
       <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream.cpp">
+      <Filter>TRM\Hololens</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp">
+      <Filter>TRM\Streamer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -308,12 +311,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h">
       <Filter>TRM\Medical_Volume</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream.h">
-      <Filter>TRM\Streamer</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream_TCPConstants.h">
-      <Filter>TRM\Streamer</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h">
       <Filter>TRM\Streamer</Filter>
     </ClInclude>
@@ -370,6 +367,15 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\HolographicSpaceCalculations.h">
       <Filter>TRM\Hololens\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream.h">
+      <Filter>TRM\Hololens</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream_TCPConstants.h">
+      <Filter>TRM\Hololens</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h">
+      <Filter>TRM\Streamer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

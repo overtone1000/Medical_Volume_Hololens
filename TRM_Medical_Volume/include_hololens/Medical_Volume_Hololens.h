@@ -205,6 +205,8 @@ private:
 	InteractionMode imode = InteractionMode::Windowing;
 	
 	bool attached_to_head = false;
+
+protected:
 	float distance_from_head = 0.5f;
 
 	float position_coefficient = 1.0f;

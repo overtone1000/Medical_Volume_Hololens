@@ -8,6 +8,7 @@
 #include "ViewProjection.h"
 #include <thread>
 #include "TCP.h"
+#include "UDP.h"
 #include "ImageStream_TCPConstants.h"
 #include "MF_Functions.h"
 #include "DebugRenderer.h"
@@ -42,7 +43,7 @@ using namespace WindowsHolographicCodeSamples;
 DEFINE_GUID(D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT, 0x1b81be66, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
 
 
-class ImageStream:public RegularGrid, protected TCP
+class ImageStream:public RegularGrid, protected TCP, protected UDP
 {
 public:
 	ImageStream();
@@ -68,6 +69,7 @@ private:
 private:
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
+	void HandleUDPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
 
 	//Video stuff
 	ID3D11VideoDevice* p_videodevice;

@@ -34,7 +34,7 @@ public:
 		Solid
 	};
 
-	MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume);// ImageStream* const image_stream);
+	MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const medical_volume, ImageStream* const image_stream);
 	~MV_UI();
 	void Update(HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ coordinateSystem, SpatialInteractionSourceState^ pointerState);
 	void Release();
@@ -52,7 +52,7 @@ private:
 	
 	Holographic_Cursor* cursor;
 	Medical_Volume_Hololens* med_vol;
-	//ImageStream* image_stream;
+	ImageStream* image_stream;
 
 	void CheckForUserInput(SpatialInteractionSourceState^ pointerState);
 	void VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerStateChangedEventArgs ^args);

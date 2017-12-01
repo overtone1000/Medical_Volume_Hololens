@@ -98,8 +98,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DebugRenderer.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\DXMathHelper.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Histogram.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\ImageStream_TCPConstants.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\IntersectableObject.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\kdtree.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h" />
@@ -128,10 +126,13 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\textureshader.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\transform_transition.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Button.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ButtonTypes.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\HolographicSpaceCalculations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream_TCPConstants.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ProjectIncludes.h" />
@@ -161,7 +162,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\DebugRenderer.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\DXMathHelper.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Histogram.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\ImageStream.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\IntersectableObject.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp" />
@@ -189,8 +189,10 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Button.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Holographic_Cursor.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\Medical_Volume_Hololens.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\MV_UI.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\ShaderSet_Hololens.cpp" />

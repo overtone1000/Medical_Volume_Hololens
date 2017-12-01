@@ -77,9 +77,10 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	CreateVideoProcessor(device);
 	ConfigureVideoProcessorTextures(device);
 		
-	StartTCPServer(ImageStream_TCPConstants::port);
+	TCP::StartTCPServer(ImageStream_TCPConstants::TCP_Port);
+	UDP::StartUDPListener(ImageStream_TCPConstants::UDP_Port);
 	//Don't do this. Causes a noticeable artifact.
-	//Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
+	//TCP::Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
 
 	TRM_utils::debug("Image Stream initialization complete.");
 
@@ -951,6 +952,44 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		{
 			image_data_buffer_mutex_NV12.lock();
 			imagedata_NV12.assign(data.data(), data.data()+data.size());
+			image_data_buffer_mutex_NV12.unlock();
+			update_texture_NV12 = true;
+		}
+		break;
+	case ImageStream_TCPConstants::Commands::update_image_dataH264:
+		if (!set_texture_parameters_flag)
+		{
+			DecodeH264((unsigned char*)data.data(), data.size());
+			update_texture_NV12 = true;
+		}
+		break;
+	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
+		if (!set_texture_parameters_flag)
+		{
+			DecodeMJPEG((unsigned char*)data.data(), data.size());
+			update_texture_NV12 = true;
+		}
+		break;
+	default:
+		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
+		break;
+	}
+}
+
+void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
+{
+	int len;
+	int* data_as_ints;
+	const XMFLOAT3* data_as_xmfloat3;
+
+	switch (command)
+	{
+	case ImageStream_TCPConstants::Commands::update_image_dataNV12:
+		//TRM_utils::debug("Received NV12 image.");
+		if (!set_texture_parameters_flag)
+		{
+			image_data_buffer_mutex_NV12.lock();
+			imagedata_NV12.assign(data.data(), data.data() + data.size());
 			image_data_buffer_mutex_NV12.unlock();
 			update_texture_NV12 = true;
 		}

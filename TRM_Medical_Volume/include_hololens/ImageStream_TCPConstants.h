@@ -2,7 +2,8 @@
 
 namespace ImageStream_TCPConstants
 {
-	static const int port = 21828;
+	static const int TCP_Port = 21828;
+	static const int UDP_Port = 21829;
 	enum Commands
 	{
 		set_image_parameters,

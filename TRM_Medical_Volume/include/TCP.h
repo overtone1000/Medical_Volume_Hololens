@@ -49,10 +49,5 @@ private:
 	std::map<int, const char**> command_buffer_registry;
 
 	//child class must implement this method
-	virtual void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
-	{
-		TRM_utils::debug("HandleTCPCommand not appropriately overridden.");
-		TRM_utils::debug("Command: " + TRM_utils::tostring(command));
-		return;
-	}
+	virtual void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data) = 0;
 };
