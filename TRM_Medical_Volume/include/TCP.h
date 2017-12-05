@@ -49,5 +49,8 @@ private:
 	std::map<int, const char**> command_buffer_registry;
 
 	//child class must implement this method
-	virtual void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data) = 0;
+	virtual void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
+	{
+		TRM_utils::debug("HandleTCPCommand function is virtual and should be overloaded, but this placeholder function in the base class has been called. Please overload in the derived class.");
+	};
 };

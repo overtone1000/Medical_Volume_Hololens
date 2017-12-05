@@ -1,13 +1,25 @@
 #include "pch.h"
 #include "UDP.h"
 
+const int UDP::datagram_size_limit = 65507;
+
 UDP::UDP()
 {
+	datagram_send_buffer = new char[datagram_size_limit]; //datagram size limit imposed by IPv4 protocol
+	datagram_receive_buffer = new char[datagram_size_limit]; //datagram size limit imposed by IPv4 protocol
 }
 
 UDP::~UDP()
 {
 	CloseConnections();
+	if (datagram_send_buffer)
+	{
+		delete[] datagram_send_buffer;
+	}
+	if (datagram_receive_buffer)
+	{
+		delete[] datagram_receive_buffer;
+	}
 }
 
 void UDP::StartUDPListener(int port)
@@ -125,38 +137,76 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 	udp_sender_thread = std::thread(&UDP::SenderLoop, this, ConnectSocket, si_other, &continue_sender_thread); //This is how a non-static member function of an instance must be called
 }
 
-bool UDP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
+bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, const char* command_data)
 {
 	int iSendResult;
 
 	//The thread safety of running this while LoopUDPSocket is running on the same socket is not yet confirmed.
 	int total=0;
 
-	iSendResult = send(socket_to_send, (char*)&c, sizeof(c), 0);
+	int datagram_size = sizeof(UDPHeader) + c.section_length;
+	memcpy(datagram_send_buffer, &c, sizeof(UDPHeader));
+	memcpy(datagram_send_buffer+ sizeof(UDPHeader), command_data, c.section_length);
+
+	iSendResult = sendto(socket_to_send,
+		datagram_send_buffer,
+		datagram_size,
+		0,
+		(struct sockaddr *) &sockadd,
+		sizeof(sockaddr_in));
+
 	if (iSendResult == SOCKET_ERROR) {
-		TRM_utils::console("Command header send failed with error " + TRM_utils::tostring(WSAGetLastError()));
-		closesocket(socket_to_send);
-		WSACleanup();
-		return false;
-	}
-	total += iSendResult;
-	
-	iSendResult = send(socket_to_send, command_data, c.section_length, 0);
-	if (iSendResult == SOCKET_ERROR) {
-		TRM_utils::console("Command data send failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM_utils::console("Datagram send failed with error " + TRM_utils::tostring(WSAGetLastError()));
 		closesocket(socket_to_send);
 		WSACleanup();
 		return false;
 	}
 	total += iSendResult;
 
-	//TRM_utils::debug("Command " + TRM_utils::tostring(c.command) + " of length " + TRM_utils::tostring(c.command_length) + " sent. Total data length sent = " + TRM_utils::tostring(total));
 	return true;
 }
 
-bool UDP::Send_Datagram(CommandHeader c, const char* command_data)
+void UDP::ProcessDatagram(SOCKET datagram_received_socket, UDPHeader header, const char * data)
 {
-	return Send(listening_socket, c, command_data);
+	DatagramQueue* q = &(command_queues[header.command]);
+	DatagramAggregate* a = q->ProcessDatagram(header, data);
+	if (a)
+	{
+		HandleUDPCommand(datagram_received_socket, a->command, a->aggregate_data, a->data_length);
+	}
+}
+
+bool UDP::SendCommand(TCP::CommandHeader c, const char* command_data)
+{
+	UDPHeader h;
+	h.command = c.command;
+	h.command_index = command_indices[h.command];
+	command_indices[h.command] = h.command_index + 1; //Iterate to the next index for next time
+	h.command_length = c.command_length;
+	h.section_count = c.command_length / datagram_size_limit+1;
+	char* current_pointer = (char*)command_data;
+	h.section_start_position = 0;
+	int remaining;
+	for (h.section_index = 0; h.section_index < h.section_count; h.section_index++)
+	{
+		remaining = c.command_length - (current_pointer - command_data);
+		if (remaining < datagram_size_limit)
+		{
+			h.section_length = remaining;
+		}
+		else
+		{
+			h.section_length = datagram_size_limit;
+		}
+
+		if (!SendDatagram(listening_socket, listening_sockaddr_in, h, current_pointer))
+		{
+			return false;
+		}
+
+		h.section_start_position += h.section_length;
+	}
+	return true;
 }
 
 void UDP::Register_Command_Buffer(int command, const char ** bufferptr)
@@ -226,10 +276,10 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 
 	TRM_utils::debug("Starting connected socket loop.");
 
-	CommandHeader command_header;
+	UDPHeader command_header;
+
 	char* current_pointer = (char*)&command_header;
-	int expected_length_remaining = sizeof(CommandHeader);
-	std::vector<char> command_data;
+	int expected_length_remaining = sizeof(UDPHeader);
 
 	bool command_header_received = false;
 
@@ -280,40 +330,34 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 						//TRM_utils::console("Received command " + TRM_utils::tostring(command_header.command));
 						//TRM_utils::console("Expected length " + TRM_utils::tostring(command_header.command_length));
 
-						//Clear command_data
-						command_data.clear();
-
 						if (command_header.section_length > 0)
 						{
-							//If data is expected, resize the vector.
-							command_data.resize(command_header.section_length);
-							//Set current_pointer and expected_length_remaining
 							if (command_buffer_registry.count(command_header.command)>0)
 							{
 								current_pointer = (char*)*(command_buffer_registry[command_header.command]);
 							}
 							else
 							{
-								current_pointer = command_data.data();
+								current_pointer = datagram_receive_buffer;
 							}
-							expected_length_remaining = command_data.size();
+							expected_length_remaining = command_header.section_length;
 						}
 						else
 						{
 							//If the command contains no data, handle the command and flip back to await another command header
 							command_header_received = false;
-							HandleUDPCommand(Socket_To_Loop, command_header.command, command_data);
+							ProcessDatagram(Socket_To_Loop, command_header, datagram_receive_buffer);
 							current_pointer = (char*)&command_header;
-							expected_length_remaining = sizeof(CommandHeader);
+							expected_length_remaining = sizeof(UDPHeader);
 						}
 					}
 					else
 					{
 						//TRM_utils::console("Received all expected command data.");
-						HandleUDPCommand(Socket_To_Loop, command_header.command, command_data);
+						ProcessDatagram(Socket_To_Loop, command_header, datagram_receive_buffer);
 						//Prepare for a new command header
 						current_pointer = (char*)&command_header;
-						expected_length_remaining = sizeof(CommandHeader);
+						expected_length_remaining = sizeof(UDPHeader);
 					}
 				}
 			}

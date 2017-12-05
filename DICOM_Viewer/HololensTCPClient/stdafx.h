@@ -8,7 +8,7 @@
 #include "TCP.h"
 #include "TRM_utils.h"
 #include "d3d11.h"
-#include "ImageStream_TCPConstants.h"
+#include "ImageStream_TCPConstants2.h"
 
 #include "targetver.h"
 

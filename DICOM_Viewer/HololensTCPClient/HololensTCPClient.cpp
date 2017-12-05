@@ -6,6 +6,9 @@
 #include "DXMathHelper.h"
 #include "MF_Grabber.h"
 #include "thread"
+#include "TCP.h"
+#include "UDP.h"
+#include "ImageStream_TCPConstants2.h"
 const bool enable_TCP = true;
 
 
@@ -106,6 +109,7 @@ int main(int argc, char* argv[])
 	}
 
 	TCP tcp_client;
+	UDP udp_client;
 
 	int current_n=0;
 	int current_color=0;
@@ -142,7 +146,10 @@ int main(int argc, char* argv[])
 	{
 		if (initialize_TCP)
 		{
-			if (enable_TCP) { tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::port); }
+			if (enable_TCP) {
+				tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::TCP_Port);
+				udp_client.StartUDPSender(argv[1], ImageStream_TCPConstants::UDP_Port);
+			}
 			else { TRM_utils::console("\n\n\nTCP Disabled.\n\n\n"); }
 			int width = 50;
 			int height = 100;
@@ -201,7 +208,8 @@ int main(int argc, char* argv[])
 				framecount++;
 				if (enable_TCP) { 
 					sw_tcp.start();
-					initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
+					//initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
+					udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
 					sw_tcp.stop();
 				}
 				int messagetime = sw_message.elapsed();

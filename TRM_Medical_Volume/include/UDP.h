@@ -6,33 +6,125 @@
 #include <thread>
 #include <mutex>
 #include <map>
-
+#include "TCP.h"
 #include "TRM_utils.h"
+#include "unordered_map"
 
 #pragma comment(lib, "Ws2_32.lib")
 
 class UDP
 {
-public:
-	UDP();
-	~UDP();
-
-	struct CommandHeader
+private:
+	struct UDPHeader
 	{
 		int command; //Enum value describing the nature of the command
 		long command_index; //For UDP, this can be used to iterate forward to discard unwanted late packets
+		int command_length;
 		int section_index; //The index of the section of this group of packs, which all share the same "command_index"
 		int section_count; //The number of sections in this group
+		int section_start_position;
 		int section_length; //The length of this packet/section
 	};
 
+	class DatagramAggregate
+	{
+	public:
+		int command;
+		long command_index;
+		int data_length;
+		char* aggregate_data;
+		bool* sections_received;
+		DatagramAggregate() {};
+		~DatagramAggregate()
+		{
+			if (aggregate_data) { delete[] aggregate_data; }
+			if (sections_received) { delete[] sections_received; }
+		}
+		void Initialize(UDPHeader header)
+		{
+			this->~DatagramAggregate();
+			aggregate_data = new char[header.command_length];
+			sections_received = new bool[header.section_count];
+		}
+		bool ProcessDatagram(UDPHeader header, const char * data) //Returns true if all sections are received
+		{
+			sections_received[header.section_index] = true;
+			memcpy(aggregate_data + header.section_start_position, data, header.section_length);
+			for (int n = 0; n < header.section_count; n++)
+			{
+				if (!sections_received[n])
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+	};
+	struct DatagramQueue
+	{
+		DatagramAggregate current;
+		DatagramAggregate prior;
+
+		//returns a valid datagram aggregate pointer if the datagram completes the aggregate
+		DatagramAggregate* ProcessDatagram(UDPHeader header, const char * data) 
+		{
+			if (header.command_index > current.command_index)
+			{
+				prior.~DatagramAggregate();
+				prior = current;
+				current.Initialize(header);
+				if (current.ProcessDatagram(header, data))
+				{
+					return &current;
+				}
+			}
+			else if (header.command_index == current.command_index)
+			{
+				if (current.ProcessDatagram(header, data))
+				{
+					return &current;
+				}
+			}
+			else if (header.command_index > prior.command_index)
+			{
+				prior.~DatagramAggregate();
+				prior.Initialize(header);
+				if (prior.ProcessDatagram(header, data))
+				{
+					return &prior;
+				}
+			}
+			else if (header.command_index == prior.command_index)
+			{
+				if (prior.ProcessDatagram(header, data))
+				{
+					return &prior;
+				}
+			}
+			//No need to dispose of the datagram. It'll be deleted when the command_index is iterated.
+			return nullptr;
+		}
+	};
+	std::unordered_map<int, DatagramQueue> command_queues;
+	std::unordered_map<int, int> command_indices;
+public:
+	static const int datagram_size_limit;
+
+	UDP();
+	~UDP();
+
 	void StartUDPListener(int port);
 	void StartUDPSender(std::string IP_address, int port);
-	bool Send(SOCKET socket_to_send, CommandHeader c, const char* command_data);
-	bool Send_Datagram(CommandHeader c, const char* command_data);
+	
+	bool SendCommand(TCP::CommandHeader c, const char* command_data);
 	void Register_Command_Buffer(int command, const char** bufferptr);
 	void CloseConnections();
+
 private:
+	char* datagram_send_buffer;
+	char* datagram_receive_buffer;
+	bool SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, const char* command_data);
+	void ProcessDatagram(SOCKET datagram_received_socket, UDPHeader header, const char* data);
 	void ListenerLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void SenderLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
@@ -41,6 +133,7 @@ private:
 	std::thread udp_listener_thread;
 	bool continue_listener_thread = true;
 	SOCKET listening_socket;
+	sockaddr_in listening_sockaddr_in;
 
 	int listening_port;
 	std::thread udp_sender_thread;
@@ -51,5 +144,8 @@ private:
 	std::map<int, const char**> command_buffer_registry;
 
 	//child class must implement this method
-	virtual void HandleUDPCommand(SOCKET command_received_socket, int command, std::vector<char> data) = 0;
+	virtual void HandleUDPCommand(SOCKET command_received_socket, int command, const char* data, int data_length)
+	{
+		TRM_utils::debug("HandleTCPCommand function is virtual and should be overloaded, but this placeholder function in the base class has been called. Please overload in the derived class.");
+	};
 };

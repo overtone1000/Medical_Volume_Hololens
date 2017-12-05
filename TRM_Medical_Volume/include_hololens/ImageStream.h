@@ -9,7 +9,7 @@
 #include <thread>
 #include "TCP.h"
 #include "UDP.h"
-#include "ImageStream_TCPConstants.h"
+#include "ImageStream_TCPConstants2.h"
 #include "MF_Functions.h"
 #include "DebugRenderer.h"
 

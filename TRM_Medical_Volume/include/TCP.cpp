@@ -41,7 +41,7 @@ void TCP::StartTCPServer(int port)
 	hints.ai_protocol = IPPROTO_TCP;
 	hints.ai_flags = AI_PASSIVE;
 
-	// Resolve the local address and port to be used by the server
+	// Resolve the local address and TCP_Port to be used by the server
 	std::string port_str = TRM_utils::tostring(port);
 	PCSTR port_pcstr = port_str.c_str();
 
@@ -126,7 +126,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	std::string port_str = TRM_utils::tostring(port);
 	PCSTR port_cstr = port_str.c_str();
 
-	// Resolve the server address and port
+	// Resolve the server address and TCP_Port
 	iResult = getaddrinfo(IP_address.c_str(), port_cstr, &hints, &result);
 	if (iResult != 0) {
 		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(iResult));
