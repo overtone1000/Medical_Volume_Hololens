@@ -55,8 +55,8 @@ void UDP::StartUDPListener(int port)
 	SOCKET ListenSocket = INVALID_SOCKET;
 
 	// Create a SOCKET for the server to listen for client connections
-	ListenSocket = socket(AF_INET,SOCK_DGRAM,0);
-	
+	ListenSocket = socket(AF_INET, SOCK_DGRAM, 0);
+
 	if (ListenSocket == INVALID_SOCKET) {
 		TRM_utils::console("Error at socket(): %ld\n" + TRM_utils::tostring(WSAGetLastError()));
 		WSACleanup();
@@ -75,17 +75,17 @@ void UDP::StartUDPListener(int port)
 	//is this only for UDP?
 	/*
 	if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR) {
-		TRM_utils::console("Listen failed with error " + TRM_utils::tostring(WSAGetLastError()));
-		closesocket(ListenSocket);
-		WSACleanup();
-		return;
+	TRM_utils::console("Listen failed with error " + TRM_utils::tostring(WSAGetLastError()));
+	closesocket(ListenSocket);
+	WSACleanup();
+	return;
 	}
 	*/
 
 	listening_port = port;
 
 	continue_listener_thread = true;
-	
+
 	udp_listener_thread = std::thread(&UDP::ListenerLoop, this, ListenSocket, serveraddr, &continue_listener_thread); //This is how a non-static member function of an instance must be called
 	if (!SetThreadPriority(udp_listener_thread.native_handle(), THREAD_PRIORITY_ABOVE_NORMAL))
 	{
@@ -132,9 +132,11 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 
 	continue_sender_thread = true;
 
-	listening_socket = ConnectSocket;
+	socket_for_sending = ConnectSocket;
+	sockaddr_for_sending = si_other;
 
-	udp_sender_thread = std::thread(&UDP::SenderLoop, this, ConnectSocket, si_other, &continue_sender_thread); //This is how a non-static member function of an instance must be called
+	//Probably doesn't work to listen for responses on UDP.
+	//udp_sender_thread = std::thread(&UDP::SenderLoop, this, ConnectSocket, si_other, &continue_sender_thread); //This is how a non-static member function of an instance must be called
 }
 
 bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, const char* command_data)
@@ -142,11 +144,11 @@ bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, 
 	int iSendResult;
 
 	//The thread safety of running this while LoopUDPSocket is running on the same socket is not yet confirmed.
-	int total=0;
+	int total = 0;
 
 	int datagram_size = sizeof(UDPHeader) + c.section_length;
 	memcpy(datagram_send_buffer, &c, sizeof(UDPHeader));
-	memcpy(datagram_send_buffer+ sizeof(UDPHeader), command_data, c.section_length);
+	memcpy(datagram_send_buffer + sizeof(UDPHeader), command_data, c.section_length);
 
 	iSendResult = sendto(socket_to_send,
 		datagram_send_buffer,
@@ -166,11 +168,11 @@ bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, 
 	return true;
 }
 
-void UDP::ProcessDatagram(SOCKET datagram_received_socket, UDPHeader header, const char * data)
+void UDP::ProcessDatagram(SOCKET datagram_received_socket, UDPHeader* header, const char * data)
 {
-	DatagramQueue* q = &(command_queues[header.command]);
-	DatagramAggregate* a = q->ProcessDatagram(header, data);
-	if (a)
+	DatagramQueue* q = &(command_queues[header->command]);
+	DatagramAggregate* a = q->ProcessDatagram(*header, data);
+	if (a!=nullptr)
 	{
 		HandleUDPCommand(datagram_received_socket, a->command, a->aggregate_data, a->data_length);
 	}
@@ -179,27 +181,29 @@ void UDP::ProcessDatagram(SOCKET datagram_received_socket, UDPHeader header, con
 bool UDP::SendCommand(TCP::CommandHeader c, const char* command_data)
 {
 	UDPHeader h;
+
+	int data_size_limit = datagram_size_limit - sizeof(UDPHeader);
 	h.command = c.command;
 	h.command_index = command_indices[h.command];
 	command_indices[h.command] = h.command_index + 1; //Iterate to the next index for next time
 	h.command_length = c.command_length;
-	h.section_count = c.command_length / datagram_size_limit+1;
+	h.section_count = c.command_length / data_size_limit + 1;
 	char* current_pointer = (char*)command_data;
 	h.section_start_position = 0;
 	int remaining;
 	for (h.section_index = 0; h.section_index < h.section_count; h.section_index++)
 	{
 		remaining = c.command_length - (current_pointer - command_data);
-		if (remaining < datagram_size_limit)
+		if (remaining < data_size_limit)
 		{
 			h.section_length = remaining;
 		}
 		else
 		{
-			h.section_length = datagram_size_limit;
+			h.section_length = data_size_limit;
 		}
 
-		if (!SendDatagram(listening_socket, listening_sockaddr_in, h, current_pointer))
+		if (!SendDatagram(socket_for_sending, sockaddr_for_sending, h, current_pointer))
 		{
 			return false;
 		}
@@ -276,11 +280,6 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 
 	TRM_utils::debug("Starting connected socket loop.");
 
-	UDPHeader command_header;
-
-	char* current_pointer = (char*)&command_header;
-	int expected_length_remaining = sizeof(UDPHeader);
-
 	bool command_header_received = false;
 
 	TRM_utils::console("Client socket is " + TRM_utils::tostring(Socket_To_Loop));
@@ -301,82 +300,19 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 	while (keep_connection)
 	{
 		if (!*breakbool) { return; }
-		int selectres;
-		FD_ZERO(&fds);
-		FD_SET(Socket_To_Loop, &fds);
-		selectres = select(0, &fds, nullptr, nullptr, &timeout);
-		if (selectres == SOCKET_ERROR)
+
+		iResult = recvfrom(Socket_To_Loop, datagram_receive_buffer, datagram_size_limit, 0, (sockaddr*)&sockadd, &socketaddresssize);
+
+		if (iResult == SOCKET_ERROR)
 		{
-			TRM_utils::console("Select failed with error " + TRM_utils::tostring(WSAGetLastError()));
 			keep_connection = false;
+			TRM_utils::console("recvfrom failed with error " + TRM_utils::tostring(WSAGetLastError()));
 		}
-		//else if (selectres == 0)
-		//{
-			//TRM_utils::console("No sockets requiring debuffering.");
-		//}
-		else if (selectres >= 0)
+		else if (iResult > 0)
 		{
-			iResult = recvfrom(Socket_To_Loop, current_pointer, expected_length_remaining, 0, (sockaddr*)&sockadd, &socketaddresssize);
 
-			if (iResult > 0) {
-				
-				current_pointer += iResult;
-				expected_length_remaining -= iResult;
-				if (expected_length_remaining <= 0)
-				{
-					command_header_received = !command_header_received;
-					if (command_header_received)
-					{
-						//TRM_utils::console("Received command " + TRM_utils::tostring(command_header.command));
-						//TRM_utils::console("Expected length " + TRM_utils::tostring(command_header.command_length));
-
-						if (command_header.section_length > 0)
-						{
-							if (command_buffer_registry.count(command_header.command)>0)
-							{
-								current_pointer = (char*)*(command_buffer_registry[command_header.command]);
-							}
-							else
-							{
-								current_pointer = datagram_receive_buffer;
-							}
-							expected_length_remaining = command_header.section_length;
-						}
-						else
-						{
-							//If the command contains no data, handle the command and flip back to await another command header
-							command_header_received = false;
-							ProcessDatagram(Socket_To_Loop, command_header, datagram_receive_buffer);
-							current_pointer = (char*)&command_header;
-							expected_length_remaining = sizeof(UDPHeader);
-						}
-					}
-					else
-					{
-						//TRM_utils::console("Received all expected command data.");
-						ProcessDatagram(Socket_To_Loop, command_header, datagram_receive_buffer);
-						//Prepare for a new command header
-						current_pointer = (char*)&command_header;
-						expected_length_remaining = sizeof(UDPHeader);
-					}
-				}
-			}
-
-			else
-			{
-				keep_connection = false;
-				if (iResult == 0) 
-				{ 
-					TRM_utils::debug("Client closed connection."); 
-				}
-				else
-				{
-					TRM_utils::console("recv failed with error " + TRM_utils::tostring(WSAGetLastError()));
-				}
-			}
+			ProcessDatagram(Socket_To_Loop, (UDPHeader*)datagram_receive_buffer, datagram_receive_buffer+sizeof(UDPHeader));
 		}
 	}
-	TRM_utils::debug("Leaving connected socket loop.");
-
 }
 

@@ -976,7 +976,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 	}
 }
 
-void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
+void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, const char* data, int data_length)
 {
 	int len;
 	int* data_as_ints;
@@ -989,7 +989,7 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 		if (!set_texture_parameters_flag)
 		{
 			image_data_buffer_mutex_NV12.lock();
-			imagedata_NV12.assign(data.data(), data.data() + data.size());
+			imagedata_NV12.assign(data, data + data_length);
 			image_data_buffer_mutex_NV12.unlock();
 			update_texture_NV12 = true;
 		}
@@ -997,14 +997,14 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 	case ImageStream_TCPConstants::Commands::update_image_dataH264:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeH264((unsigned char*)data.data(), data.size());
+			DecodeH264((unsigned char*)data, data_length);
 			update_texture_NV12 = true;
 		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeMJPEG((unsigned char*)data.data(), data.size());
+			DecodeMJPEG((unsigned char*)data, data_length);
 			update_texture_NV12 = true;
 		}
 		break;
