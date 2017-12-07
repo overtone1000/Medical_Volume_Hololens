@@ -959,15 +959,19 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 	case ImageStream_TCPConstants::Commands::update_image_dataH264:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeH264((unsigned char*)data.data(), data.size());
-			update_texture_NV12 = true;
+			if(DecodeH264((unsigned char*)data.data(), data.size()))
+			{
+				update_texture_NV12 = true;
+			}
 		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeMJPEG((unsigned char*)data.data(), data.size());
-			update_texture_NV12 = true;
+			if (DecodeMJPEG((unsigned char*)data.data(), data.size()))
+			{
+				update_texture_NV12 = true;
+			}
 		}
 		break;
 	default:
@@ -997,15 +1001,19 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 	case ImageStream_TCPConstants::Commands::update_image_dataH264:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeH264((unsigned char*)data, data_length);
-			update_texture_NV12 = true;
+			if(DecodeH264((unsigned char*)data, data_length))
+			{
+				update_texture_NV12 = true;
+			}
 		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
 		if (!set_texture_parameters_flag)
 		{
-			DecodeMJPEG((unsigned char*)data, data_length);
-			update_texture_NV12 = true;
+			if (DecodeMJPEG((unsigned char*)data, data_length))
+			{
+				update_texture_NV12 = true;
+			}
 		}
 		break;
 	default:
@@ -1504,9 +1512,10 @@ bool ImageStream::DecodeH264(unsigned char * data, int data_length)
 	return true;
 }
 
-void ImageStream::ProcessH264Output()
+bool ImageStream::ProcessH264Output()
 {
 	bool continue_function = true;
+	bool success = false;
 	HRESULT hr;
 
 	IMFSample * pNV12sample = nullptr;
@@ -1528,6 +1537,7 @@ void ImageStream::ProcessH264Output()
 		else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
 		{
 			TRM_utils::console("Transform type not set.");
+			continue_function = false;
 		}
 		else
 		{
@@ -1644,12 +1654,11 @@ void ImageStream::ProcessH264Output()
 
 		if (valid_image_acquired)
 		{
-			bool array_output_success;
 			image_data_buffer_mutex_NV12.lock();
-			array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
 			image_data_buffer_mutex_NV12.unlock();
 
-			if (!array_output_success)
+			if (!success)
 			{
 				TRM_utils::console("Error converting sample to array.");
 				continue_function = false;
@@ -1673,6 +1682,8 @@ void ImageStream::ProcessH264Output()
 		pbackbuffer->Release();
 		pbackbuffer = nullptr;
 	}
+
+	return success;
 }
 
 bool ImageStream::HandleH264StreamChange()
@@ -1866,6 +1877,8 @@ bool ImageStream::DecodeMJPEG(unsigned char * data, int data_length)
 
 	bool continue_function = true;
 
+	bool success = false;
+
 	if (continue_function)
 	{
 		hr = MFCreateSample(&pMJPGsample);
@@ -1944,7 +1957,7 @@ bool ImageStream::DecodeMJPEG(unsigned char * data, int data_length)
 
 	if (continue_function)
 	{
-		ProcessMJPGOutput();
+		success=ProcessMJPGOutput();
 	}
 
 	if (pMJPGsample)
@@ -1958,12 +1971,15 @@ bool ImageStream::DecodeMJPEG(unsigned char * data, int data_length)
 		pmedbufMJPG->Release();
 		pmedbufMJPG = nullptr;
 	}
-	return true;
+
+
+	return success;
 }
 
-void ImageStream::ProcessMJPGOutput()
+bool ImageStream::ProcessMJPGOutput()
 {
 	bool continue_function = true;
+	bool success = false;
 	HRESULT hr;
 
 	IMFSample * pNV12sample = nullptr;
@@ -1985,6 +2001,7 @@ void ImageStream::ProcessMJPGOutput()
 		else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
 		{
 			TRM_utils::console("Transform type not set.");
+			continue_function = false;
 		}
 		else
 		{
@@ -2000,48 +2017,50 @@ void ImageStream::ProcessMJPGOutput()
 	MFT_OUTPUT_STREAM_INFO osi;
 	hr = p_MF_MJPEGdecoder->GetOutputStreamInfo(0, &osi);
 
-	if (osi.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+	if (continue_function)
 	{
-		//Transform should be able to allocate samples on its own
+		if (osi.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
+		{
+			//Transform should be able to allocate samples on its own
+		}
+		else
+		{
+			hr = MFCreateSample(&pNV12sample);
+			if (hr != S_OK)
+			{
+				TRM_utils::console("Error creating sample.");
+				continue_function = false;
+			}
+
+			hr = p_MF_MJPEGdecoder->GetOutputCurrentType(0, &poutputtype);
+			if (hr != S_OK)
+			{
+				TRM_utils::console("Error getting urrent output type");
+				continue_function = false;
+			}
+
+			hr = MFCreateMediaBufferFromMediaType(poutputtype, 0, 0, 0, &pbackbuffer);
+			if (hr != S_OK)
+			{
+				TRM_utils::console("Error creating media backbuffer.");
+				continue_function = false;
+			}
+
+			hr = pNV12sample->RemoveAllBuffers();
+			if (hr != S_OK)
+			{
+				TRM_utils::console("Error removing buffers.");
+				continue_function = false;
+			}
+
+			hr = pNV12sample->AddBuffer(pbackbuffer);
+			if (hr != S_OK)
+			{
+				TRM_utils::console("Error adding backbuffer");
+				continue_function = false;
+			}
+		}
 	}
-	else
-	{
-		hr = MFCreateSample(&pNV12sample);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error creating sample.");
-			continue_function = false;
-		}
-
-		hr = p_MF_MJPEGdecoder->GetOutputCurrentType(0, &poutputtype);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error getting urrent output type");
-			continue_function = false;
-		}
-
-		hr = MFCreateMediaBufferFromMediaType(poutputtype, 0, 0, 0, &pbackbuffer);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error creating media backbuffer.");
-			continue_function = false;
-		}
-
-		hr = pNV12sample->RemoveAllBuffers();
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error removing buffers.");
-			continue_function = false;
-		}
-
-		hr = pNV12sample->AddBuffer(pbackbuffer);
-		if (hr != S_OK)
-		{
-			TRM_utils::console("Error adding backbuffer");
-			continue_function = false;
-		}
-	}
-
 
 	MFT_OUTPUT_DATA_BUFFER pNV12data;
 	pNV12data.dwStreamID = 0;
@@ -2091,12 +2110,11 @@ void ImageStream::ProcessMJPGOutput()
 
 		if (valid_image_acquired)
 		{
-			bool array_output_success;
 			image_data_buffer_mutex_NV12.lock();
-			array_output_success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
 			image_data_buffer_mutex_NV12.unlock();
 
-			if (!array_output_success)
+			if (!success)
 			{
 				TRM_utils::console("Error converting sample to array.");
 				continue_function = false;
@@ -2120,4 +2138,6 @@ void ImageStream::ProcessMJPGOutput()
 		pbackbuffer->Release();
 		pbackbuffer = nullptr;
 	}
+
+	return success;
 }

@@ -209,6 +209,7 @@ bool UDP::SendCommand(TCP::CommandHeader c, const char* command_data)
 		}
 
 		h.section_start_position += h.section_length;
+		current_pointer += h.section_length;
 	}
 	return true;
 }

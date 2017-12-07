@@ -87,7 +87,7 @@ private:
 	bool Create_h264toNV12_HardwareVideoDecoder(ID3D11Device* device);
 	bool CreateHardwareDecoderFromDescription(ID3D11VideoDevice* vd, D3D11_VIDEO_DECODER_DESC decoderdescription);
 	bool DecodeH264(unsigned char* data, int data_length);
-	void ProcessH264Output();
+	bool ProcessH264Output();
 	bool HandleH264StreamChange();
 	long lastsampletime=0;
 
@@ -96,7 +96,7 @@ private:
 	void Create_MJPEGtoNV12_SoftwareVideoDecoder();
 	void Update_MJPEGtoNV12_SoftwareVideoDecoder();
 	bool DecodeMJPEG(unsigned char* data, int data_length);
-	void ProcessMJPGOutput();
+	bool ProcessMJPGOutput();
 
 	//Video processor stuff. This was a previous attempt to convert NV12 to RGB.
 	//The object creation succeeded on the HoloLens but failed on the emulator.
