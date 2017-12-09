@@ -6,6 +6,7 @@ namespace ImageStream_TCPConstants
 	static const int UDP_Port = 21829;
 	enum Commands
 	{
+		handshake,
 		set_image_parameters,
 		update_image_dataNV12,
 		update_image_dataH264,

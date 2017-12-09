@@ -30,7 +30,7 @@ private:
 	{
 	public:
 		int command;
-		long command_index;
+		long command_index=-1;
 		int data_length;
 		char* aggregate_data = nullptr;
 		bool* sections_received = nullptr;
@@ -47,6 +47,7 @@ private:
 				sections_received = nullptr;
 			}
 			initialized = false;
+			command_index = -1;
 		}
 		void Initialize(UDPHeader header)
 		{
@@ -121,9 +122,14 @@ private:
 			//No need to dispose of the datagram. It'll be deleted when the command_index is iterated.
 			return nullptr;
 		}
+		void Reset()
+		{
+			current.~DatagramAggregate();
+			prior.~DatagramAggregate();
+		}
 	};
-	std::unordered_map<int, DatagramQueue> command_queues;
-	std::unordered_map<int, int> command_indices;
+	std::unordered_map<int, DatagramQueue> command_queues; //Only used by receiver
+	std::unordered_map<int, int> command_indices; //Only used by sender
 public:
 	static const int datagram_size_limit;
 
@@ -135,6 +141,7 @@ public:
 
 	bool SendCommand(TCP::CommandHeader c, const char* command_data);
 	void Register_Command_Buffer(int command, const char** bufferptr);
+	void Reset();
 	void CloseConnections();
 
 private:

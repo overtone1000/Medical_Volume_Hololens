@@ -34,6 +34,8 @@ void UDP::StartUDPListener(int port)
 		TRM_utils::debug("Previous thread joined.");
 	}
 
+	Reset();
+
 	WSADATA wsaData;
 
 	int iResult;
@@ -101,6 +103,8 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 	{
 		udp_sender_thread.join();
 	}
+
+	Reset();
 
 	WSADATA wsaData;
 
@@ -217,6 +221,18 @@ bool UDP::SendCommand(TCP::CommandHeader c, const char* command_data)
 void UDP::Register_Command_Buffer(int command, const char ** bufferptr)
 {
 	command_buffer_registry[command] = bufferptr;
+}
+
+void UDP::Reset()
+{
+	for (auto it = command_queues.begin(); it != command_queues.end(); it++)
+	{
+		it->second.Reset();
+	}
+	for (auto it = command_indices.begin(); it != command_indices.end(); it++)
+	{
+		it->second = 0;
+	}
 }
 
 void UDP::CloseConnections()

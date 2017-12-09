@@ -194,12 +194,15 @@ bool TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 	}
 	total += iSendResult;
 	
-	iSendResult = send(socket_to_send, command_data, c.command_length, 0);
-	if (iSendResult == SOCKET_ERROR) {
-		TRM_utils::console("Command data send failed with error " + TRM_utils::tostring(WSAGetLastError()));
-		closesocket(socket_to_send);
-		WSACleanup();
-		return false;
+	if (c.command_length > 0)
+	{
+		iSendResult = send(socket_to_send, command_data, c.command_length, 0);
+		if (iSendResult == SOCKET_ERROR) {
+			TRM_utils::console("Command data send failed with error " + TRM_utils::tostring(WSAGetLastError()));
+			closesocket(socket_to_send);
+			WSACleanup();
+			return false;
+		}
 	}
 	total += iSendResult;
 

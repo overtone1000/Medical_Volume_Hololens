@@ -944,6 +944,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		image_height = data_as_ints[1];
 		CreateNV12ImageDataBuffer();
 		Update_MJPEGtoNV12_SoftwareVideoDecoder();
+		UDP::Reset();
 		set_texture_parameters_flag = true;
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataNV12:

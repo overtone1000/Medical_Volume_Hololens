@@ -9,6 +9,7 @@
 #include "TCP.h"
 #include "UDP.h"
 #include "ImageStream_TCPConstants2.h"
+#include "chrono"
 const bool enable_TCP = true;
 
 
@@ -44,6 +45,35 @@ void asynchronous_console(int framecount, int bits_per_frame, int messagetime, i
 		sending_message = true;
 		t_console = std::thread(main_console, framecount, bits_per_frame, messagetime, image_grab_millis, tcp_millis, idle_millis);
 	}
+}
+
+std::thread tcp_maintainer;
+bool continue_tcp = false;
+bool tcp_connection_good = false;
+void main_TCP_maintain(TCP* connection)
+{
+	using namespace std::chrono_literals;
+	TCP::CommandHeader ch;
+	ch.command = ImageStream_TCPConstants::Commands::handshake;
+	ch.command_length = 0;
+	while (continue_tcp)
+	{
+		tcp_connection_good=connection->SendToServer(ch,nullptr);
+		continue_tcp = tcp_connection_good;
+		std::this_thread::sleep_for(5s);
+	}
+}
+
+void asynchronous_TCP_maintain(TCP* connection)
+{
+	continue_tcp = false;
+	if (tcp_maintainer.joinable())
+	{
+		tcp_maintainer.join();
+	}
+	continue_tcp = true;
+	tcp_connection_good = true;
+	tcp_maintainer = std::thread(main_TCP_maintain, connection);
 }
 
 int main(int argc, char* argv[])
@@ -148,6 +178,7 @@ int main(int argc, char* argv[])
 		{
 			if (enable_TCP) {
 				tcp_client.StartTCPClient(argv[1], ImageStream_TCPConstants::TCP_Port);
+				asynchronous_TCP_maintain(&tcp_client);
 				udp_client.StartUDPSender(argv[1], ImageStream_TCPConstants::UDP_Port);
 			}
 			else { TRM_utils::console("\n\n\nTCP Disabled.\n\n\n"); }
@@ -209,7 +240,16 @@ int main(int argc, char* argv[])
 				if (enable_TCP) { 
 					sw_tcp.start();
 					//initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
-					udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
+					if (!tcp_connection_good)
+					{
+						initialize_TCP = true;
+						tcp_client.CloseConnections();
+						udp_client.CloseConnections();
+					}
+					else
+					{
+						udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
+					}
 					sw_tcp.stop();
 				}
 				int messagetime = sw_message.elapsed();
