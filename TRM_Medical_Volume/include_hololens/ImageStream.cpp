@@ -550,6 +550,8 @@ void ImageStream::CreateNV12ImageDataBuffer()
 void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 {
 	image_params_initialized = false;
+
+	Transform_Transition::TransformState last_transition = this->GetFinalTransform();
 	
 	float height = width / image_width*image_height;
 
@@ -693,6 +695,8 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	sp.model_voxeldimensions = XMFLOAT3(width/(float)image_width, height/(float)image_height, 0.0001);
 	sp.scale_ratio = 1.0;
 	RegularGrid::InitializeSpatialModel(device, sp);
+
+	this->SetTransform(&(last_transition.transform));
 	
 	image_params_initialized = true;
 
@@ -937,6 +941,9 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 
 	switch (command)
 	{
+	case ImageStream_TCPConstants::Commands::handshake:
+		//Do nothing. Just keeps the TCP connection alive.
+		break;
 	case ImageStream_TCPConstants::Commands::set_image_parameters:
 		len = data.size() / sizeof(int);
 		data_as_ints = (int*)data.data();
@@ -946,7 +953,9 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		Update_MJPEGtoNV12_SoftwareVideoDecoder();
 		UDP::Reset();
 		set_texture_parameters_flag = true;
+		accepting_image_updates = true;
 		break;
+		/*
 	case ImageStream_TCPConstants::Commands::update_image_dataNV12:
 		//TRM_utils::debug("Received NV12 image.");
 		if (!set_texture_parameters_flag)
@@ -975,6 +984,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 			}
 		}
 		break;
+		*/
 	default:
 		TRM_utils::debug("Unrecognized command " + TRM_utils::tostring(command));
 		break;
@@ -991,7 +1001,7 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 	{
 	case ImageStream_TCPConstants::Commands::update_image_dataNV12:
 		//TRM_utils::debug("Received NV12 image.");
-		if (!set_texture_parameters_flag)
+		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
 			image_data_buffer_mutex_NV12.lock();
 			imagedata_NV12.assign(data, data + data_length);
@@ -1000,7 +1010,7 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataH264:
-		if (!set_texture_parameters_flag)
+		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
 			if(DecodeH264((unsigned char*)data, data_length))
 			{
@@ -1009,7 +1019,7 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 		}
 		break;
 	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
-		if (!set_texture_parameters_flag)
+		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
 			if (DecodeMJPEG((unsigned char*)data, data_length))
 			{

@@ -133,7 +133,7 @@ private:
 	void CreateNV12ImageDataBuffer();
 
 	//Generic objects and functions used by any given method
-	
+	bool accepting_image_updates = false;
 	bool set_texture_parameters_flag = false;
 	void SetTextureParameters(ID3D11Device* device, float width);
 	void UpdateTexture(ID3D11DeviceContext* deviceContext);
