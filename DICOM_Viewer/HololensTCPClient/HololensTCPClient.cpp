@@ -193,7 +193,10 @@ int main(int argc, char* argv[])
 			param_data[0] = mfgrabber.GetResizedImageWidth();
 			param_data[1] = mfgrabber.GetResizedImageHeight();
 
-			if (enable_TCP) { tcp_client.SendToServer(ch, (char*)param_data.data()); }
+			bool initialization_success = false;
+			if (enable_TCP) { 
+				initialization_success =tcp_client.SendToServer(ch, (char*)param_data.data());
+			}
 
 			mfgrabber.Start_Asynchronous_Acquisition(user_selected_output_format);
 
@@ -217,7 +220,7 @@ int main(int argc, char* argv[])
 			
 			//std::vector<XMFLOAT3> image_data(width*height);
 			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfgrabber.GetImagePixelCount();
-			initialize_TCP = false;
+			if (initialization_success) { initialize_TCP = false; }
 		}
 
 		else if (true) //sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
