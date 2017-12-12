@@ -502,12 +502,15 @@ bool MF_Grabber::InitializeJPEGEncoder()
 
 bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 {
+	//sw_yv12jpegsample_to_array.start();
 	if (!MF_Functions::sample_to_array_uncompressedgeneric(&YV12_buffer, p_sample_YV12, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 	{
 		TRM_utils::console("Contiguous buffer copy failed.");
 		return false;
 	}
+	//sw_yv12jpegsample_to_array.stop();
 
+	//sw_yv12jpegother.start();
 	int width = GetResizedImageWidth();
 	int height = GetResizedImageHeight();
 
@@ -540,6 +543,8 @@ bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 	{
 		TRM_utils::console("TurboJPEG compression error: " + TRM_utils::tostring(tjGetErrorStr()));
 	}
+
+	//sw_yv12jpegother.stop();
 
 	/*
 	//for testing
@@ -639,6 +644,7 @@ bool MF_Grabber::SampleSource()
 
 	lastsourcesamplemutex.lock();
 	p_lastsourcesample_frontbuffer = p_lastsourcesample_backbuffer;
+	//disposal of frontbuffer is taken care of by the downstream processor
 	lastsourcesamplemutex.unlock();
 	p_lastsourcesample_backbuffer = nullptr;
 }
@@ -904,6 +910,8 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTransform* p_colorspace_transform)
 {
+	//sw_colorspace_conversion_setup.start();
+
 	MFT_OUTPUT_DATA_BUFFER poutputdata;
 	IMFSample* pconvertedsample = nullptr;
 	IMFMediaBuffer* pmedbufoutput = nullptr;
@@ -943,6 +951,8 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 		TRM_utils::console("Error getting input stream info.");
 		return nullptr;
 	}
+
+	//sw_colorspace_conversion_setup.stop();
 
 	hr = p_colorspace_transform->ProcessInput(0, sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
 	if (hr != S_OK)
@@ -1208,111 +1218,129 @@ int MF_Grabber::Get_Frame_Size()
 	}
 }
 
-bool MF_Grabber::ProcessSample()
+bool MF_Grabber::ProcessSampleColorspaceConversion()
 {
-	if (p_lastsourcesample_frontbuffer == nullptr)
+	while (p_colorspaceconvertedsample_frontbuffer != nullptr)
 	{
-		return false;
+		std::this_thread::yield();
 	}
 
-	IMFSample* p_colorspace_converted_sample = nullptr;
-
-	//Do pixelspace conversion inside the last source sample mutex lock.
+	IMFSample* p_inputsample;
 	lastsourcesamplemutex.lock();
-	switch (output_format)
-	{
-	case NV12:
-	case H264:
-		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
-		{
-			p_colorspace_converted_sample = Convert_SourceSample_Colorspace(p_lastsourcesample_frontbuffer, m_p_to_NV12DSP);
-			p_lastsourcesample_frontbuffer->Release();
-			p_lastsourcesample_frontbuffer = nullptr;
-		}
-		else
-		{
-			p_colorspace_converted_sample = p_lastsourcesample_frontbuffer;
-			p_lastsourcesample_frontbuffer = nullptr; //So disposal works at the end of the function.
-		}
-		break;
-	case MJPG:
-		//Pixel format conversion, libjpeg takes YV12 as input
-		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
-		{
-			p_colorspace_converted_sample = Convert_SourceSample_Colorspace(p_lastsourcesample_frontbuffer, m_p_to_YV12DSP);
-			p_lastsourcesample_frontbuffer->Release();
-			p_lastsourcesample_frontbuffer = nullptr;
-		}
-		else
-		{
-			p_colorspace_converted_sample = p_lastsourcesample_frontbuffer;
-			p_lastsourcesample_frontbuffer = nullptr; //So disposal works at the end of the function.
-		}
-
-		break;
-	default:
-		break;
-	}
-	if (p_lastsourcesample_frontbuffer)
-	{
-		p_lastsourcesample_frontbuffer->Release();
-		p_lastsourcesample_frontbuffer = nullptr;
-	}
+	p_inputsample = p_lastsourcesample_frontbuffer;
+	p_lastsourcesample_frontbuffer = nullptr;
 	lastsourcesamplemutex.unlock();
 
-	//If frames should not be discarded, wait until the last image has been sent
-	if (!discard_frames)
+	//sw_pixelspaceconversion.start();
+	if (p_inputsample)
 	{
-		while (asynchronous_image_available)
+		switch (output_format)
 		{
-			std::this_thread::yield();
+		case NV12:
+		case H264:
+			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
+			{
+				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_NV12DSP);
+				p_inputsample->Release();
+				p_inputsample = nullptr;
+			}
+			else
+			{
+				p_colorspaceconvertedsample_backbuffer = p_inputsample;
+				p_inputsample = nullptr; //Don't dispose since the sample is being reused
+			}
+			break;
+		case MJPG:
+			//Pixel format conversion, libjpeg takes YV12 as input
+			//sw_pixelformatconversion.start();
+			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
+			{
+				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_YV12DSP);
+				p_inputsample->Release();
+				p_inputsample = nullptr;
+			}
+			else
+			{
+				p_colorspaceconvertedsample_backbuffer = p_inputsample;
+				p_inputsample = nullptr; //Don't dispose since the sample is being reused
+			}
+			//sw_pixelformatconversion.stop();
+			break;
+		default:
+			break;
 		}
+
+		colorspaceconvertedsamplemutex.lock();
+		p_colorspaceconvertedsample_frontbuffer = p_colorspaceconvertedsample_backbuffer; //Disposal is taken care of by the downstream processor
+		colorspaceconvertedsamplemutex.unlock();
 	}
 
-	//Mutex has been unlocked. Now get sample to an array.
-	switch (output_format)
+	//sw_pixelspaceconversion.stop();
+
+	return true;
+}
+
+bool MF_Grabber::ProcessSampleEncoding()
+{
+	IMFSample* p_inputsample;
+	colorspaceconvertedsamplemutex.lock();
+	p_inputsample = p_colorspaceconvertedsample_frontbuffer;
+	p_colorspaceconvertedsample_frontbuffer = nullptr;
+	colorspaceconvertedsamplemutex.unlock();
+
+	if (p_inputsample)
 	{
-	case NV12:
-		
-
-		data_mutex.lock();
-		if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_colorspace_converted_sample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+		if (!discard_frames)
 		{
-			TRM_utils::console("Contiguous buffer copy failed.");
-			return false;
-		}
-		current_backbuffer_size = Get_Frame_Size();
-		data_mutex.unlock();
-
-		break;
-	case H264:
-		CompressedSample_To_Array(p_H264transform, p_colorspace_converted_sample);
-		
-		break;
-	case MJPG:
-		YV12_to_JPEG(p_colorspace_converted_sample);
-		data_mutex.lock();
-		if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
-		{
-			int maxsize = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
-			asynchronous_data_backbuffer.resize(maxsize);
-			if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
+			while (asynchronous_image_available)
 			{
-				asynchronous_data_backbuffer.resize(jpeg_buffer_size);
+				std::this_thread::yield();
 			}
 		}
-		current_backbuffer_size = jpeg_buffer_size;
-		memcpy(asynchronous_data_backbuffer.data(), jpeg_buffer, jpeg_buffer_size);
-		data_mutex.unlock();
 
-	default:
-		break;
-	}
-	
-	if (p_colorspace_converted_sample)
-	{
-		p_colorspace_converted_sample->Release();
-		p_colorspace_converted_sample = nullptr;
+		switch (output_format)
+		{
+		case NV12:
+			data_mutex.lock();
+			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_inputsample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+			{
+				TRM_utils::console("Contiguous buffer copy failed.");
+				return false;
+			}
+			current_backbuffer_size = Get_Frame_Size();
+			data_mutex.unlock();
+
+			break;
+		case H264:
+			CompressedSample_To_Array(p_H264transform, p_inputsample);
+
+			break;
+		case MJPG:
+			//sw_colorspace_conversion.start();
+			YV12_to_JPEG(p_inputsample); //Pretty much all the time in this block is spent here, and this can't be made more efficient.
+			//sw_colorspace_conversion.stop();
+			data_mutex.lock();
+			if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
+			{
+				int maxsize = tjBufSize(GetImageWidth(), GetImageHeight(), TJSAMP_420);
+				asynchronous_data_backbuffer.resize(maxsize);
+				if (asynchronous_data_backbuffer.size() < jpeg_buffer_size)
+				{
+					asynchronous_data_backbuffer.resize(jpeg_buffer_size);
+				}
+			}
+			current_backbuffer_size = jpeg_buffer_size;
+			memcpy(asynchronous_data_backbuffer.data(), jpeg_buffer, jpeg_buffer_size);
+			data_mutex.unlock();
+
+		default:
+			break;
+		}
+
+		asynchronous_image_available = true;
+
+		p_inputsample->Release();
+		p_inputsample = nullptr;
 	}
 	return true;
 }
@@ -1324,10 +1352,16 @@ void MF_Grabber::SetScaleRatio(int ratio)
 
 void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputformat)
 {
-	continue_asynchronous_image_acquisition = false;
-	if (asynchronous_image_acquisition_thread.joinable())
+	continue_asynchronous_colorspaceconversion = false;
+	if (asynchronous_colorspaceconversion_thread.joinable())
 	{
-		asynchronous_image_acquisition_thread.join();
+		asynchronous_colorspaceconversion_thread.join();
+	}
+
+	continue_asynchronous_encoding = false;
+	if (asynchronous_encoding_thread.joinable())
+	{
+		asynchronous_encoding_thread.join();
 	}
 
 	continue_sampling = false;
@@ -1359,8 +1393,11 @@ void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputf
 	continue_sampling = true;
 	samplethread = std::thread(&MF_Grabber::SampleLoop, this);
 	
-	continue_asynchronous_image_acquisition = true;
-	asynchronous_image_acquisition_thread = std::thread(&MF_Grabber::Asynchronous_Acquisition, this);
+	continue_asynchronous_colorspaceconversion = true;
+	asynchronous_colorspaceconversion_thread = std::thread(&MF_Grabber::Asynchronous_ColorspaceConversion, this);
+
+	continue_asynchronous_encoding = true;
+	asynchronous_encoding_thread = std::thread(&MF_Grabber::Asynchronous_Encoding, this);
 }
 
 bool MF_Grabber::New_Asynchronous_Image_Available()
@@ -1370,6 +1407,7 @@ bool MF_Grabber::New_Asynchronous_Image_Available()
 
 MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageData()
 {
+	//sw_getcurrentimagedata.start();
 	Image_For_Comm retval;
 
 	data_mutex.lock();
@@ -1382,20 +1420,22 @@ MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageData()
 	retval.imagedata = &asynchronous_data_frontbuffer;
 	retval.length = current_frontbuffer_size;
 
+	//sw_getcurrentimagedata.stop();
 	return retval;
 }
 
-void MF_Grabber::Asynchronous_Acquisition()
+void MF_Grabber::Asynchronous_ColorspaceConversion()
 {
-	asynchronous_image_available = false;
-
-
-	while (continue_asynchronous_image_acquisition)
+	while (continue_asynchronous_colorspaceconversion)
 	{
-		//TRM_utils::console("Processing sample.");
-		if (ProcessSample())
-		{
-			asynchronous_image_available = true;
-		}
+		ProcessSampleColorspaceConversion();
+	}
+}
+
+void MF_Grabber::Asynchronous_Encoding()
+{
+	while (continue_asynchronous_encoding)
+	{
+		ProcessSampleEncoding();
 	}
 }

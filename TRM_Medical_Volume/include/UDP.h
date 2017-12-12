@@ -119,6 +119,10 @@ private:
 					return &prior;
 				}
 			}
+			else
+			{
+				TRM_utils::debug("Received expired datagram.");
+			}
 			//No need to dispose of the datagram. It'll be deleted when the command_index is iterated.
 			return nullptr;
 		}

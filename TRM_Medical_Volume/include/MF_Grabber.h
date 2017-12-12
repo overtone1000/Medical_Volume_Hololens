@@ -79,19 +79,41 @@ public:
 	int Get_Frame_Size();
 
 private:
+	/*
+	TRM_utils::stopwatch sw_total;
+	TRM_utils::stopwatch sw_getcurrentimagedata;
+	TRM_utils::stopwatch sw_pixelspaceconversion;
+	TRM_utils::stopwatch sw_pixelformatconversion;
+	TRM_utils::stopwatch sw_waitingforframepickup;
+	TRM_utils::stopwatch sw_colorspace_conversion;
+	TRM_utils::stopwatch sw_encoding;
+
+	TRM_utils::stopwatch sw_yv12jpegsample_to_array;
+	TRM_utils::stopwatch sw_yv12jpegother;
+
+	TRM_utils::stopwatch sw_colorspace_conversion_setup;
+	*/
 	ImageStream_OutputFormat output_format = ImageStream_OutputFormat::NV12;
 	bool discard_frames = false;
 
-	bool ProcessSample();
-	void Asynchronous_Acquisition();
+	bool ProcessSampleColorspaceConversion();
+	bool ProcessSampleEncoding();
+
+	void Asynchronous_ColorspaceConversion();
+	void Asynchronous_Encoding();
+	
 	std::mutex data_mutex;
 	std::vector<unsigned char> asynchronous_data_frontbuffer;
 	int current_frontbuffer_size = 0;
 	std::vector<unsigned char> asynchronous_data_backbuffer;
 	int current_backbuffer_size = 0;
 	bool asynchronous_image_available = false;
-	bool continue_asynchronous_image_acquisition = false;
-	std::thread asynchronous_image_acquisition_thread;
+
+	bool continue_asynchronous_colorspaceconversion = false;
+	std::thread asynchronous_colorspaceconversion_thread;
+
+	bool continue_asynchronous_encoding = false;
+	std::thread asynchronous_encoding_thread;
 
 	ID3D11Device* dev;
 	ID3D11DeviceContext* devcontext;
@@ -140,22 +162,25 @@ private:
 	bool InitializeJPEGEncoder();
 	bool YV12_to_JPEG(IMFSample* p_sample_YV12);
 	tjhandle h_jpegCompressor;
-	unsigned long jpeg_buffer_size=0;
+	unsigned long jpeg_buffer_size = 0;
 	std::vector<unsigned char> YV12_buffer;
-	unsigned char* jpeg_buffer=nullptr;
+	unsigned char* jpeg_buffer = nullptr;
 	const int JPEG_QUALITY = 75;
 	//TRM_utils::stopwatch jpegcompressortestor;
 
-	unsigned int devicecount=0;
+	unsigned int devicecount = 0;
 
 	//Sampling Thread
 	void SampleLoop();
 	bool SampleSource();
 	bool continue_sampling = false;
 	std::thread samplethread;
-	IMFSample* p_lastsourcesample_backbuffer;
-	IMFSample* p_lastsourcesample_frontbuffer;
-	std::mutex lastsourcesamplemutex;	
+	IMFSample* p_lastsourcesample_backbuffer = nullptr;
+	IMFSample* p_lastsourcesample_frontbuffer = nullptr;
+	std::mutex lastsourcesamplemutex;
+	IMFSample* p_colorspaceconvertedsample_frontbuffer = nullptr;
+	IMFSample* p_colorspaceconvertedsample_backbuffer = nullptr;
+	std::mutex colorspaceconvertedsamplemutex;
 
 	int preserved_stream_index;
 	std::vector<Stream> input_streams;
