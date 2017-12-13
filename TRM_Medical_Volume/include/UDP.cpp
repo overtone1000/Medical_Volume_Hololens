@@ -172,13 +172,19 @@ bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, 
 	return true;
 }
 
-void UDP::ProcessDatagram(SOCKET datagram_received_socket, UDPHeader* header, const char * data)
+void UDP::UDPCommandHandlerLoop()
 {
-	DatagramQueue* q = &(command_queues[header->command]);
-	DatagramAggregate* a = q->ProcessDatagram(*header, data);
-	if (a!=nullptr)
+	if (udp_datagram_queue.empty())
 	{
-		HandleUDPCommand(datagram_received_socket, a->command, a->aggregate_data, a->data_length);
+		std::this_thread::yield();
+	}
+	else
+	{
+		udp_datagram_mutex.lock();
+		UDPDatagram dg = udp_datagram_queue.front();
+		udp_datagram_queue.pop();
+		udp_datagram_mutex.unlock();
+		HandleUDPCommand(a->command, a->aggregate_data, a->data_length);
 	}
 }
 
@@ -313,6 +319,8 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 
 	int socketaddresssize = sizeof(sockadd);
 
+	UDPDatagram dg;
+
 	// Receive until the peer shuts down the connection
 	while (keep_connection)
 	{
@@ -327,8 +335,13 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 		}
 		else if (iResult > 0)
 		{
-
-			ProcessDatagram(Socket_To_Loop, (UDPHeader*)datagram_receive_buffer, datagram_receive_buffer+sizeof(UDPHeader));
+			need to put a memcpy here; the datagram_receive_buffer won't be available for the next go around, as it is needed by this thread
+			dg.socket_to_send = Socket_To_Loop;
+			dg.header = (UDPHeader*)datagram_receive_buffer;
+			dg.data = datagram_receive_buffer + sizeof(UDPHeader);
+			udp_datagram_mutex.lock();
+			udp_datagram_queue.push(dg);
+			udp_datagram_mutex.unlock();
 		}
 	}
 }

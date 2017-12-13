@@ -8,7 +8,8 @@
 #include <map>
 #include "TCP.h"
 #include "TRM_utils.h"
-#include "unordered_map"
+#include <unordered_map>
+#include <queue>
 
 #pragma comment(lib, "Ws2_32.lib")
 
@@ -35,6 +36,7 @@ private:
 		char* aggregate_data = nullptr;
 		bool* sections_received = nullptr;
 		bool initialized = false;
+		
 		DatagramAggregate() {};
 		~DatagramAggregate()
 		{
@@ -76,60 +78,41 @@ private:
 			}
 			return true;
 		}
+		bool operator<(const DatagramAggregate& other)
+		{
+			return this->command_index < other.command_index;
+		}
 	};
 	struct DatagramQueue
 	{
-		DatagramAggregate current;
-		DatagramAggregate prior;
-
+		//std::vector<DatagramAggregate> aggregates;
+		std::unordered_map<int, DatagramAggregate> aggregate_map;
+		unsigned short aggregate_max_count = 50;
 		//returns a valid datagram aggregate pointer if the datagram completes the aggregate
 		DatagramAggregate* ProcessDatagram(UDPHeader header, const char * data)
 		{
-			if (header.command_index > current.command_index)
+			DatagramAggregate* ag = &(aggregate_map[header.command_index]);
+			if (ag->ProcessDatagram(header, data))
+			{
+				auto erase_it = aggregate_map.begin();
+				while (erase_it != aggregate_map.lower_bound(header.command_index))
+				{
+					erase_it = aggregate_map.erase(erase_it);
+				}
 
-			{
-				prior.~DatagramAggregate();
-				prior = current;
-				current.Initialize(header);
-				if (current.ProcessDatagram(header, data))
-				{
-					return &current;
-				}
+				return ag;
 			}
-			else if (header.command_index == current.command_index)
+
+			auto erase_it2 = aggregate_map.begin();
+			while (aggregate_map.size() > aggregate_max_count)
 			{
-				if (current.ProcessDatagram(header, data))
-				{
-					return &current;
-				}
+				erase_it2=aggregate_map.erase(erase_it2);
 			}
-			else if (header.command_index > prior.command_index)
-			{
-				prior.~DatagramAggregate();
-				prior.Initialize(header);
-				if (prior.ProcessDatagram(header, data))
-				{
-					return &prior;
-				}
-			}
-			else if (header.command_index == prior.command_index)
-			{
-				if (prior.ProcessDatagram(header, data))
-				{
-					return &prior;
-				}
-			}
-			else
-			{
-				TRM_utils::debug("Received expired datagram.");
-			}
-			//No need to dispose of the datagram. It'll be deleted when the command_index is iterated.
 			return nullptr;
 		}
 		void Reset()
 		{
-			current.~DatagramAggregate();
-			prior.~DatagramAggregate();
+			aggregate_map.clear();
 		}
 	};
 	std::unordered_map<int, DatagramQueue> command_queues; //Only used by receiver
@@ -151,8 +134,16 @@ public:
 private:
 	char* datagram_send_buffer;
 	char* datagram_receive_buffer;
+	struct UDPDatagram
+	{
+		SOCKET socket_to_send;
+		UDPHeader* header;
+		const char* data;
+	};
+	std::mutex udp_command;
+	std::queue<UDPDatagram> udp_datagram_queue;
 	bool SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, const char* command_data);
-	void ProcessDatagram(SOCKET datagram_received_socket, UDPHeader* header, const char* data);
+	void UDPCommandHandlerLoop();
 	void ListenerLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void SenderLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
@@ -172,7 +163,7 @@ private:
 	std::map<int, const char**> command_buffer_registry;
 
 	//child class must implement this method
-	virtual void HandleUDPCommand(SOCKET command_received_socket, int command, const char* data, int data_length)
+	virtual void HandleUDPCommand(int command, const char* data, int data_length)
 	{
 		TRM_utils::debug("HandleUDPCommand function is virtual and should be overloaded, but this placeholder function in the base class has been called. Please overload in the derived class.");
 	};
