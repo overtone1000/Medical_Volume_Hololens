@@ -991,7 +991,7 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 	}
 }
 
-void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, const char* data, int data_length)
+void ImageStream::HandleUDPCommand(int command, const char* data, int data_length)
 {
 	int len;
 	int* data_as_ints;
@@ -1004,7 +1004,7 @@ void ImageStream::HandleUDPCommand(SOCKET command_received_socket, int command, 
 		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
 			image_data_buffer_mutex_NV12.lock();
-			imagedata_NV12.assign(data, data + data_length);
+			imagedata_NV12.assign((const byte*)data, (const byte*)(data + data_length));
 			image_data_buffer_mutex_NV12.unlock();
 			update_texture_NV12 = true;
 		}

@@ -6,7 +6,7 @@ const int UDP::datagram_size_limit = 65507;
 UDP::UDP()
 {
 	datagram_send_buffer = new char[datagram_size_limit]; //datagram size limit imposed by IPv4 protocol
-	datagram_receive_buffer = new char[datagram_size_limit]; //datagram size limit imposed by IPv4 protocol
+	//datagram_receive_buffer = new char[datagram_size_limit]; //datagram size limit imposed by IPv4 protocol
 }
 
 UDP::~UDP()
@@ -16,22 +16,26 @@ UDP::~UDP()
 	{
 		delete[] datagram_send_buffer;
 	}
-	if (datagram_receive_buffer)
-	{
-		delete[] datagram_receive_buffer;
-	}
+	//if (datagram_receive_buffer)
+	//{
+	//	delete[] datagram_receive_buffer;
+	//}
 }
 
 void UDP::StartUDPListener(int port)
 {
 	TRM_utils::debug("Starting UDP server.");
 	continue_listener_thread = false;
-
+	continue_handling_udp_datagrams = false;
 	if (udp_listener_thread.joinable())
 	{
 		TRM_utils::debug("Joining previous server thread.");
 		udp_listener_thread.join();
 		TRM_utils::debug("Previous thread joined.");
+	}
+	if (udp_datagram_handler.joinable())
+	{
+		udp_datagram_handler.join();
 	}
 
 	Reset();
@@ -85,9 +89,24 @@ void UDP::StartUDPListener(int port)
 	*/
 
 	listening_port = port;
+	int bOptVal = 262142;
+	int bOptLen = sizeof(bOptVal);
+	iResult = setsockopt(ListenSocket, SOL_SOCKET, SO_RCVBUF, (char *)&bOptVal, bOptLen);
+	if (iResult == SOCKET_ERROR) {
+		wprintf(L"setsockopt for SO_RCVBUF failed with error: %u\n", WSAGetLastError());
+	}
+
+	need to check that setsocketopt worked
+
+	while (!udp_datagram_queue.empty())
+	{
+		delete udp_datagram_queue.front();
+		udp_datagram_queue.pop();
+	}
+	continue_handling_udp_datagrams = true;
+	udp_datagram_handler = std::thread(&UDP::UDPDatagramHandlerLoop, this);
 
 	continue_listener_thread = true;
-
 	udp_listener_thread = std::thread(&UDP::ListenerLoop, this, ListenSocket, serveraddr, &continue_listener_thread); //This is how a non-static member function of an instance must be called
 	if (!SetThreadPriority(udp_listener_thread.native_handle(), THREAD_PRIORITY_ABOVE_NORMAL))
 	{
@@ -172,19 +191,28 @@ bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, 
 	return true;
 }
 
-void UDP::UDPCommandHandlerLoop()
+void UDP::UDPDatagramHandlerLoop()
 {
-	if (udp_datagram_queue.empty())
+	while (continue_handling_udp_datagrams)
 	{
-		std::this_thread::yield();
-	}
-	else
-	{
-		udp_datagram_mutex.lock();
-		UDPDatagram dg = udp_datagram_queue.front();
-		udp_datagram_queue.pop();
-		udp_datagram_mutex.unlock();
-		HandleUDPCommand(a->command, a->aggregate_data, a->data_length);
+		if (udp_datagram_queue.empty())
+		{
+			std::this_thread::yield();
+		}
+		else
+		{
+			udp_datagram_mutex.lock();
+			UDPDatagram* dg = udp_datagram_queue.front();
+			udp_datagram_queue.pop();
+			udp_datagram_mutex.unlock();
+			DatagramQueue* dq = &(command_queues[dg->header->command]);
+			DatagramAggregate* da = dq->ProcessDatagram(*(dg->header), dg->data);
+			if (da)
+			{
+				HandleUDPCommand(da->command, da->aggregate_data, da->data_length);
+			}
+			delete dg;
+		}
 	}
 }
 
@@ -319,29 +347,34 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 
 	int socketaddresssize = sizeof(sockadd);
 
-	UDPDatagram dg;
+	UDPDatagram* dg=new UDPDatagram;
 
 	// Receive until the peer shuts down the connection
 	while (keep_connection)
 	{
 		if (!*breakbool) { return; }
 
-		iResult = recvfrom(Socket_To_Loop, datagram_receive_buffer, datagram_size_limit, 0, (sockaddr*)&sockadd, &socketaddresssize);
+		iResult = recvfrom(Socket_To_Loop, dg->datagram_contents, datagram_size_limit, 0, (sockaddr*)&sockadd, &socketaddresssize);
 
 		if (iResult == SOCKET_ERROR)
 		{
+			delete dg;
 			keep_connection = false;
 			TRM_utils::console("recvfrom failed with error " + TRM_utils::tostring(WSAGetLastError()));
 		}
 		else if (iResult > 0)
 		{
-			need to put a memcpy here; the datagram_receive_buffer won't be available for the next go around, as it is needed by this thread
-			dg.socket_to_send = Socket_To_Loop;
-			dg.header = (UDPHeader*)datagram_receive_buffer;
-			dg.data = datagram_receive_buffer + sizeof(UDPHeader);
+			//setsockopt(Socket_To_Loop, , SO_RCVBUF, , );
+			//should also probably increase the size of the winsock buffer
+			//need to put a memcpy here; the datagram_receive_buffer won't be available for the next go around, as it is needed by this thread
+			
+			dg->socket_to_send = Socket_To_Loop;
+			//memcpy(dg->datagram_contents,datagram_receive_buffer,datagram_size_limit); //The header is immediately followed by the data, 
 			udp_datagram_mutex.lock();
 			udp_datagram_queue.push(dg);
 			udp_datagram_mutex.unlock();
+
+			dg = new UDPDatagram;
 		}
 	}
 }

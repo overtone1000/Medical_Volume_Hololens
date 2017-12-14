@@ -69,7 +69,7 @@ private:
 private:
 
 	void HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data);
-	void HandleUDPCommand(SOCKET command_received_socket, int command, const char* data, int data_length);
+	void HandleUDPCommand(int command, const char* data, int data_length);
 
 	//Video stuff
 	ID3D11VideoDevice* p_videodevice;

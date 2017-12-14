@@ -133,17 +133,30 @@ public:
 
 private:
 	char* datagram_send_buffer;
-	char* datagram_receive_buffer;
+	//char* datagram_receive_buffer;
 	struct UDPDatagram
 	{
 		SOCKET socket_to_send;
+		char* datagram_contents;
 		UDPHeader* header;
-		const char* data;
+		char* data;
+		UDPDatagram()
+		{
+			datagram_contents = new char[datagram_size_limit];
+			header = (UDPHeader*)datagram_contents;
+			data = datagram_contents + sizeof(UDPHeader);
+		}
+		~UDPDatagram()
+		{
+			delete[] datagram_contents;
+		}
 	};
-	std::mutex udp_command;
-	std::queue<UDPDatagram> udp_datagram_queue;
+	std::mutex udp_datagram_mutex;
+	std::queue<UDPDatagram*> udp_datagram_queue;
+	std::thread udp_datagram_handler;
+	bool continue_handling_udp_datagrams = false;
 	bool SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, const char* command_data);
-	void UDPCommandHandlerLoop();
+	void UDPDatagramHandlerLoop();
 	void ListenerLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void SenderLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
 	void LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool);
