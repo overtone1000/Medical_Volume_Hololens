@@ -96,7 +96,7 @@ void UDP::StartUDPListener(int port)
 		wprintf(L"setsockopt for SO_RCVBUF failed with error: %u\n", WSAGetLastError());
 	}
 
-	need to check that setsocketopt worked
+	//need to check that setsocketopt worked
 
 	while (!udp_datagram_queue.empty())
 	{

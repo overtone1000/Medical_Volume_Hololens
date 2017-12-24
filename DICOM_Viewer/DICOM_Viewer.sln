@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 14
-VisualStudioVersion = 14.0.25420.1
+# Visual Studio 15
+VisualStudioVersion = 15.0.26430.16
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DICOM_Renderer", "DICOM_Renderer\DICOM_Renderer.vcxproj", "{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}"
 EndProject
@@ -12,6 +12,8 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CreateMarchingCubesDictionary", "CreateMarchingCubesDictionary\CreateMarchingCubesDictionary.vcxproj", "{69FE5BDC-6642-41ED-B672-B033D031EDD9}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HololensTCPClient", "HololensTCPClient\HololensTCPClient.vcxproj", "{3B57329C-B827-4A42-A2AB-AF22652102C5}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Medical_Holographics_Desktop", "Medical_Holographics_Desktop\Medical_Holographics_Desktop.vcxproj", "{A52C4A20-9346-414E-A2C1-2538AAD13DD8}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -105,6 +107,22 @@ Global
 		{3B57329C-B827-4A42-A2AB-AF22652102C5}.Release|Win32.Build.0 = Release|Win32
 		{3B57329C-B827-4A42-A2AB-AF22652102C5}.Release|x64.ActiveCfg = Release|x64
 		{3B57329C-B827-4A42-A2AB-AF22652102C5}.Release|x64.Build.0 = Release|x64
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|Any CPU.ActiveCfg = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|ARM.ActiveCfg = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|Mixed Platforms.ActiveCfg = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|Mixed Platforms.Build.0 = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|Win32.ActiveCfg = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|Win32.Build.0 = Debug|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|x64.ActiveCfg = Debug|x64
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Debug|x64.Build.0 = Debug|x64
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|Any CPU.ActiveCfg = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|ARM.ActiveCfg = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|Mixed Platforms.ActiveCfg = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|Mixed Platforms.Build.0 = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|Win32.ActiveCfg = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|Win32.Build.0 = Release|Win32
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|x64.ActiveCfg = Release|x64
+		{A52C4A20-9346-414E-A2C1-2538AAD13DD8}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
