@@ -105,11 +105,13 @@ const int font_height = 16;
 const int test_button_id = 100;
 const int test_textbox_id = 101;
 const int IP_cont_id = 102;
+const int static_cont_id = 103; //This should be the right control for Direct3D to draw and control
 
 HWND main_window;
 HWND test_button;
 HWND test_textbox;
 HWND IP_cont;
+HWND static_cont;
 
 const int window_margin = 10;
 
@@ -118,6 +120,9 @@ const int text_box_height = font_height*1.2;
 
 const int IP_cont_width = 120;
 const int IP_cont_height = 20;
+
+const int static_cont_width = 400;
+const int static_cont_height = 400;
 
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
@@ -217,6 +222,24 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
    LPARAM ip_initial MAKEIPADDRESS(192,168,1,30);
    SendMessage(IP_cont, IPM_SETADDRESS, 0, ip_initial);
 
+   static_cont = CreateWindow(
+	   L"STATIC",
+	   L"",
+	   WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN,
+	   90,
+	   14,
+	   120,
+	   20,
+	   main_window,
+	   (HMENU)static_cont_id,
+	   hInst,
+	   0);
+   if (!static_cont)
+   {
+	   return false;
+   }
+   SendMessage(static_cont, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
+
    ShowWindow(main_window, nCmdShow);
    UpdateWindow(main_window);
 
@@ -283,21 +306,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 
 		//This approach can "dock" an object
 		SetWindowPos(
-			test_textbox,
-			NULL, //No insert after preference
-			width - text_box_width - window_margin,
-			height - text_box_height - window_margin,
-			text_box_width,
-			text_box_height,
-			SWP_SHOWWINDOW
-		);
-		SetWindowPos(
 			IP_cont,
 			NULL, //No insert after preference
 			width - IP_cont_width - window_margin,
 			window_margin,
 			IP_cont_width,
 			IP_cont_height,
+			SWP_SHOWWINDOW
+		);
+		SetWindowPos(
+			static_cont,
+			NULL, //No insert after preference
+			width - static_cont_width - window_margin,
+			window_margin+IP_cont_height+window_margin,
+			static_cont_width,
+			static_cont_height,
+			SWP_SHOWWINDOW
+		);
+		SetWindowPos(
+			test_textbox,
+			NULL, //No insert after preference
+			width - text_box_width - window_margin,
+			height - text_box_height - window_margin,
+			text_box_width,
+			text_box_height,
 			SWP_SHOWWINDOW
 		);
 	}
