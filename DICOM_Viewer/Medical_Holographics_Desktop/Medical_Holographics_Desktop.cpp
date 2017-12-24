@@ -4,6 +4,8 @@
 #include "stdafx.h"
 #include "Medical_Holographics_Desktop.h"
 #include "TRM_utils.h"
+#include <CommCtrl.h> //for IP Address Control
+#pragma comment(lib, "Comctl32.lib") //for IP Address Control
 
 #include <string>
 
@@ -102,13 +104,21 @@ const int font_height = 16;
 
 const int test_button_id = 100;
 const int test_textbox_id = 101;
+const int IP_cont_id = 102;
 
 HWND main_window;
 HWND test_button;
 HWND test_textbox;
+HWND IP_cont;
+
+const int window_margin = 10;
 
 const int text_box_width = 200;
 const int text_box_height = font_height*1.2;
+
+const int IP_cont_width = 120;
+const int IP_cont_height = 20;
+
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
    hInst = hInstance; // Store instance handle in our global variable
@@ -135,14 +145,20 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 	   TRM_utils::debug("Font creation failed.");
    }
 
+   INITCOMMONCONTROLSEX  ccinit;
+   ccinit.dwICC = ICC_INTERNET_CLASSES;
+   ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
+   if (!InitCommonControlsEx(&ccinit)) //Enable the IP control
+   {
+	   TRM_utils::debug("Coulnd't initialize internet commmon controls.");
+   }
+
    main_window = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
       CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hInstance, nullptr);
-
    if (!main_window)
    {
       return FALSE;
    }
-
    SendMessage(main_window, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
    test_button = CreateWindow(
@@ -157,12 +173,10 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 	   (HMENU)test_button_id,       // the menu argument for children is their id for handling messages
 	   (HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE),
 	   NULL);      // Pointer not needed.
-
    if (!test_button)
    {
 	   return false;
    }
-
    SendMessage(test_button, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
    test_textbox = CreateWindow(
@@ -177,13 +191,31 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 	   (HMENU)test_textbox_id,
 	   hInst, 
 	   0);
-
    if (!test_textbox)
    {
 	   return false;
    }
-
    SendMessage(test_textbox, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
+
+   IP_cont = CreateWindow(
+	   WC_IPADDRESS,
+	   L"",
+	   WS_CHILD,
+	   90,
+	   14,
+	   120,
+	   20,
+	   main_window,
+	   (HMENU)IP_cont_id,
+	   hInst,
+	   0);
+   if (!IP_cont)
+   {
+	   return false;
+   }
+   SendMessage(IP_cont, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
+   LPARAM ip_initial MAKEIPADDRESS(192,168,1,30);
+   SendMessage(IP_cont, IPM_SETADDRESS, 0, ip_initial);
 
    ShowWindow(main_window, nCmdShow);
    UpdateWindow(main_window);
@@ -253,10 +285,19 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 		SetWindowPos(
 			test_textbox,
 			NULL, //No insert after preference
-			width - text_box_width - 10,
-			height - text_box_height,
+			width - text_box_width - window_margin,
+			height - text_box_height - window_margin,
 			text_box_width,
 			text_box_height,
+			SWP_SHOWWINDOW
+		);
+		SetWindowPos(
+			IP_cont,
+			NULL, //No insert after preference
+			width - IP_cont_width - window_margin,
+			window_margin,
+			IP_cont_width,
+			IP_cont_height,
 			SWP_SHOWWINDOW
 		);
 	}
