@@ -36,6 +36,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
       <Filter>TRM Includes</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_Win32_Helper.h">
+      <Filter>TRM Includes</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -45,6 +48,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
+      <Filter>TRM Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_Win32_Helper.cpp">
       <Filter>TRM Includes</Filter>
     </ClCompile>
   </ItemGroup>
