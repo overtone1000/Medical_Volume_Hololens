@@ -4,9 +4,8 @@
 #include "stdafx.h"
 #include "Medical_Holographics_Desktop.h"
 #include "TRM_utils.h"
-#include "TRM_Win32_Helper.h"
-#include <CommCtrl.h> //for IP Address Control
-#pragma comment(lib, "Comctl32.lib") //for IP Address Control
+#include "HoloLens_Server_GUI.h"
+
 
 #include <string>
 
@@ -100,124 +99,30 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 //        create and display the main program window.
 //
 
-HFONT default_font=nullptr;
-const int font_height = 16;
-
-Control connect_button;
-Control IP_box;
-Control static_control;
-Control compression_combobox;
+HoloLens_Server_GUI gui;
 
 HWND main_window;
-
-const int window_margin = 10;
 
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
    hInst = hInstance; // Store instance handle in our global variable
 
-   LOGFONTW font_params;
-   ZeroMemory(&font_params, sizeof(font_params));
-   font_params.lfHeight = font_height;
-   lstrcpyW(font_params.lfFaceName, L"Segoe UI");
-   //strcpyW(L"Segoe UI", font_params.lfFaceName);
-   default_font = CreateFontIndirect(&font_params);
-
-   if (!default_font)
-   {
-	   TRM_utils::debug("Font creation failed.");
-   }
-
-   INITCOMMONCONTROLSEX  ccinit;
-   ccinit.dwICC = ICC_INTERNET_CLASSES;
-   ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
-   if (!InitCommonControlsEx(&ccinit)) //Enable the IP control
-   {
-	   TRM_utils::debug("Coulnd't initialize internet commmon controls.");
-   }
-
    main_window = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hInstance, nullptr);
+	   CW_USEDEFAULT, 0, CW_USEDEFAULT, 0, nullptr, nullptr, hInstance, nullptr);
    if (!main_window)
    {
-      return FALSE;
+	   return FALSE;
    }
-   SendMessage(main_window, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-   const int IP_cont_width = 120;
-   const int IP_cont_height = 20;
+   if (!gui.Initialize(main_window))
+   {
+	   return false;
+   }
 
-   const int static_cont_width = 400;
-   const int static_cont_height = 400;
+	ShowWindow(main_window, nCmdShow);
+   UpdateWindow(main_window);
 
-   connect_button.class_name = L"BUTTON";
-   connect_button.window_name = L"OK";
-   connect_button.style = WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON;
-connect_button.x_position = 5;
-connect_button.y_position = 20;
-connect_button.width = 100;
-connect_button.height = 20;
-connect_button.parent_handle = main_window;
-if (!connect_button.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE)))
-{
-	return false;
-}
-SendMessage(connect_button.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-/*
-test_textbox = CreateWindow(
-	L"EDIT",
-	L"",
-	WS_CHILD | WS_VISIBLE | WS_BORDER | ES_LEFT | ES_AUTOHSCROLL | ES_WANTRETURN,
-	350,
-	470,
-	100,
-	50,
-	main_window,
-	(HMENU)test_textbox_id,
-	hInst,
-	0);
-if (!test_textbox)
-{
-	return false;
-}
-SendMessage(test_textbox, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-*/
-
-IP_box.class_name = WC_IPADDRESS;
-IP_box.window_name = L"";
-IP_box.style = WS_CHILD;
-IP_box.x_position = 90;
-IP_box.y_position = 14;
-IP_box.width = 120;
-IP_box.height = 20;
-IP_box.parent_handle = main_window;
-if (!IP_box.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE)))
-{
-	return false;
-}
-SendMessage(IP_box.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-LPARAM ip_initial MAKEIPADDRESS(192, 168, 1, 30);
-SendMessage(IP_box.Handle(), IPM_SETADDRESS, 0, ip_initial);
-
-static_control.class_name = L"STATIC";
-static_control.window_name = L"";
-static_control.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
-static_control.x_position = 90;
-static_control.y_position = 14;
-static_control.width = 120;
-static_control.height = 20;
-static_control.parent_handle = main_window;
-if (!static_control.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE)))
-{
-	return false;
-}
-SendMessage(static_control.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-ShowWindow(main_window, nCmdShow);
-UpdateWindow(main_window);
-
-return TRUE;
+	return TRUE;
 }
 
 //
@@ -249,19 +154,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				break;
 			default:
 			{
-				if (wmId == connect_button.ID())
-				{
-					TRM_utils::debug("Test button clicked.");
-				}
-				else if (wmId == IP_box.ID())
-				{
-					TRM_utils::debug("IP_box clicked.");
-				}
-				else if (wmId == static_control.ID())
-				{
-					TRM_utils::debug("static_control clicked.");
-				}
-				else
+				if(!gui.HandleMessage(wmId, wParam, lParam))
 				{
 					return DefWindowProc(hWnd, message, wParam, lParam);
 				}
@@ -274,15 +167,6 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			PAINTSTRUCT ps;
 			HDC hdc = BeginPaint(hWnd, &ps);
 
-			SelectObject(hdc, default_font);
-
-			//std::wstring text = L"Test123";
-			//TextOut(hdc,
-			//	5, 5,
-			//	text.c_str(),
-			//	text.size());
-
-
 			EndPaint(hWnd, &ps);
 		}
 		break;
@@ -291,30 +175,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			int width = LOWORD(lParam);
 			int height = HIWORD(lParam);
 
-			//This approach can "dock" an object
-			SetWindowPos(
-				IP_box.Handle(),
-				NULL, //No insert after preference
-				width - IP_box.width - window_margin,
-				window_margin,
-				IP_box.width,
-				IP_box.height,
-				SWP_SHOWWINDOW
-			);
-			SetWindowPos(
-				static_control.Handle(),
-				NULL, //No insert after preference
-				width - static_control.width - window_margin,
-				window_margin + IP_box.width + window_margin,
-				static_control.width,
-				static_control.height,
-				SWP_SHOWWINDOW
-			);
+			gui.Resize(width, height);
 		}
 		break;
 		case WM_DESTROY:
 			PostQuitMessage(0);
-			DeleteObject(default_font);
+			gui.Destroy();
 			break;
 		default:
 			return DefWindowProc(hWnd, message, wParam, lParam);
