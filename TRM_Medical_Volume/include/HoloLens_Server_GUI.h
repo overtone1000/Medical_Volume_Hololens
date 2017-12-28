@@ -4,6 +4,8 @@
 #include "HoloLens_Server.h"
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
+#include <wingdi.h> //for SetBkMode function
+#pragma comment(lib, "Gdi32.lib") //for SetBkMode function
 
 class HoloLens_Server_GUI : public HoloLens_Server, public WindowControls
 {
@@ -23,14 +25,44 @@ class HoloLens_Server_GUI : public HoloLens_Server, public WindowControls
 	{
 		void HandleMessage(WPARAM wParam, LPARAM lParam);
 	};
+	class VideoFormat_Combobox : public Control
+	{
+		void HandleMessage(WPARAM wParam, LPARAM lParam);
+	};
+	class VideoSize_Combobox : public Control
+	{
+		void HandleMessage(WPARAM wParam, LPARAM lParam);
+	};
+	class Framerate_Combobox : public Control
+	{
+		void HandleMessage(WPARAM wParam, LPARAM lParam);
+	};
+
+	Label vformat_label;
+	VideoFormat_Combobox vformat_cb;
+	Label vsize_label;
+	VideoSize_Combobox vsize_cb;
+	Label vframerate_label;
+	Framerate_Combobox vframerate_cb;
+	Label comp_label;
+	Compression_Combobox comp_cb;
 
 	Connect_Button connect_button;
 	IP_Control IP_box;
 	Static_Control static_control;
+	
 
 	HFONT default_font = nullptr;
 	const int font_height = 16;
 	const int window_margin = 10;
+
+	const int IP_cont_width = 120;
+
+	const int font_plus_margin = font_height*1.2;
+
+	const int column_1_left = window_margin;
+	const int column_1_width = 120;
+	const int column_2_left = column_1_left + column_1_width + window_margin;
 
 	HWND main_window;
 

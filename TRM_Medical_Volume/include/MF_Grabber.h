@@ -9,7 +9,7 @@
 #include "Mfreadwrite.h"
 #include "Mferror.h"
 #include "DXMathHelper.h"
-#include "ImageStream_TCPConstants2.h"
+//#include "ImageStream_TCPConstants2.h"
 #include "Propvarutil.h"
 #include "map"
 #include "Mfobjects.h"
