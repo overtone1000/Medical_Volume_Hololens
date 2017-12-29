@@ -10,26 +10,27 @@ Control::~Control()
 {
 }
 
-bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params init_params)
+bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_init_params, WindowObject_Params wo_init_params)
 {
 	if (created)
 	{
 		TRM_utils::debug("Already created.");
 		return false;
 	}
-	this->params = init_params;
-	params.id = window->AddControl(this);
-	params.menu_arg = (HMENU)params.id; //menu argument for children is just their id for handling messages
-	this->params.handle = CreateWindow(
-		params.class_name.c_str(),
-		params.window_name.c_str(),
-		params.style,
-		params.x_position,
-		params.y_position,
-		params.width,
-		params.height,
-		params.parent_handle,
-		params.menu_arg,
+	this->c_params = c_init_params;
+	this->WindowObject::SetParameters(wo_init_params);
+	c_params.id = window->AddControl(this);
+	c_params.menu_arg = (HMENU)c_params.id; //menu argument for children is just their id for handling messages
+	this->wo_params.handle = CreateWindow(
+		c_params.class_name.c_str(),
+		c_params.window_name.c_str(),
+		c_params.style,
+		wo_params.left,
+		wo_params.top,
+		wo_params.width,
+		wo_params.height,
+		c_params.parent_handle,
+		c_params.menu_arg,
 		hInst,
 		0);
 	if (this->Handle())
@@ -43,39 +44,44 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params ini
 	}
 }
 
-HWND Control::Handle()
+void WindowObject::SetParameters(WindowObject_Params params)
 {
-	return params.handle;
+	wo_params = params;
+}
+
+HWND WindowObject::Handle()
+{
+	return wo_params.handle;
 }
 
 const int Control::ID()
 {
-	return params.id;
+	return c_params.id;
 }
 
-int Control::Left()
+int WindowObject::Left()
 {
-	return params.x_position;
+	return wo_params.left;
 }
 
-int Control::Top()
+int WindowObject::Top()
 {
-	return params.y_position;
+	return wo_params.top;
 }
 
-int Control::Right()
+int WindowObject::Right()
 {
-	return params.x_position + params.width;
+	return wo_params.left + wo_params.width;
 }
 
-int Control::Bottom()
+int WindowObject::Bottom()
 {
-	return params.y_position + params.height;
+	return wo_params.top + wo_params.height;
 }
 
 std::wstring Control::Text()
 {
-	return params.window_name;
+	return c_params.window_name;
 }
 
 int WindowControls::AddControl(Control * control)
@@ -98,14 +104,11 @@ bool WindowControls::HandleMessage(int id, WPARAM wParam, LPARAM lParam)
 	}
 }
 
-void Label::Repaint(HFONT font)
+void Label::Repaint(HFONT font, HDC hdc)
 {
-	PAINTSTRUCT ps;
-	HDC hdc = BeginPaint(this->Handle(), &ps);
 	SelectObject(hdc, font);
-	SetTextAlign(hdc, TA_BOTTOM | TA_LEFT);
+	SetTextAlign(hdc, TA_BASELINE | TA_LEFT);
 	SetTextColor(hdc, RGB(0, 0, 0));
 	SetBkMode(hdc, TRANSPARENT);
-	TextOut(hdc, 0, params.height, this->Text().c_str(), this->Text().size());
-	EndPaint(this->Handle(), &ps);
+	TextOut(hdc, Left(), Bottom(), this->text.c_str(), this->text.size());
 }

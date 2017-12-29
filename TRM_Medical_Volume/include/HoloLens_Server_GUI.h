@@ -61,7 +61,7 @@ class HoloLens_Server_GUI : public HoloLens_Server, public WindowControls
 	const int font_plus_margin = font_height*1.2;
 
 	const int column_1_left = window_margin;
-	const int column_1_width = 120;
+	const int column_1_width = IP_cont_width;
 	const int column_2_left = column_1_left + column_1_width + window_margin;
 
 	HWND main_window;

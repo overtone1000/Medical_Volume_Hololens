@@ -48,40 +48,31 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 
 	SendMessage(main_window, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-	Control::Control_Params params;
-	params.parent_handle = main_window;
+	WindowObject::WindowObject_Params wo_params;
+	Control::Control_Params c_params;
+	c_params.parent_handle = main_window;
+
 	//Video format combobox label
 	{
-		params.class_name = L"STATIC";
-		params.window_name = L"Video format:";
-		params.style = WS_CHILD | SS_OWNERDRAW | WS_VISIBLE;
-		params.x_position = column_1_left;
-		params.y_position = window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin;
-		
-		if (!vformat_label.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
-		{
-			return false;
-		}
-		SendMessage(vformat_label.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-		HDC cont_hdc = GetDC(NULL);
-		SetBkColor(cont_hdc, RGB(230, 230, 5));
-		//std::wstring str=L"Video format:";
-		//SetWindowText(vformat_label.Handle(), str.c_str());
+		wo_params.left = column_1_left;
+		wo_params.top = window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
 	}
+	vformat_label.text = L"Video format:";
+	vformat_label.SetParameters(wo_params);
 
 	//Video format combobox
 	{
-		params.class_name = WC_COMBOBOX;
-		params.window_name = L"";
-		params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		params.x_position = column_1_left;
-		params.y_position = vformat_label.Bottom() + window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin*4;
+		c_params.class_name = WC_COMBOBOX;
+		c_params.window_name = L"";
+		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		wo_params.left = column_1_left;
+		wo_params.top = vformat_label.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin*4;
 		
-		if (!vformat_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!vformat_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -101,17 +92,27 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		SendMessage(vformat_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
 	}
 
+	//Video size combobox label
+	{
+		wo_params.left = column_1_left;
+		wo_params.top = vformat_cb.Top() + font_plus_margin + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
+	}
+	vsize_label.text = L"Video size:";
+	vsize_label.SetParameters(wo_params);
+
 	//Video size combobox
 	{
-		params.class_name = WC_COMBOBOX;
-		params.window_name = L"";
-		params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		params.x_position = column_1_left;
-		params.y_position = vformat_cb.Top() + font_plus_margin + window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin * 4;
+		c_params.class_name = WC_COMBOBOX;
+		c_params.window_name = L"";
+		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		wo_params.left = column_1_left;
+		wo_params.top = vsize_label.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin * 4;
 		
-		if (!vsize_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!vsize_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -132,17 +133,27 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		SendMessage(vsize_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
 	}
 
+	//Video framerate combobox label
+	{
+		wo_params.left = column_1_left;
+		wo_params.top = vsize_cb.Top() + font_plus_margin + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
+	}
+	vframerate_label.text = L"Video framerate:";
+	vframerate_label.SetParameters(wo_params);
+
 	//Framerate combobox
 	{
-		params.class_name = WC_COMBOBOX;
-		params.window_name = L"";
-		params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		params.x_position = column_1_left;
-		params.y_position = vsize_cb.Top() + font_plus_margin + window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin * 4;
+		c_params.class_name = WC_COMBOBOX;
+		c_params.window_name = L"";
+		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		wo_params.left = column_1_left;
+		wo_params.top = vframerate_label.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin * 4;
 		
-		if (!vframerate_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!vframerate_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -163,17 +174,27 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		SendMessage(vframerate_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
 	}
 
+	//Compression combobox label
+	{
+		wo_params.left = column_1_left;
+		wo_params.top = vframerate_cb.Top() + font_plus_margin + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
+	}
+	comp_label.text = L"Compression format:";
+	comp_label.SetParameters(wo_params);
+
 	//Compression combobox
 	{
-		params.class_name = WC_COMBOBOX;
-		params.window_name = L"";
-		params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		params.x_position = column_1_left;
-		params.y_position = vframerate_cb.Top() + font_plus_margin + window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin * 4;
+		c_params.class_name = WC_COMBOBOX;
+		c_params.window_name = L"";
+		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		wo_params.left = column_1_left;
+		wo_params.top = comp_label.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin * 4;
 		
-		if (!comp_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!comp_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -196,15 +217,15 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 
 	//IP box
 	{
-		params.class_name = WC_IPADDRESS;
-		params.window_name = L"";
-		params.style = WS_CHILD;
-		params.x_position = column_1_left;
-		params.y_position = comp_cb.Top() + font_plus_margin + window_margin;
-		params.width = IP_cont_width;
-		params.height = font_plus_margin;
+		c_params.class_name = WC_IPADDRESS;
+		c_params.window_name = L"";
+		c_params.style = WS_CHILD | WS_VISIBLE;
+		wo_params.left = column_1_left;
+		wo_params.top = comp_cb.Top() + font_plus_margin + window_margin;
+		wo_params.width = IP_cont_width;
+		wo_params.height = font_plus_margin;
 		
-		if (!IP_box.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!IP_box.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -215,15 +236,15 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 
 	//Connect button
 	{
-		params.class_name = L"BUTTON";
-		params.window_name = L"OK";
-		params.style = WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON;
-		params.x_position = column_1_left;
-		params.y_position = IP_box.Bottom() + window_margin;
-		params.width = column_1_width;
-		params.height = font_plus_margin;
+		c_params.class_name = L"BUTTON";
+		c_params.window_name = L"Connect";
+		c_params.style = WS_TABSTOP | WS_VISIBLE | WS_CHILD | BS_DEFPUSHBUTTON;
+		wo_params.left = column_1_left;
+		wo_params.top = IP_box.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
 		
-		if (!connect_button.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!connect_button.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -232,15 +253,15 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 	
 	//Static control
 	{
-		params.class_name = L"STATIC";
-		params.window_name = L"";
-		params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
-		params.x_position = column_2_left;
-		params.y_position = window_margin;
-		params.width = 120;
-		params.height = 20;
+		c_params.class_name = L"STATIC";
+		c_params.window_name = L"";
+		c_params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
+		wo_params.left = column_2_left;
+		wo_params.top = window_margin;
+		wo_params.width = 120;
+		wo_params.height = 20;
 		
-		if (!static_control.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, params))
+		if (!static_control.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -252,10 +273,15 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 
 void HoloLens_Server_GUI::Repaint()
 {
-	vformat_label.Repaint(default_font);
-	vsize_label.Repaint(default_font);
-	vframerate_label.Repaint(default_font);
-	comp_label.Repaint(default_font);
+	PAINTSTRUCT ps;
+	HDC hdc = BeginPaint(main_window, &ps);
+
+	vformat_label.Repaint(default_font, hdc);
+	vsize_label.Repaint(default_font, hdc);
+	vframerate_label.Repaint(default_font, hdc);
+	comp_label.Repaint(default_font, hdc);
+
+	EndPaint(main_window, &ps);
 }
 
 void HoloLens_Server_GUI::Resize(int width, int height)

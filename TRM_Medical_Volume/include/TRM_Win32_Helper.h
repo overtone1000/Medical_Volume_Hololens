@@ -5,7 +5,29 @@
 
 class WindowControls;
 
-class Control
+class WindowObject
+{
+public:
+	struct WindowObject_Params
+	{
+		HWND handle;
+		int left;
+		int top;
+		int width;
+		int height;
+	};
+protected:
+	WindowObject_Params wo_params;
+public:
+	void SetParameters(WindowObject_Params params);
+	HWND Handle();
+	int Left();
+	int Top();
+	int Right();
+	int Bottom();
+};
+
+class Control : public WindowObject
 {
 private:
 	bool created = false;
@@ -18,35 +40,26 @@ public:
 		std::wstring class_name;
 		std::wstring window_name;
 		long style;
-		int x_position;
-		int y_position;
-		int width;
-		int height;
 		HWND parent_handle;
 		int id;
 		HMENU menu_arg; //menu argument for children is just their id for handling messages, so keep this private until the need arises to do this differently...but this class is intended to make window controls easier to use
-		HWND handle;
 	};
 protected:
-	Control_Params params;
+	Control_Params c_params;
 
 public:
-	bool Create(HINSTANCE hInst, WindowControls* window, Control_Params params);
-	HWND Handle();
+	bool Create(HINSTANCE hInst, WindowControls* window, Control_Params c_init_params, WindowObject_Params wo_init_params);
 	virtual void HandleMessage(WPARAM wParam, LPARAM lParam) = 0;
 	const int ID();
-	int Left();
-	int Top();
-	int Right();
-	int Bottom();
 	std::wstring Text();
 };
 
-class Label : public Control
+
+class Label : public WindowObject
 {
 public:
-	void HandleMessage(WPARAM wParam, LPARAM lParam) {}; //labels don't need to handle messages
-	void Repaint(HFONT font);
+	std::wstring text;
+	void Repaint(HFONT font, HDC hdc);
 };
 
 class WindowControls

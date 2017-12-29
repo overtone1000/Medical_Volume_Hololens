@@ -19,7 +19,7 @@ void shaderbase::OutputShaderErrorMessage(ID3D10Blob* errorMessage, HWND hwnd, W
 	std::ofstream fout;
 
 
-	// Get a pointer to the error message text buffer.
+	// Get a pointer to the error message window_name buffer.
 	compileErrors = (char*)(errorMessage->GetBufferPointer());
 
 	// Get the length of the message.
@@ -41,7 +41,7 @@ void shaderbase::OutputShaderErrorMessage(ID3D10Blob* errorMessage, HWND hwnd, W
 	errorMessage->Release();
 	errorMessage = 0;
 
-	// Pop a message up on the screen to notify the user to check the text file for compile errors.
+	// Pop a message up on the screen to notify the user to check the window_name file for compile errors.
 	//MessageBox(hwnd, L"Error compiling shader.  Check shader-error.txt for message.", shaderFilename, MB_OK);
 	TRM_utils::debug("Error compiling shader.");
 	return;
