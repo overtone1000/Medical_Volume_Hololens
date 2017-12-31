@@ -7,7 +7,7 @@
 #include <wingdi.h> //for SetBkMode function
 #pragma comment(lib, "Gdi32.lib") //for SetBkMode function
 
-class HoloLens_Server_GUI : public HoloLens_Server, public WindowControls
+class HoloLens_Manager_GUI : public HoloLens_Coordinator, public WindowControls
 {
 	class Connect_Button : public Control
 	{
@@ -51,6 +51,10 @@ class HoloLens_Server_GUI : public HoloLens_Server, public WindowControls
 	IP_Control IP_box;
 	Static_Control static_control;
 	
+	const static std::vector<std::wstring> compression_formats;
+	std::vector<std::wstring> formats;
+	std::vector<std::wstring> sizes;
+	std::vector<std::wstring> framerates;
 
 	HFONT default_font = nullptr;
 	const int font_height = 16;

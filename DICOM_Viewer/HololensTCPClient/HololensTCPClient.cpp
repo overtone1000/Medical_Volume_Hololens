@@ -3,15 +3,10 @@
 
 #include "stdafx.h"
 #include <iostream>
-#include "DXMathHelper.h"
-#include "MF_Grabber.h"
-#include "thread"
-#include "TCP.h"
-#include "UDP.h"
-#include "ImageStream_TCPConstants2.h"
-#include "chrono"
+#include "HoloLens_Server.h"
 const bool enable_TCP = true;
 
+HoloLens_Coordinator server;
 
 bool sending_message = false;
 void main_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
@@ -47,34 +42,7 @@ void asynchronous_console(int framecount, int bits_per_frame, int messagetime, i
 	}
 }
 
-std::thread tcp_maintainer;
-bool continue_tcp = false;
-bool tcp_connection_good = false;
-void main_TCP_maintain(TCP* connection)
-{
-	using namespace std::chrono_literals;
-	TCP::CommandHeader ch;
-	ch.command = ImageStream_TCPConstants::Commands::handshake;
-	ch.command_length = 0;
-	while (continue_tcp)
-	{
-		tcp_connection_good=connection->SendToServer(ch,nullptr);
-		continue_tcp = tcp_connection_good;
-		std::this_thread::sleep_for(5s);
-	}
-}
 
-void asynchronous_TCP_maintain(TCP* connection)
-{
-	continue_tcp = false;
-	if (tcp_maintainer.joinable())
-	{
-		tcp_maintainer.join();
-	}
-	continue_tcp = true;
-	tcp_connection_good = true;
-	tcp_maintainer = std::thread(main_TCP_maintain, connection);
-}
 
 int main(int argc, char* argv[])
 {

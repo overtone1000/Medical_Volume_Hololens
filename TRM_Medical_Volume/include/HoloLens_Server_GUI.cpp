@@ -1,27 +1,35 @@
 #include "HoloLens_Server_GUI.h"
 
-void HoloLens_Server_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
+const std::vector<std::wstring> HoloLens_Manager_GUI::compression_formats(
+	{ 
+		L"Uncompressed",
+		L"H.264",
+		L"MJPEG"
+	}
+);
+
+void HoloLens_Manager_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Test button clicked.");
 }
 
-void HoloLens_Server_GUI::IP_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::IP_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("IP Control clicked.");
 }
 
-void HoloLens_Server_GUI::Static_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::Static_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Static control clicked.");
 }
 
-void HoloLens_Server_GUI::Compression_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::Compression_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Compression control clicked.");
 }
 
 
-bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
+bool HoloLens_Manager_GUI::Initialize(HWND application_main_window)
 {
 	this->main_window = application_main_window;
 
@@ -78,7 +86,6 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		}
 		SendMessage(vformat_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		std::vector<std::wstring> formats;
 		formats.push_back(L"Format 1");
 		formats.push_back(L"Format 2");
 
@@ -118,7 +125,6 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		}
 		SendMessage(vsize_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		std::vector<std::wstring> sizes;
 		sizes.push_back(L"1x2");
 		sizes.push_back(L"2x4");
 		sizes.push_back(L"4x8");
@@ -159,7 +165,6 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 		}
 		SendMessage(vframerate_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		std::vector<std::wstring> framerates;
 		framerates.push_back(L"2");
 		framerates.push_back(L"3");
 		framerates.push_back(L"4");
@@ -199,11 +204,6 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 			return false;
 		}
 		SendMessage(comp_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-		std::vector<std::wstring> compression_formats;
-		compression_formats.push_back(L"Uncompressed");
-		compression_formats.push_back(L"h264");
-		compression_formats.push_back(L"MJPEG");
 
 		for (auto it = compression_formats.begin(); it != compression_formats.end(); it++)
 		{
@@ -271,7 +271,7 @@ bool HoloLens_Server_GUI::Initialize(HWND application_main_window)
 	return true;
 }
 
-void HoloLens_Server_GUI::Repaint()
+void HoloLens_Manager_GUI::Repaint()
 {
 	PAINTSTRUCT ps;
 	HDC hdc = BeginPaint(main_window, &ps);
@@ -284,7 +284,7 @@ void HoloLens_Server_GUI::Repaint()
 	EndPaint(main_window, &ps);
 }
 
-void HoloLens_Server_GUI::Resize(int width, int height)
+void HoloLens_Manager_GUI::Resize(int width, int height)
 {
 	//This approach can "dock" an object
 	SetWindowPos(
@@ -298,22 +298,22 @@ void HoloLens_Server_GUI::Resize(int width, int height)
 	);
 }
 
-void HoloLens_Server_GUI::Destroy()
+void HoloLens_Manager_GUI::Destroy()
 {
 	DeleteObject(default_font);
 }
 
-void HoloLens_Server_GUI::Framerate_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::Framerate_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Framerate combobox");
 }
 
-void HoloLens_Server_GUI::VideoSize_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::VideoSize_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Video size combobox");
 }
 
-void HoloLens_Server_GUI::VideoFormat_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Manager_GUI::VideoFormat_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Video format combobox");
 }

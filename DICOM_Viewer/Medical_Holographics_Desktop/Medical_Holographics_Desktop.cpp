@@ -99,7 +99,7 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 //        create and display the main program window.
 //
 
-HoloLens_Server_GUI gui;
+HoloLens_Manager_GUI gui;
 
 HWND main_window;
 
