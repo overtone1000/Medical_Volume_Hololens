@@ -1,12 +1,6 @@
 #include "HoloLens_Server_GUI.h"
 
-const std::vector<std::wstring> HoloLens_Manager_GUI::compression_formats(
-	{ 
-		L"Uncompressed",
-		L"H.264",
-		L"MJPEG"
-	}
-);
+
 
 void HoloLens_Manager_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
@@ -205,9 +199,13 @@ bool HoloLens_Manager_GUI::Initialize(HWND application_main_window)
 		}
 		SendMessage(comp_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		for (auto it = compression_formats.begin(); it != compression_formats.end(); it++)
+		std::vector<MF_Grabber::ImageStream_OutputFormat> formats;
+		formats.push_back(MF_Grabber::ImageStream_OutputFormat::NV12);
+		formats.push_back(MF_Grabber::ImageStream_OutputFormat::H264);
+		formats.push_back(MF_Grabber::ImageStream_OutputFormat::MJPG);
+		for (auto it = formats.begin(); it!= formats.end(); it++)
 		{
-			SendMessage(comp_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
+			SendMessage(comp_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)(MF_Grabber::CompressionFormat(*it)).c_str());
 		}
 
 		// Send the CB_SETCURSEL message to display an initial item 

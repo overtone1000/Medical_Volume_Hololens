@@ -49,7 +49,12 @@ public:
 
 	void ReleaseResources();
 
+private:
+	std::vector<std::string> device_list;
+
+public:
 	bool FindDevices();
+	std::vector<std::string>* GetDeviceList();
 	void EnumerateVideoDevicesToConsole();
 	bool InitializeDevice(int device_index);
 	void EnumerateDeviceStreamsToConsole();
@@ -62,6 +67,7 @@ public:
 		H264,
 		MJPG
 	};
+	static std::wstring CompressionFormat(ImageStream_OutputFormat format_index);
 
 	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
 	bool New_Asynchronous_Image_Available();
@@ -168,7 +174,7 @@ private:
 	const int JPEG_QUALITY = 75;
 	//TRM_utils::stopwatch jpegcompressortestor;
 
-	unsigned int devicecount = 0;
+	//unsigned int devicecount = 0;
 
 	//Sampling Thread
 	void SampleLoop();

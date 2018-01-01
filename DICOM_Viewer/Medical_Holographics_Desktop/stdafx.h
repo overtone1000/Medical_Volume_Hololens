@@ -4,6 +4,11 @@
 //
 
 #pragma once
+//Because of winsock, this has to come before windows.h inclusion
+
+#include <winsock2.h>
+
+
 
 #include "targetver.h"
 

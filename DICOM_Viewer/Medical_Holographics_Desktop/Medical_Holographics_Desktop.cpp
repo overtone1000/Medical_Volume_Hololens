@@ -2,10 +2,10 @@
 //
 
 #include "stdafx.h"
-#include "Medical_Holographics_Desktop.h"
-#include "TRM_utils.h"
+
 #include "HoloLens_Server_GUI.h"
 
+#include "Medical_Holographics_Desktop.h"
 
 #include <string>
 

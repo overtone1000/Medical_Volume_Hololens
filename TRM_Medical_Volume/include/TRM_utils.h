@@ -3,7 +3,8 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <ctype.h>
-#include "windows.h"
+#include <WinSock2.h>//avoid mucking up winsock2 stuff
+#include <windows.h>
 #include <string>
 #include <direct.h>
 #include <chrono>

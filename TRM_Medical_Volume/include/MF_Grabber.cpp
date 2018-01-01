@@ -37,7 +37,7 @@ void MF_Grabber::ReleaseResources()
 	}
 	if (ppDevices)
 	{
-		for (int n = 0; n < devicecount; n++)
+		for (int n = 0; n < device_list.size(); n++)
 		{
 			if (ppDevices[n])
 			{
@@ -47,7 +47,7 @@ void MF_Grabber::ReleaseResources()
 		}
 		ppDevices = nullptr;
 	}
-	devicecount = 0;
+	device_list.clear();
 
 	if (ppSource)
 	{
@@ -89,8 +89,6 @@ void MF_Grabber::ReleaseResources()
 
 bool MF_Grabber::FindDevices()
 {
-	devicecount = 0;
-
 	bool retval = true;
 
 	IMFAttributes *pConfig = NULL;
@@ -112,6 +110,8 @@ bool MF_Grabber::FindDevices()
 		retval = false;
 	}
 
+	unsigned int devicecount;
+
 	// Enumerate the devices,
 	if (SUCCEEDED(hr))
 	{
@@ -123,6 +123,8 @@ bool MF_Grabber::FindDevices()
 		retval = false;
 	}
 
+	device_list.clear();
+
 	if (devicecount <= 0 )
 	{
 		TRM_utils::console("No devices found.");
@@ -130,11 +132,7 @@ bool MF_Grabber::FindDevices()
 	}
 
 	pConfig->Release();
-	return retval;
-}
 
-void MF_Grabber::EnumerateVideoDevicesToConsole()
-{	
 	//Write to console
 	for (DWORD i = 0; i < devicecount; i++)
 	{
@@ -149,17 +147,33 @@ void MF_Grabber::EnumerateVideoDevicesToConsole()
 
 		if (SUCCEEDED(hr))
 		{
-			TRM_utils::console(TRM_utils::tostring(i) + ". " + TRM_utils::utf8_encode(szFriendlyName));
+			device_list.push_back(TRM_utils::utf8_encode(szFriendlyName));
 		}
 		CoTaskMemFree(szFriendlyName);
+	}
+
+	return retval;
+}
+
+std::vector<std::string>* MF_Grabber::GetDeviceList()
+{
+	return &device_list;
+}
+
+void MF_Grabber::EnumerateVideoDevicesToConsole()
+{	
+	int index = 1;
+	for (auto it = device_list.begin(); it != device_list.end(); it++)
+	{
+		TRM_utils::console(TRM_utils::tostring(index++) + ". " + *it);
 	}
 }
 
 bool MF_Grabber::InitializeDevice(int device_index)
 {	
-	if (device_index<0 || device_index>devicecount-1)
+	if (device_index<0 || device_index>device_list.size()-1)
 	{
-		TRM_utils::console("Device index provided is invalid. An integer from 0 to " + TRM_utils::tostring(devicecount-1) + " was expected.");
+		TRM_utils::console("Device index provided is invalid. An integer from 0 to " + TRM_utils::tostring(device_list.size()-1) + " was expected.");
 		return false;
 	}
 
@@ -1348,6 +1362,19 @@ bool MF_Grabber::ProcessSampleEncoding()
 void MF_Grabber::SetScaleRatio(int ratio)
 {
 	resize_ratio = ratio;
+}
+
+std::wstring MF_Grabber::CompressionFormat(ImageStream_OutputFormat format_index)
+{
+	switch (format_index)
+	{
+	case NV12:
+		return L"NV12 (uncompressed)";
+	case H264:
+		return L"H.264";
+	case MJPG:
+		return L"MJPG";
+	}
 }
 
 void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputformat)
