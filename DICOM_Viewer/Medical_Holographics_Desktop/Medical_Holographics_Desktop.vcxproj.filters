@@ -51,6 +51,12 @@
     <ClInclude Include="Medical_Holographics_Desktop.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h">
+      <Filter>TRM Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h">
+      <Filter>TRM Includes</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -76,6 +82,12 @@
     </ClCompile>
     <ClCompile Include="Medical_Holographics_Desktop.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp">
+      <Filter>TRM Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
+      <Filter>TRM Includes</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
