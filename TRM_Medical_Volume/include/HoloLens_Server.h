@@ -29,13 +29,18 @@ protected:
 
 	//Video settings
 	MF_Grabber::ImageStream_OutputFormat user_selected_output_format;
-	std::vector<std::wstring> formats;
-	std::vector<std::wstring> sizes;
-	std::vector<std::wstring> framerates;
-
+ 
+	int scale_ratio = 1; //this is imposed in post-processing; leave as 1 to disable
 public:
 	int ConsoleInitialization();
 	int ConsoleLoop(std::string IP_address);
+
+	void FindDevices();
+	std::vector<std::wstring> GetDeviceList();
+	void InitializeDevice(int device_index);
+	std::vector<MF_Grabber::Stream>* GetStreams(std::wstring* format, std::wstring* size, std::wstring* framerate);
+	void SetStream(MF_Grabber::Stream* selected_stream);
+
 private:
 	MF_Grabber mfg;
 };

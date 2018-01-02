@@ -66,6 +66,14 @@ namespace TRM_utils
 	}
 
 	template<typename T>
+	std::wstring towstring(T o)
+	{
+		std::wostringstream buff;
+		buff << o;
+		return buff.str();
+	}
+
+	template<typename T>
 	class TimeTransition
 	{
 	private:

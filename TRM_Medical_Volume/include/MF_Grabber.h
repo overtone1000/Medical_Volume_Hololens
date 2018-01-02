@@ -138,6 +138,7 @@ private:
 	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
 
 	//Compressed General
+public:
 	struct Stream
 	{
 		int index;
@@ -153,7 +154,12 @@ private:
 				mediatype = nullptr;
 			}
 		}
+		std::wstring Format() { return TRM_utils::towstring(MF_Grabber::VideoSubtype_to_String(media_subtype)); };
+		std::wstring Size() { return TRM_utils::towstring(output_dimensions[0]) + L"x" + TRM_utils::towstring(output_dimensions[1]); };
+		std::wstring Framerate() { return TRM_utils::towstring(output_max_framerate); };
 	};
+
+private:
 	static int Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform);
 	static IMFSample* Transform_NV12Sample(IMFTransform* ptransform, IMFSample* sample, int streamsize);
 	bool CompressedSample_To_Array(IMFTransform* ptransform, IMFSample* pNV12sample);
@@ -195,5 +201,5 @@ private:
 
 	LONG resize_ratio = 1;
 
-	std::string VideoSubtype_to_String(GUID subtype);
+	static std::string VideoSubtype_to_String(GUID subtype);
 };

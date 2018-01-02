@@ -51,10 +51,6 @@ int HoloLens_Coordinator::ConsoleInitialization()
 	std::cout << "Select a device stream: ";
 	std::cin >> stream_index;
 
-	int scale_ratio = 1;
-	//For now, try this with no scaling.
-	//std::cout << "\nEnter an integral scale factor.\nThe resolution will be decreased by this factor along each dimension.\nEnter \"1\" for no scaling.\n";
-	//std::cin >> scale_ratio;
 	mfg.SetScaleRatio(scale_ratio);
 
 	int user_selected_output_format_int;
@@ -213,6 +209,15 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 	}
 
 	return EXIT_SUCCESS;
+}
+
+void HoloLens_Coordinator::FindDevices()
+{
+	streams.clear();
+	if (!mfg.FindDevices())
+	{
+		TRM_utils::debug("Find devices error.");
+	}
 }
 
 void HoloLens_Coordinator::main_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
