@@ -1,4 +1,4 @@
-#include "HoloLens_Server.h"
+#include "HoloLens_Coordinator.h"
 
 void HoloLens_Coordinator::main_maintain(TCP * connection)
 {
@@ -56,9 +56,9 @@ int HoloLens_Coordinator::ConsoleInitialization()
 	int user_selected_output_format_int;
 	std::cout << "\n";
 
-	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12));
-	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264));
-	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG));
+	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG)) << "\n";
 	std::cout << "Select output format:";
 	std::cin >> user_selected_output_format_int;
 	user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)user_selected_output_format_int;
@@ -213,7 +213,6 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 
 void HoloLens_Coordinator::FindDevices()
 {
-	streams.clear();
 	if (!mfg.FindDevices())
 	{
 		TRM_utils::debug("Find devices error.");

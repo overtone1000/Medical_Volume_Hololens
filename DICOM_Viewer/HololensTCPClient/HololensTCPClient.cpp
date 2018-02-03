@@ -3,7 +3,7 @@
 
 #include "stdafx.h"
 #include <iostream>
-#include "HoloLens_Server.h"
+#include "HoloLens_Coordinator.h"
 
 HoloLens_Coordinator coordinator;
 

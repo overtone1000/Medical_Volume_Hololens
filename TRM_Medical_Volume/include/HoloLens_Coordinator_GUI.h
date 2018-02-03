@@ -1,13 +1,13 @@
 #pragma once
 
 #include "TRM_Win32_Helper.h"
-#include "HoloLens_Server.h"
+#include "HoloLens_Coordinator.h"
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
 #include <wingdi.h> //for SetBkMode function
 #pragma comment(lib, "Gdi32.lib") //for SetBkMode function
 
-class HoloLens_Manager_GUI : public HoloLens_Coordinator, public WindowControls
+class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowControls
 {
 	class Connect_Button : public Control
 	{

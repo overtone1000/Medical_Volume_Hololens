@@ -1,29 +1,29 @@
-#include "HoloLens_Server_GUI.h"
+#include "HoloLens_Coordinator_GUI.h"
 
 
 
-void HoloLens_Manager_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Test button clicked.");
 }
 
-void HoloLens_Manager_GUI::IP_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::IP_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("IP Control clicked.");
 }
 
-void HoloLens_Manager_GUI::Static_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Static_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Static control clicked.");
 }
 
-void HoloLens_Manager_GUI::Compression_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Compression_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Compression control clicked.");
 }
 
 
-bool HoloLens_Manager_GUI::Initialize(HWND application_main_window)
+bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 {
 	this->main_window = application_main_window;
 
@@ -269,7 +269,7 @@ bool HoloLens_Manager_GUI::Initialize(HWND application_main_window)
 	return true;
 }
 
-void HoloLens_Manager_GUI::Repaint()
+void HoloLens_Coordinator_GUI::Repaint()
 {
 	PAINTSTRUCT ps;
 	HDC hdc = BeginPaint(main_window, &ps);
@@ -282,7 +282,7 @@ void HoloLens_Manager_GUI::Repaint()
 	EndPaint(main_window, &ps);
 }
 
-void HoloLens_Manager_GUI::Resize(int width, int height)
+void HoloLens_Coordinator_GUI::Resize(int width, int height)
 {
 	//This approach can "dock" an object
 	SetWindowPos(
@@ -296,22 +296,22 @@ void HoloLens_Manager_GUI::Resize(int width, int height)
 	);
 }
 
-void HoloLens_Manager_GUI::Destroy()
+void HoloLens_Coordinator_GUI::Destroy()
 {
 	DeleteObject(default_font);
 }
 
-void HoloLens_Manager_GUI::Framerate_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Framerate_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Framerate combobox");
 }
 
-void HoloLens_Manager_GUI::VideoSize_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::VideoSize_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Video size combobox");
 }
 
-void HoloLens_Manager_GUI::VideoFormat_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::VideoFormat_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
 	TRM_utils::debug("Video format combobox");
 }

@@ -139,8 +139,8 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Server.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Server_GUI.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator_GUI.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Grabber.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h" />
@@ -153,10 +153,10 @@
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Server.cpp">
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Server_GUI.cpp">
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator_GUI.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp">

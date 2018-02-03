@@ -65,6 +65,8 @@ namespace TRM_utils
 		return buff.str();
 	}
 
+	std::wstring towstring(std::string o);
+
 	template<typename T>
 	std::wstring towstring(T o)
 	{

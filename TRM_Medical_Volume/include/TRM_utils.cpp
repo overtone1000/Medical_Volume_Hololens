@@ -169,6 +169,13 @@ std::string TRM_utils::utf8_encode(const std::wstring & wstr)
 	return strTo;
 }
 
+std::wstring TRM_utils::towstring(std::string o)
+{
+	std::wstring retval(o.length(), L' ');
+	std::copy(o.begin(), o.end(), retval.begin());
+	return retval;
+}
+
 void TRM_utils::stopwatch::update()
 {
 	long thistime= TRM_utils::millis();
