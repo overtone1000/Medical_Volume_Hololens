@@ -162,7 +162,7 @@ std::vector<std::string>* MF_Grabber::GetDeviceList()
 
 void MF_Grabber::EnumerateVideoDevicesToConsole()
 {	
-	int index = 1;
+	int index = 0;
 	for (auto it = device_list.begin(); it != device_list.end(); it++)
 	{
 		TRM_utils::console(TRM_utils::tostring(index++) + ". " + *it);
@@ -654,6 +654,10 @@ bool MF_Grabber::SampleSource()
 	while (p_lastsourcesample_frontbuffer!=nullptr)
 	{
 		std::this_thread::yield();
+		if (!continue_sampling)
+		{
+			return false;
+		}
 	}
 
 	lastsourcesamplemutex.lock();
@@ -1237,6 +1241,10 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 	while (p_colorspaceconvertedsample_frontbuffer != nullptr)
 	{
 		std::this_thread::yield();
+		if (!continue_asynchronous_colorspaceconversion)
+		{
+			return false;
+		}
 	}
 
 	IMFSample* p_inputsample;
@@ -1309,6 +1317,11 @@ bool MF_Grabber::ProcessSampleEncoding()
 			while (asynchronous_image_available)
 			{
 				std::this_thread::yield();
+				if (!continue_asynchronous_encoding)
+				{
+					p_inputsample->Release();
+					return false;
+				}
 			}
 		}
 
@@ -1379,24 +1392,27 @@ std::wstring MF_Grabber::CompressionFormat(ImageStream_OutputFormat format_index
 
 void MF_Grabber::Start_Asynchronous_Acquisition(ImageStream_OutputFormat outputformat)
 {
-	continue_asynchronous_colorspaceconversion = false;
-	if (asynchronous_colorspaceconversion_thread.joinable())
-	{
-		asynchronous_colorspaceconversion_thread.join();
-	}
-
-	continue_asynchronous_encoding = false;
-	if (asynchronous_encoding_thread.joinable())
-	{
-		asynchronous_encoding_thread.join();
-	}
-
 	continue_sampling = false;
+	continue_asynchronous_encoding = false;
+	continue_asynchronous_colorspaceconversion = false;
+
+	asynchronous_image_available = false; //This function doesn't properly terminate all the threads. Will changing this value help?
+
 	if (samplethread.joinable())
 	{
 		samplethread.join();
 	}
 
+	if (asynchronous_encoding_thread.joinable())
+	{
+		asynchronous_encoding_thread.join();
+	}
+
+	if (asynchronous_colorspaceconversion_thread.joinable())
+	{
+		asynchronous_colorspaceconversion_thread.join();
+	}
+	
 	this->output_format = outputformat;
 
 	switch (outputformat)

@@ -100,6 +100,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 
 	if (tcp_client_thread.joinable())
 	{
+		TRM_utils::console("Closing previous TCP thread.");
 		tcp_client_thread.join();
 	}
 
@@ -127,6 +128,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	PCSTR port_cstr = port_str.c_str();
 
 	// Resolve the server address and TCP_Port
+	TRM_utils::console("Resolving server address " + IP_address + " and TCP port " + port_cstr);
 	iResult = getaddrinfo(IP_address.c_str(), port_cstr, &hints, &result);
 	if (iResult != 0) {
 		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(iResult));
@@ -141,6 +143,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	ptr = result;
 
 	// Create a SOCKET for connecting to server
+	TRM_utils::console("Creating socket.");
 	ConnectSocket = socket(ptr->ai_family, ptr->ai_socktype,
 		ptr->ai_protocol);
 
@@ -151,12 +154,41 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 		return;
 	}
 
+	//Set the socket to nonblocking
+	unsigned long nonblocking = 1;
+	ioctlsocket(ConnectSocket, FIONBIO, &nonblocking);
+
 	// Connect to server.
-	iResult = connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen);
-	if (iResult == SOCKET_ERROR) {
-		closesocket(ConnectSocket);
-		ConnectSocket = INVALID_SOCKET;
+	TRM_utils::console("Connecting to server.");
+	TRM_utils::stopwatch connection_timeout;
+	connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen);
+	connection_timeout.start();
+	while (connection_timeout.elapsed() <= 5000)//5 second timeout
+	{
+		std::this_thread::yield();
 	}
+
+	//Get the status of the socket after the timeout period
+	int error = 0;
+	socklen_t len = sizeof(error);
+	int retval = getsockopt(ConnectSocket, SOL_SOCKET, SO_ERROR, (char*)&error, &len);
+
+	if (retval != 0)
+	{
+		TRM_utils::console("Couldn't get socket status: " + TRM_utils::tostring(retval));
+		WSACleanup();
+		return;
+	}
+	if (error != 0)
+	{
+		TRM_utils::console("Socket error. Couldn't connect. Error: " + TRM_utils::tostring(retval));
+		WSACleanup();
+		return;
+	}
+
+	//Set the socket back to blocking
+	unsigned long blocking = 0;
+	ioctlsocket(ConnectSocket, FIONBIO, &blocking);
 
 	// Should really try the next address returned by getaddrinfo
 	// if the connect call failed
@@ -175,6 +207,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 
 	server_socket = ConnectSocket;
 
+	TRM_utils::console("Starting TCP thread.");
 	tcp_client_thread = std::thread(&TCP::ClientLoop, this, ConnectSocket, &continue_client_thread); //This is how a non-static member function of an instance must be called
 }
 

@@ -2,7 +2,7 @@
 
 void HoloLens_Coordinator::main_maintain(TCP * connection)
 {
-	using namespace std::chrono_literals;
+	using namespace std::literals::chrono_literals;
 	TCP::CommandHeader ch;
 	ch.command = ImageStream_TCPConstants::Commands::handshake;
 	ch.command_length = 0;
@@ -56,9 +56,9 @@ int HoloLens_Coordinator::ConsoleInitialization()
 	int user_selected_output_format_int;
 	std::cout << "\n";
 
-	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12)) << "\n";
-	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264)) << "\n";
-	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG)) << "\n";
 	std::cout << "Select output format:";
 	std::cin >> user_selected_output_format_int;
 	user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)user_selected_output_format_int;
@@ -101,6 +101,15 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 	int message_millis = 5000;
 	int framecount = 0;
 
+	//Fix IP address in case it came across as a URL
+	if (IP_address.substr(0, 7) == "http://")
+	{
+		IP_address = IP_address.substr(7, IP_address.length() - 7);
+	}
+	if (IP_address.substr(IP_address.length() - 1, 1) == "/")
+	{
+		IP_address = IP_address.substr(0, IP_address.length() - 1);
+	}
 
 	//int bytes_per_frame=0;
 
@@ -108,51 +117,51 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 	{
 		if (initialize_TCP)
 		{
+			tcp_client.CloseConnections();
+			udp_client.CloseConnections();
 			
 			tcp_client.StartTCPClient(IP_address, ImageStream_TCPConstants::TCP_Port);
-			asynchronous_maintain(&tcp_client);
-			udp_client.StartUDPSender(IP_address, ImageStream_TCPConstants::UDP_Port);
-			
-			int width = 50;
-			int height = 100;
 
-			ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
-			std::vector<int> param_data(2);
-			ch.command_length = sizeof(int)*param_data.size();
-			//param_data[0] = mfg.GetImageWidth();
-			//param_data[1] = mfg.GetImageHeight();
-			param_data[0] = mfg.GetResizedImageWidth();
-			param_data[1] = mfg.GetResizedImageHeight();
-
+			ch.command = ImageStream_TCPConstants::Commands::handshake;
+			ch.command_length = 0;
 			bool initialization_success = false;
-			initialization_success = tcp_client.SendToServer(ch, (char*)param_data.data());
+			initialization_success = tcp_client.SendToServer(ch, nullptr);
 
-			mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
+			if (initialization_success) 
+			{ 
+				mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 
-			//bytes_per_frame = mfg.Get_Frame_Size();
+				ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
+				std::vector<int> param_data(2);
+				ch.command_length = sizeof(int)*param_data.size();
+				param_data[0] = mfg.GetResizedImageWidth();
+				param_data[1] = mfg.GetResizedImageHeight();
+				tcp_client.SendToServer(ch, (char*)param_data.data());
 
-			switch (user_selected_output_format)
-			{
-			case MF_Grabber::ImageStream_OutputFormat::NV12:
-				ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
-				break;
-			case MF_Grabber::ImageStream_OutputFormat::H264:
-				ch.command = ImageStream_TCPConstants::Commands::update_image_dataH264;
-				break;
-			case MF_Grabber::ImageStream_OutputFormat::MJPG:
-				ch.command = ImageStream_TCPConstants::Commands::update_image_dataMJPG;
-				break;
-			default:
-				return EXIT_FAILURE;
-				break;
+				asynchronous_maintain(&tcp_client);
+				udp_client.StartUDPSender(IP_address, ImageStream_TCPConstants::UDP_Port);
+
+				switch (user_selected_output_format)
+				{
+				case MF_Grabber::ImageStream_OutputFormat::NV12:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
+					break;
+				case MF_Grabber::ImageStream_OutputFormat::H264:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataH264;
+					break;
+				case MF_Grabber::ImageStream_OutputFormat::MJPG:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataMJPG;
+					break;
+				default:
+					return EXIT_FAILURE;
+					break;
+				}
+
+				initialize_TCP = false; 
 			}
-
-			//std::vector<XMFLOAT3> image_data(width*height);
-			//ch.command_length = sizeof(ImageStream_TCPConstants::pixel_b8g8r8a8)*mfg.GetImagePixelCount();
-			if (initialization_success) { initialize_TCP = false; }
 		}
 
-		else if (true) //sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
+		else // if sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
 		{
 			sw_idle.stop();
 
@@ -175,8 +184,6 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 				if (!tcp_connection_good)
 				{
 					initialize_TCP = true;
-					tcp_client.CloseConnections();
-					udp_client.CloseConnections();
 				}
 				else
 				{
@@ -201,10 +208,6 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 			{
 				sw_image_grab.start();
 			}
-		}
-		else
-		{
-			sw_idle.start();
 		}
 	}
 
