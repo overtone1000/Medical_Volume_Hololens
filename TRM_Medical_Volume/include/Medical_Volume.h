@@ -26,10 +26,12 @@
 
 #include "PerspectiveTransform.h"
 
+#include "Renderable.h"
+
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume
+class Medical_Volume: public Renderable
 {
 
 public:
@@ -41,21 +43,11 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialized();
-	
-	void EnableRendering();
-	void DisableRendering();
-	bool RenderingEnabled();
-
 	SpatialModel* model;
 
 	bool LoadStaticTexture(ID3D11Device* device, std::string textureFilename);
 
-private:
-	bool rendering_enabled = true;
-
 protected:
-	bool m_loadingComplete = false;
 
 	Raycaster raycaster;
 

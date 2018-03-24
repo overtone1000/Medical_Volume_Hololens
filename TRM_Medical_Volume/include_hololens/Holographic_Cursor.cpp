@@ -24,7 +24,7 @@ void Holographic_Cursor::InitializeAsynchronously(ID3D11Device * device, bool de
 
 void Holographic_Cursor::Initialize(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection* view_projection)
 {
-	initialized = false;
+	resources_initialized = false;
 	context_initialized = false;
 	ReleaseResources();
 
@@ -44,12 +44,7 @@ void Holographic_Cursor::Initialize(ID3D11Device * device, bool devicesupportsVP
 		TRM_utils::debug("Buffer creation failed.");
 	}
 
-	initialized = true;
-}
-
-bool Holographic_Cursor::Initialized()
-{
-	return initialized;
+	resources_initialized = true;
 }
 
 void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
@@ -60,7 +55,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 	}
 
 	// Loading is asynchronous. Resources must be created before drawing can occur.
-	if (!initialized)
+	if (!resources_initialized)
 	{
 		return;
 		TRM_utils::debug("Holographic_Cursor initialization isn't complete.");
@@ -88,7 +83,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 
 void Holographic_Cursor::Update(ID3D11Device * device, PerspectiveTransform* pt, float intersection_distance, long long currenttime)
 {
-	if (!initialized)
+	if (!resources_initialized)
 	{
 		return;
 	}

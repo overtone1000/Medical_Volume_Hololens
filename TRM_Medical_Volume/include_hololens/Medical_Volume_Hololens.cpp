@@ -18,7 +18,7 @@ Medical_Volume_Hololens::~Medical_Volume_Hololens()
 void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string textureFilename, bool devicesupportsVPRT, ViewProjection * view_projection)
 {
 	TRM_utils::debug("Initializing Medical_Volume_Hololens");
-	m_loadingComplete = false;
+	resources_initialized = false;
 
 	this->view_projection = view_projection;
 
@@ -164,7 +164,7 @@ void Medical_Volume_Hololens::Initialize(ID3D11Device * device, std::string text
 
 	TRM_utils::debug("Medical_Volume_Hololens initialization complete.");
 	
-	m_loadingComplete = true;
+	resources_initialized = true;
 }
 
 /*
@@ -180,7 +180,7 @@ void Medical_Volume_Hololens::InitializeAsynchronously(ID3D11Device * device, st
 	//There's no reason for this to be a function in the dedicated Medical_Volume_Hololens class.
 	//This could be done more simply with a thread in the Medical_Volume class.
 	
-	m_loadingComplete = false;
+	resources_initialized = false;
 	Concurrency::create_task([this, device, textureFilename, devicesupportsVPRT, view_projection]()
 	{
 		this->Initialize(device, textureFilename, devicesupportsVPRT, view_projection);
@@ -407,7 +407,7 @@ void Medical_Volume_Hololens::StartRayCastingTest2()
 
 void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 {
-	if (!m_loadingComplete) { return; }
+	if (!resources_initialized) { return; }
 	if (marchingcubestest)
 	{
 		if (!marchingcubestest_initialized)
@@ -521,7 +521,7 @@ void Medical_Volume_Hololens::MarchingCubesTest(ID3D11Device* device)
 
 void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 {
-	if (!m_loadingComplete) { return; }
+	if (!resources_initialized) { return; }
 	if (raycastingtest1)
 	{
 		if (!raycastingtest_initialized1)
@@ -619,7 +619,7 @@ void Medical_Volume_Hololens::RayCastingTest1(ID3D11Device * device)
 void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 {
 
-	if (!m_loadingComplete) { return; }
+	if (!resources_initialized) { return; }
 	if (raycastingtest2)
 	{
 		if (!raycastingtest_initialized2)
@@ -704,7 +704,7 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 	// Loading is asynchronous. Resources must be created before they can be updated.
 	// Cameras can also be added asynchronously, in which case they must be initialized
 	// before they can be used.
-	if (!m_loadingComplete)
+	if (!resources_initialized)
 	{
 		return false;
 	}
@@ -779,12 +779,12 @@ bool Medical_Volume_Hololens::UpdateBuffers(ID3D11DeviceContext* deviceContext, 
 
 void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose)
 {
-	if (!RenderingEnabled())
+	if (!Renderable::rendering_enabled)
 	{
 		return;
 	}
 	// Loading is asynchronous. Resources must be created before drawing can occur.
-	if (!m_loadingComplete)
+	if (!resources_initialized)
 	{
 		return;
 		TRM_utils::debug("Loading isn't complete.");
@@ -880,11 +880,11 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 
 void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ newcoordinateSystem, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
 {
-	if (!RenderingEnabled())
+	if (!rendering_enabled)
 	{
 		return;
 	}
-	if (!m_loadingComplete)
+	if (!resources_initialized)
 	{
 		return;
 	}
@@ -945,7 +945,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 
 void Medical_Volume_Hololens::ReleaseResources()
 {
-	this->m_loadingComplete = false;
+	resources_initialized = false;
 	Medical_Volume::ReleaseResources();
 
 	if (m_PS_colorbuffer) { m_PS_colorbuffer->Release(); m_PS_colorbuffer = nullptr; }

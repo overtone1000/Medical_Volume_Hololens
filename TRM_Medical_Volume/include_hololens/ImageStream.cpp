@@ -25,7 +25,7 @@ void ImageStream::InitializeAsynchronously(ID3D11Device * device, bool devicesup
 
 void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection)
 {
-	initialized = false;
+	resources_initialized = false;
 	context_initialized = false;
 
 	ReleaseResources();
@@ -84,23 +84,18 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 
 	TRM_utils::debug("Image Stream initialization complete.");
 
-	initialized = true;
-}
-
-bool ImageStream::Initialized()
-{
-	return initialized;
+	resources_initialized = true;
 }
 
 void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
 {
-	if (!RenderingEnabled())
+	if (!rendering_enabled)
 	{
 		return;
 	}
 
 	// Loading is asynchronous. Resources must be created before drawing can occur.
-	if (!initialized)
+	if (!resources_initialized)
 	{
 		return;
 		TRM_utils::debug("ImageStream initialization isn't complete.");
@@ -199,7 +194,7 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 		return;
 	}
 
-	if (!initialized)
+	if (!resources_initialized)
 	{
 		return;
 	}
@@ -876,7 +871,7 @@ HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
 
 void ImageStream::ReleaseResources()
 {
-	initialized = false;
+	resources_initialized = false;
 	RegularGrid::ReleaseResources();
 
 	if (tex_NV12)

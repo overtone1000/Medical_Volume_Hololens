@@ -6,9 +6,9 @@
 #include "ViewProjection.h"
 #include "IntersectableObject.h"
 #include "Wincodec.h" //For image processing for texture creation
+#include "Renderable.h"
 
-
-class Button : public IntersectableObject
+class Button : public IntersectableObject, public Renderable
 {
 public:
 	virtual void Action(long long currenttime)=0;
@@ -35,8 +35,6 @@ public:
 	
 
 protected:
-	bool rendering_enabled = true;
-	bool initialized = false;
 
 	void InitializeShaders(ID3D11Device * device, bool devicesupportsVPRT);
 

@@ -99,7 +99,7 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 
 	//model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
 
-	initialized = true;
+	resources_initialized = true;
 }
 
 void Button::SetAnchor(SpatialObject * anchor)
@@ -156,7 +156,7 @@ void Button::ReleaseResources()
 
 void Button::Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* headview)
 {
-	if (!(rendering_enabled && initialized))
+	if (!(rendering_enabled && resources_initialized))
 	{
 		return;
 	}
@@ -206,7 +206,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 
 void Button::Render(ID3D11DeviceContext* deviceContext)
 {
-	if (!(rendering_enabled && initialized))
+	if (!(rendering_enabled && resources_initialized))
 	{
 		return;
 	}

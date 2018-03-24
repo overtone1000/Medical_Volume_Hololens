@@ -6,8 +6,9 @@
 #include "Mesh.h"
 #include "math.h"
 #include "ViewProjection.h"
+#include "Renderable.h"
 
-class Holographic_Cursor
+class Holographic_Cursor: public Renderable
 {
 public:
 	Holographic_Cursor();
@@ -15,7 +16,7 @@ public:
 	//Primary Functions
 	void InitializeAsynchronously(ID3D11Device* device, bool devicesupportsVPRT, ViewProjection* view_projection);
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, ViewProjection* view_projection);
-	bool Initialized();
+	
 	void Render(ID3D11DeviceContext* deviceContext);
 	void Update(ID3D11Device* device, PerspectiveTransform* pt, float intersection_distance, long long currenttime); //Currently, this looks unnecessary.
 	//Gets rid of all created resources
@@ -30,10 +31,7 @@ private:
 	std::mutex cursor_mutex;
 	TRM_utils::TimeTransition<long long> click=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
 	TRM_utils::TimeTransition<long long> show=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
-	std::thread initialization_thread;
-	bool initialized = false;
-	bool context_initialized = false;
-	bool rendering_enabled = true;
+
 	void BuildCursor(ID3D11Device * device);
 
 	D3D11_VIEWPORT current_vp;

@@ -12,6 +12,7 @@
 #include "ImageStream_TCPConstants2.h"
 #include "MF_Functions.h"
 #include "DebugRenderer.h"
+#include "Renderable.h"
 
 //For video decoder
 #include "Mfapi.h"
@@ -43,7 +44,7 @@ using namespace WindowsHolographicCodeSamples;
 DEFINE_GUID(D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT, 0x1b81be66, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
 
 
-class ImageStream:public RegularGrid, protected TCP, protected UDP
+class ImageStream:public RegularGrid, protected TCP, protected UDP, public Renderable
 {
 public:
 	ImageStream();
@@ -51,7 +52,6 @@ public:
 	//Primary Functions
 	void InitializeAsynchronously(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
 	void Initialize(ID3D11Device* device, bool devicesupportsVPRT, Windows::Perception::Spatial::SpatialLocator^ locator, ViewProjection* view_projection);
-	bool Initialized();
 	void Render(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);
 	void Update(ID3D11Device* device, PerspectiveTransform* pt, long long currenttime);
 	//Gets rid of all created resources
@@ -142,10 +142,6 @@ private:
 
 	ViewProjection* view_projection;
 
-	//Initialization flag. Render and update should return without action if false.
-	bool initialized = false;
-	std::thread initialization_thread;
-	bool context_initialized = false;
 	bool image_params_initialized = false;
 
 	//Create any static resources that are infrequently updated, including the vertex and index buffers

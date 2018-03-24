@@ -907,26 +907,6 @@ void Medical_Volume::ReleaseResources()
 	raycaster.ReleaseResources();
 }
 
-bool Medical_Volume::Initialized()
-{
-	return m_loadingComplete;
-}
-
-void Medical_Volume::EnableRendering()
-{
-	rendering_enabled = true;
-}
-
-void Medical_Volume::DisableRendering()
-{
-	rendering_enabled = false;
-}
-
-bool Medical_Volume::RenderingEnabled()
-{
-	return rendering_enabled;
-}
-
 bool Medical_Volume::LoadStaticTexture(ID3D11Device* device, std::string textureFilename)
 {
 	if (t3D)

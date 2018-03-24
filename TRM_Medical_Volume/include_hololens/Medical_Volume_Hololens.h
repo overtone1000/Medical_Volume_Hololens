@@ -110,7 +110,6 @@ protected:
 	bool raycastingtest_initialized2 = false;
 	float meshrenderingtest_corners[8];
 
-	bool context_initialized = false;
 
 	ViewProjection* view_projection;
 

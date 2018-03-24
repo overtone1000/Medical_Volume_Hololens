@@ -117,6 +117,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\include\PerspectiveTransform.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\RegularGrid.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Raycaster.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\include\Renderable.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\shaderbase.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\ShaderSet.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\include\SpatialModel.h" />
@@ -180,6 +181,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\PerspectiveTransform.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\RegularGrid.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Raycaster.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\include\Renderable.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\SpatialConfiguration.cpp" />
