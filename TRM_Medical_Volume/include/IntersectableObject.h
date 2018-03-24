@@ -5,6 +5,8 @@
 #include "PerspectiveTransform.h"
 #include <mutex>
 
+//This should be the next class above spatial object to allow for structures that aren't models. The Button class is a good example of this.
+
 /*This class expands the intersectable SpatialObject class to include intersection functionality.
 This includes gaze-intersection tests and virtual voids (for event behavior) regarding focus and interactions.*/
 class IntersectableObject : public SpatialObject
