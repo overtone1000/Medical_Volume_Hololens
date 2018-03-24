@@ -2,6 +2,7 @@
 
 #include "SpatialModel.h"
 
+/*This class includes the SpatialModel functionality to create a spatial model based on a regular grid.*/
 class RegularGrid : public SpatialModel
 {
 

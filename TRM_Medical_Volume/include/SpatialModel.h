@@ -5,6 +5,9 @@
 
 using namespace DirectX;
 
+/*This class expands the IntersectableObject class to map a quadrilateral pyramid to a scalar field.
+This class does not contain the functionality to populate or manipulate the scalar field.
+Child classes will further refine the shape of the volume.*/
 class SpatialModel : public IntersectableObject
 {
 	//For now, spatial models dont react to focus or tapping.

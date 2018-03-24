@@ -9,6 +9,8 @@
 
 using namespace DirectX;
 
+/*This class encapsulates all objects that exist in a three-dimensional frame of reference.
+It includes functions to transform the object into the frame of reference and to perform transitions in space using the Transform_Transition class.*/
 class SpatialObject
 {
 public:
