@@ -33,8 +33,9 @@ public:
 	bool TransitionFinished();
 	void ForceAnUpdate();
 	TransformState CurrentTransform(long long  thistime);
-	void Update_StartTransition(long long thistime, long long transitiontime, TransformParameters* transform);
+	void Update_ChangeStartState(long long thistime, long long transitiontime, TransformParameters* transform);
 	void Update_NoTransition(TransformParameters* transform);
+	void Update_ChangeFinalState(TransformParameters* transform);
 	TransformState FinalState();
 	static bool ParametersValid(TransformParameters* par);
 private:

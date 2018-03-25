@@ -2,18 +2,18 @@
 
 #include "Button.h"
 
-class ButtonHandler
+
+
+class MoveButtonHandler
 {
 public:
 	virtual void Button_Move_Action(long long currenttime) = 0;
-	virtual void Button_Windowing_Action(long long currenttime) = 0;
-	virtual void Button_Scaling_Action(long long currenttime) = 0;
 };
 
 class MoveButton :public Button
 {
 public:
-	MoveButton(ButtonHandler* ui){
+	MoveButton(MoveButtonHandler* ui){
 		this->user_interface = ui;
 	};
 	~MoveButton() {};
@@ -22,13 +22,19 @@ public:
 		user_interface->Button_Move_Action(currenttime);
 	};
 private:
-	ButtonHandler* user_interface;
+	MoveButtonHandler* user_interface;
+};
+
+class ScalingButtonHandler
+{
+public:
+	virtual void Button_Scaling_Action(long long currenttime) = 0;
 };
 
 class ScalingButton :public Button
 {
 public:
-	ScalingButton(ButtonHandler* ui) {
+	ScalingButton(ScalingButtonHandler* ui) {
 		this->user_interface = ui;
 	};
 	~ScalingButton() {};
@@ -37,13 +43,19 @@ public:
 		user_interface->Button_Scaling_Action(currenttime);
 	};
 private:
-	ButtonHandler* user_interface;
+	ScalingButtonHandler* user_interface;
+};
+
+class WindowingButtonHandler
+{
+public:
+	virtual void Button_Windowing_Action(long long currenttime) = 0;
 };
 
 class WindowingButton :public Button
 {
 public:
-	WindowingButton(ButtonHandler* ui) {
+	WindowingButton(WindowingButtonHandler* ui) {
 		this->user_interface = ui;
 	};
 	~WindowingButton() {};
@@ -52,5 +64,12 @@ public:
 		user_interface->Button_Windowing_Action(currenttime);
 	};
 private:
-	ButtonHandler* user_interface;
+	WindowingButtonHandler* user_interface;
+};
+
+class MedicalVolumeButtonHandler :
+	public MoveButtonHandler,
+	public ScalingButtonHandler,
+	public WindowingButtonHandler
+{
 };

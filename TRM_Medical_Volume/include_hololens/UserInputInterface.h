@@ -5,6 +5,7 @@
 using namespace Windows::UI::Input::Spatial;
 using namespace Windows::Foundation::Numerics;
 
+//Children of this inheritable class can be the recipient of user interactions through the MV_UI class
 class UserInputInterface
 {
 protected:

@@ -45,6 +45,6 @@ class MedicalVolumeMenu : public MenuNode
 public:
 	MedicalVolumeMenu();
 	~MedicalVolumeMenu();
-	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
+	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui);
 	void Test(long long currenttime);
 };

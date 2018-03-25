@@ -51,7 +51,7 @@ Transform_Transition::TransformState Transform_Transition::CurrentTransform(long
 	}
 }
 
-void Transform_Transition::Update_StartTransition(long long thistime, long long transitiontime, TransformParameters* transform)
+void Transform_Transition::Update_ChangeStartState(long long thistime, long long transitiontime, TransformParameters* transform)
 {
 	//TRM_utils::debug("Transform transition started.");
 	if (transition_finished)
@@ -75,6 +75,12 @@ void Transform_Transition::Update_NoTransition(TransformParameters* transform)
 	this->start.transform = *transform;
 	this->stop.transform = *transform;
 	transition_finished = true;
+}
+
+void Transform_Transition::Update_ChangeFinalState(TransformParameters* transform)
+{
+	this->stop.transform = *transform;
+	transition_finished = false;
 }
 
 Transform_Transition::TransformState Transform_Transition::FinalState()

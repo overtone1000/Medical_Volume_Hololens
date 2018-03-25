@@ -21,6 +21,7 @@
 
 #include "Medical_Structs.h"
 
+#include "SpatialObject.h"
 #include "SpatialModel.h"
 #include "RegularGrid.h"
 

@@ -172,20 +172,26 @@ void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, l
 	//TRM_utils::debug("Setting position.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = new_position;
-	transitioner.Update_StartTransition(currenttime, transitiontime, &new_state.transform);
+	transitioner.Update_ChangeStartState(currenttime, transitiontime, &new_state.transform);
 	UpdateCurrentTime(currenttime);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters * new_transform)
 {
-	transitioner.Update_StartTransition(0,0,new_transform);
+	transitioner.Update_ChangeStartState(0,0,new_transform);
+	UpdateCurrentTime(0);
+}
+
+void SpatialObject::SetTransform_1secTransition(Transform_Transition::TransformParameters * new_transform, long long  starttime)
+{
+	transitioner.Update_ChangeStartState(starttime, 10000000, new_transform);
 	UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
 {
 	//TRM_utils::debug("Set transform called.");
-	transitioner.Update_StartTransition(currenttime, transitiontime, new_transform);
+	transitioner.Update_ChangeStartState(currenttime, transitiontime, new_transform);
 	UpdateCurrentTime(currenttime);
 }
 
@@ -197,4 +203,10 @@ Transform_Transition::TransformState SpatialObject::GetCurrentTransform()
 Transform_Transition::TransformState SpatialObject::GetFinalTransform()
 {
 	return transitioner.FinalState();
+}
+
+void SpatialObject::ChangeTransformFinalState(Transform_Transition::TransformParameters* parameters)
+{
+	transitioner.Update_ChangeFinalState(parameters);
+
 }

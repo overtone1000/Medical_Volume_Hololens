@@ -144,7 +144,7 @@ MedicalVolumeMenu::~MedicalVolumeMenu()
 	MenuNode::ReleaseResources();
 }
 
-void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui)
+void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui)
 {
 	this->Show();
 	this->SetParent(anchor);

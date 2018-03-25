@@ -4,7 +4,7 @@
 void SpatialManipulable::AttachToHead()
 {
 	attached_to_head = true;
-	attachment_initialized=true;
+	attachment_initialized=false;
 	
 }
 
@@ -16,6 +16,7 @@ void SpatialManipulable::DetachFromHead()
 void SpatialManipulable::ToggleHeadAttachment()
 {
 	attached_to_head = !attached_to_head;
+	attachment_initialized = false;
 }
 
 void SpatialManipulable::SetDistanceFromHead(float distance)
@@ -44,6 +45,7 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 	{
 		if (attachment_initialized)
 		{
+			TRM_utils::debug("Attached to head. Updating final state.");
 			Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
 			Transform_Transition::TransformParameters tp = SpatialObject::GetFinalTransform().transform;
 			tp.head_view_when_positioned = *pt;
@@ -52,6 +54,7 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 		}
 		else
 		{
+			TRM_utils::debug("Attached to head. Initializing.");
 			Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
 			Transform_Transition::TransformParameters tp = SpatialObject::GetFinalTransform().transform;
 			tp.head_view_when_positioned = *pt;

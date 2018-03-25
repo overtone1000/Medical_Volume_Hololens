@@ -431,7 +431,6 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 		med_vol->DisableRendering();
 		image_stream->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
-	return;
 
 	UserInputInterface* uir = UserInputInterface::current_input_recipient;
 	if (uir)
