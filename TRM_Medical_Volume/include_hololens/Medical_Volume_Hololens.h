@@ -11,6 +11,7 @@
 #include <ViewProjection.h>
 #include "UserInputInterface.h"
 #include "TreeMenu.h"
+#include "SpatialManipulable.h"
 
 /*
 To incorporate this class in a sample Hololens project:
@@ -55,7 +56,10 @@ using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
 using namespace WindowsHolographicCodeSamples;
 
-class Medical_Volume_Hololens :	public Medical_Volume, public ButtonHandler, public UserInputInterface
+class Medical_Volume_Hololens :	
+	public Medical_Volume,  
+	public UserInputInterface, 
+	public MedicalVolumeButtonHandler
 {
 protected:
 	static const float Hololens_DICOM_ratio;
@@ -185,12 +189,12 @@ private:
 
 public:
 	void Button_Move_Action(long long currenttime);
-	void Button_Windowing_Action(long long currenttime);
 	void Button_Scaling_Action(long long currenttime);
+	void Button_Windowing_Action(long long currenttime);
+	
 
 	MedicalVolumeMenu menu;
-	void SetDistanceFromHead(float distance);
-	float DistanceFromHead();
+	
 private:
 	enum InteractionMode
 	{
@@ -203,15 +207,9 @@ private:
 	};
 	InteractionMode imode = InteractionMode::Windowing;
 	
-	bool attached_to_head = false;
-
-protected:
-	float distance_from_head = 0.5f;
-
-	float position_coefficient = 1.0f;
 	float threshold_coefficient = 200.0f;
 	float windowing_coefficient = 100.0f;
-	float scaling_coefficient = 0.1f;
+	
 
 	//UserInputInterface virtual functions
 public:

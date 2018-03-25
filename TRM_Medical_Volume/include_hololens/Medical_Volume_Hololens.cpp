@@ -892,14 +892,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 	this->holographicFrame = newholographicFrame;
 	this->coordinateSystem = newcoordinateSystem;
 
-	if (attached_to_head)
-	{
-		Transform_Transition::TransformState ts = this->model->GetFinalTransform();
-		Transform_Transition::TransformParameters tp = ts.transform;
-		tp.head_view_when_positioned = *pt;
-		tp.position = HolographicSpaceCalculations::meters_ahead(pt, distance_from_head);
-		this->model->SetTransform(&tp);
-	}
+	model->SpatialManipulable::Update(pt, currenttime);
 
 	auto poses = holographicFrame->CurrentPrediction->CameraPoses;
 	for (int n = 0; n < (int)poses->Size; n++)
@@ -1048,7 +1041,6 @@ std::string Medical_Volume_Hololens::GetVolumeFileName()
 
 void Medical_Volume_Hololens::Button_Move_Action(long long currenttime)
 {
-	attached_to_head = true;
 	imode = Moving;
 }
 
@@ -1062,16 +1054,6 @@ void Medical_Volume_Hololens::Button_Scaling_Action(long long currenttime)
 	imode = Scaling;
 }
 
-void Medical_Volume_Hololens::SetDistanceFromHead(float distance)
-{
-	distance_from_head = distance;
-}
-
-float Medical_Volume_Hololens::DistanceFromHead()
-{
-	return distance_from_head;
-}
-
 void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args)
 {
 	//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
@@ -1082,7 +1064,7 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 		switch (imode)
 		{
 		case Moving:
-			attached_to_head = !attached_to_head;
+			model->ToggleHeadAttachment();
 			break;
 		case Default:
 			break;
@@ -1145,7 +1127,7 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 
 
 		SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
-		SetOrientation(HolographicSpaceCalculations::meters_ahead(spp, distance_from_head), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+		SetOrientation(HolographicSpaceCalculations::meters_ahead(spp, model->DistanceFromHead()), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 	}
 }
 
@@ -1195,7 +1177,7 @@ void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sende
 	switch (imode)
 	{
 	case InteractionMode::SlicePosition:
-		TexturespaceDistanceDelta(-delta.z*position_coefficient);
+		TexturespaceDistanceDelta(-delta.z*model->PositionCoefficient());
 		break;
 	case InteractionMode::Threshold:
 		OverlayThresholdDelta(delta.y*threshold_coefficient);
@@ -1206,7 +1188,7 @@ void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sende
 	case InteractionMode::Rotation:
 		break;
 	case InteractionMode::Scaling:
-		model->SetScaleFactor(model->GetScaleFactor()+delta.y*scaling_coefficient);
+		model->SetScaleFactor(model->GetScaleFactor()+delta.y*model->ScalingCoefficient());
 		break;
 	default:
 		TRM_utils::debug("Undefined interaction mode.");

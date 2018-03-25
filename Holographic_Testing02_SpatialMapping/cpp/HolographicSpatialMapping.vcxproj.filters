@@ -210,6 +210,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Renderable.cpp">
       <Filter>TRM\Medical_Volume</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\include_hololens\SpatialManipulable.cpp">
+      <Filter>TRM\Hololens\UI</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -382,6 +385,9 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\include\Renderable.h">
       <Filter>TRM\Medical_Volume</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\SpatialManipulable.h">
+      <Filter>TRM\Hololens\UI</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
