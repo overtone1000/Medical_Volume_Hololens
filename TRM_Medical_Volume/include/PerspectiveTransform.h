@@ -14,14 +14,15 @@ class PerspectiveTransform
 	3D space with respect to the users head_view_when_positioned position and 
 	*/
 private:
-	XMFLOAT3 perspective_origin=XMFLOAT3(0,0,0);
-	XMFLOAT3 forward = XMFLOAT3(0, 0, 1);
-	XMFLOAT3 up = XMFLOAT3(0, -1, 0);
+	static const XMVECTOR zero;
+	XMFLOAT3 perspective_origin = { 0,0,0 };
+	XMFLOAT3 forward = { 0, 0, 1 };
+	XMFLOAT3 up = { 0, -1, 0 };
 	XMMATRIX perspectiveTransform=XMMatrixIdentity();
 	XMMATRIX inverse_PerspectiveTransform = XMMatrixIdentity();
 	XMMATRIX rotationTransform = XMMatrixIdentity();
 	XMMATRIX inverse_rotationTransform = XMMatrixIdentity();
-	void Calculate();
+	void CalculateTransforms();
 public:
 	XMMATRIX GetPerspectiveTransform();
 	XMMATRIX GetInversePerspectiveTransform();
@@ -31,5 +32,8 @@ public:
 	XMFLOAT3 GetForward();
 	XMFLOAT3 GetUp();
 	void Set(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up);
+	
+	//Use the current perspective to set a new inherent rotation. For example, this is useful when tethering to the head but preserving the rotation with respect to the observer.
+	void SetInherentRotationFromPerspective(XMFLOAT3 perspective_origin, XMFLOAT3 perspective_forward, XMFLOAT3 perspective_up);
 };
 
