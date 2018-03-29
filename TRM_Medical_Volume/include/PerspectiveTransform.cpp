@@ -60,27 +60,3 @@ void PerspectiveTransform::Set(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up)
 	this->up = up;
 	CalculateTransforms();
 }
-
-void PerspectiveTransform::SetInherentRotationFromPerspective(XMFLOAT3 perspective_origin, XMFLOAT3 perspective_forward, XMFLOAT3 perspective_up)
-{
-	XMVECTOR v_perspective_forward = XMLoadFloat3(&perspective_forward);
-	XMVECTOR v_perspective_up = XMLoadFloat3(&perspective_up);
-
-	XMVECTOR v_forward = XMLoadFloat3(&forward);
-	XMVECTOR v_up = XMLoadFloat3(&up);
-
-	XMMATRIX adjustmentTransform = XMMatrixLookAtRH(zero, v_perspective_forward, v_perspective_up);
-	adjustmentTransform = XMMatrixInverse(nullptr, adjustmentTransform);
-	//adjustmentTransform = XMMatrixMultiply(perspectiveTransform, adjustmentTransform);
-	//adjustmentTransform = XMMatrixMultiply(inverse_PerspectiveTransform, adjustmentTransform);
-
-	v_forward = XMVector3Transform(v_forward, adjustmentTransform);
-	v_up = XMVector3Transform(v_up, adjustmentTransform);
-	
-	XMStoreFloat3(&forward, v_forward);
-	XMStoreFloat3(&up, v_up);
-
-	CalculateTransforms();
-
-	//Set(XMFLOAT3(0,0,0),perspective_forward,perspective_up);
-}

@@ -134,3 +134,31 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 
 	return retval;
 }
+
+void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTransform* pt)
+{
+	//Get the new values from the head position PerspectiveTransform
+	XMVECTOR new_forward = XMLoadFloat3(&(pt->GetForward()));
+	XMVECTOR new_up = XMLoadFloat3(&(pt->GetUp()));
+
+	XMMATRIX current_headview = head_view_when_positioned.GetRotationTransform();
+	XMMATRIX current_inherent = inherent_model_rotation.GetInverseRotationTransform();
+	
+	//Sum up the rotations from the headview at positioning and the inherent model rotation into one matrix.
+	XMMATRIX current_aggregate = XMMatrixMultiply(current_headview, current_inherent);
+
+	//Perform these rotations on the new forward and new up vectors
+	new_forward = XMVector3Transform(new_forward, current_aggregate);
+	new_up = XMVector3Transform(new_up, current_aggregate);
+
+	XMFLOAT3 new_forward_f3;
+	XMStoreFloat3(&new_forward_f3, new_forward);
+	XMFLOAT3 new_up_f3;
+	XMStoreFloat3(&new_up_f3, new_up);
+
+	//Set the new inherent model rotation with the rotated vectors
+	inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), new_forward_f3, new_up_f3);
+
+	//But set the new head_view_when_positioned from the unrotated vectors
+	head_view_when_positioned = *pt;
+}

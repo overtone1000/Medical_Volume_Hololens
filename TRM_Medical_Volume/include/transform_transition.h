@@ -21,6 +21,10 @@ public:
 		XMFLOAT3 position = XMFLOAT3(0, 0, 1);
 		PerspectiveTransform head_view_when_positioned;
 		PerspectiveTransform inherent_model_rotation;
+
+		/*Set the model rotation from the current head view
+		This is most useful for adding the current head position to create a new inherent model rotation.*/
+		void SetFromPerspective(PerspectiveTransform* pt);
 	};
 
 	struct TransformState

@@ -31,9 +31,10 @@ public:
 	XMFLOAT3 GetOrigin();
 	XMFLOAT3 GetForward();
 	XMFLOAT3 GetUp();
+
+	//Set the perspective and calculate the transforms
 	void Set(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up);
+
 	
-	//Use the current perspective to set a new inherent rotation. For example, this is useful when tethering to the head but preserving the rotation with respect to the observer.
-	void SetInherentRotationFromPerspective(XMFLOAT3 perspective_origin, XMFLOAT3 perspective_forward, XMFLOAT3 perspective_up);
 };
 
