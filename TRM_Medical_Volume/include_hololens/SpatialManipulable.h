@@ -13,8 +13,12 @@ private:
 	bool attached_to_head = false;
 	float distance_from_head = 0.5f;
 
-	float position_coefficient = 1.0f;
+	float distance_from_head_coefficient = 10.0f;
+	float slice_position_coefficient = 1.0f;
 	float scaling_coefficient = 0.1f;
+
+	float minimum_distance_from_head = 0.25f;
+	float maximum_distance_from_head = 10.0f;
 
 	bool attachment_initialized = false;
 
@@ -22,9 +26,10 @@ public:
 	void AttachToHead();
 	void DetachFromHead();
 	void ToggleHeadAttachment();
+	void DeltaDistanceFromHead(float change);
 	void SetDistanceFromHead(float distance);
 	float DistanceFromHead();
-	float PositionCoefficient();
+	float SlicePositionCoefficient();
 	float ScalingCoefficient();
 	void Update(PerspectiveTransform* pt, long long currenttime);
 };

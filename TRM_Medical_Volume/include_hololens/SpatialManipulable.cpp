@@ -19,8 +19,22 @@ void SpatialManipulable::ToggleHeadAttachment()
 	attachment_initialized = false;
 }
 
+void SpatialManipulable::DeltaDistanceFromHead(float change)
+{
+	float distance = DistanceFromHead() + change*distance_from_head_coefficient;
+	SetDistanceFromHead(distance);
+}
+
 void SpatialManipulable::SetDistanceFromHead(float distance)
 {
+	if (distance > maximum_distance_from_head)
+	{
+		distance = maximum_distance_from_head;
+	}
+	else if (distance < minimum_distance_from_head)
+	{
+		distance = minimum_distance_from_head;
+	}
 	distance_from_head = distance;
 }
 
@@ -29,9 +43,9 @@ float SpatialManipulable::DistanceFromHead()
 	return distance_from_head;
 }
 
-float SpatialManipulable::PositionCoefficient()
+float SpatialManipulable::SlicePositionCoefficient()
 {
-	return position_coefficient;
+	return slice_position_coefficient;
 }
 
 float SpatialManipulable::ScalingCoefficient()

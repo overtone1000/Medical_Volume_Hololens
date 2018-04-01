@@ -1176,8 +1176,11 @@ void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sende
 
 	switch (imode)
 	{
+	case InteractionMode::Moving:
+		model->SpatialManipulable::DeltaDistanceFromHead(-delta.z);
+		break;
 	case InteractionMode::SlicePosition:
-		TexturespaceDistanceDelta(-delta.z*model->PositionCoefficient());
+		TexturespaceDistanceDelta(-delta.z*model->SlicePositionCoefficient());
 		break;
 	case InteractionMode::Threshold:
 		OverlayThresholdDelta(delta.y*threshold_coefficient);
