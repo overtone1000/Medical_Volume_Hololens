@@ -87,7 +87,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 	XMMATRIX modelTransform;
 	XMMATRIX cameraDeRotation;
 	modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
-	XMMATRIX scalingTransform = XMMatrixScaling(scale_factor, scale_factor, scale_factor);
+	XMMATRIX scalingTransform = XMMatrixScaling(scale_ratio, scale_ratio, scale_ratio);
 	cameraDeRotation = current_transition_state.transform.head_view_when_positioned.GetInverseRotationTransform();
 
 	XMMATRIX objecttoworldTransform;
@@ -124,7 +124,7 @@ void SpatialObject::SetObjectCenter(XMFLOAT3 center)
 
 float SpatialObject::GetObjectScaledRadius()
 {
-	return object_radius*scale_factor;
+	return object_radius*scale_ratio;
 }
 
 void SpatialObject::SetObjectUnscaledRadius(float r)
@@ -137,22 +137,22 @@ XMFLOAT3 SpatialObject::GetNextPosition()
 	return transitioner.FinalState().transform.position;
 }
 
+void SpatialObject::AdjustScale(float scale_adjustment_factor)
+{
+	SetScaleFactor(scale_adjustment_factor*scale_ratio);
+}
+
 void SpatialObject::SetScaleFactor(float scalefactor)
 {
 	if (scalefactor < 0)
 	{
-		scale_factor = 0;
+		scale_ratio = 0;
 	}
 	else
 	{
-		scale_factor = scalefactor;
+		scale_ratio = scalefactor;
 	}
 	transitioner.ForceAnUpdate();
-}
-
-float SpatialObject::GetScaleFactor()
-{
-	return scale_factor;
 }
 
 void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)

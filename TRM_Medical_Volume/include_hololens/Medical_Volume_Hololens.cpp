@@ -1191,7 +1191,7 @@ void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sende
 	case InteractionMode::Rotation:
 		break;
 	case InteractionMode::Scaling:
-		model->SetScaleFactor(model->GetScaleFactor()+delta.y*model->ScalingCoefficient());
+		model->AdjustScale(1.0f+delta.y);
 		break;
 	default:
 		TRM_utils::debug("Undefined interaction mode.");

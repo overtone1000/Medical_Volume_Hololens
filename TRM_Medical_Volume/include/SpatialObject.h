@@ -70,9 +70,9 @@ public:
 	DynamicTransforms dtransforms_for_DXfunctions;
 
 public:
-	void SetScaleFactor(float scalefactor);
-	float GetScaleFactor();
+	void AdjustScale(float scale_adjustment_factor);
+	void SetScaleFactor(float new_scale_ratio);
 private:
-	float scale_factor = 1.0f;
+	float scale_ratio = 1.0f;
 	
 };

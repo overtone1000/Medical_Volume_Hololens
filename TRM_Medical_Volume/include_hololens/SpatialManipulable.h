@@ -32,4 +32,6 @@ public:
 	float SlicePositionCoefficient();
 	float ScalingCoefficient();
 	void Update(PerspectiveTransform* pt, long long currenttime);
+	void Pitch(float radians);
+	void Yaw(float radians);
 };
