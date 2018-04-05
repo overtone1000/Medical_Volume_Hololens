@@ -25,6 +25,7 @@ public:
 		/*Set the model rotation from the current head view
 		This is most useful for adding the current head position to create a new inherent model rotation.*/
 		void SetFromPerspective(PerspectiveTransform* pt);
+		void Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians);
 	};
 
 	struct TransformState

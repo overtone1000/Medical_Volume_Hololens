@@ -87,3 +87,11 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 		}
 	}
 }
+
+void SpatialManipulable::Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians)
+{
+	Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
+	Transform_Transition::TransformParameters tp = ts.transform;
+	tp.Rotate(roll_radians, pitch_radians, yaw_radians);
+	SpatialObject::SetTransform(&tp);
+}

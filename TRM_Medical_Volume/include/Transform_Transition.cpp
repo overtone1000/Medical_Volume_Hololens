@@ -162,3 +162,12 @@ void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTr
 	//But set the new head_view_when_positioned from the unrotated vectors
 	head_view_when_positioned = *pt;
 }
+
+void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians)
+{
+	//Adjust the perspective using rotation and set the perspective from the rotated perspective.
+	//Will need to create custom rotation matrices since this isn't a rollpitchyaw of the world with respect to the viewer, but of the object with respect to the viewer's perspective (i.e. don't want to reposition the object).
+	//So, XMMatrixRotationRollPitchYaw function won't suffice.
+
+	SetFromPerspective(pt);
+}
