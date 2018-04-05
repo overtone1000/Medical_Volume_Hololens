@@ -53,6 +53,14 @@ XMFLOAT3 PerspectiveTransform::GetUp()
 	return up;
 }
 
+XMVECTOR PerspectiveTransform::GetRightVector()
+{
+	XMVECTOR f = XMLoadFloat3(&forward);
+	XMVECTOR u = XMLoadFloat3(&up);
+	XMVECTOR retval = XMVector3Cross(f, u);
+	return retval;
+}
+
 void PerspectiveTransform::Set(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up)
 {
 	this->perspective_origin = origin;

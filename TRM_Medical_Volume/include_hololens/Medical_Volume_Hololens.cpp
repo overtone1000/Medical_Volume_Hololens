@@ -1189,6 +1189,7 @@ void Medical_Volume_Hololens::NavigationUpdated(SpatialGestureRecognizer ^ sende
 		DeltaWindows(delta.x*windowing_coefficient, delta.y*windowing_coefficient);
 		break;
 	case InteractionMode::Rotation:
+		model->Rotate(XMFLOAT3(delta.z, delta.y, delta.x));
 		break;
 	case InteractionMode::Scaling:
 		model->AdjustScale(1.0f+delta.y);

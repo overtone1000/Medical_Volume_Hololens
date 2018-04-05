@@ -86,12 +86,22 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 			attachment_initialized = true;
 		}
 	}
+	if (rotation_needed)
+	{
+		rotation_mutex.lock();
+		Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
+		Transform_Transition::TransformParameters tp = ts.transform;
+		tp.Rotate(pt, rotation_component_vector);
+		rotation_component_vector = XMFLOAT3(0, 0, 0);
+		rotation_needed = false;
+		rotation_mutex.unlock();
+	}
 }
 
-void SpatialManipulable::Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians)
+void SpatialManipulable::Rotate(XMFLOAT3 roll_pitch_yaw)
 {
-	Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
-	Transform_Transition::TransformParameters tp = ts.transform;
-	tp.Rotate(roll_radians, pitch_radians, yaw_radians);
-	SpatialObject::SetTransform(&tp);
+	rotation_mutex.lock();
+	rotation_component_vector=DXMathHelper::xmfloat3_component_add(roll_pitch_yaw, rotation_component_vector);
+	rotation_needed = true;
+	rotation_mutex.unlock();
 }

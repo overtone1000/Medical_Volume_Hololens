@@ -163,11 +163,39 @@ void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTr
 	head_view_when_positioned = *pt;
 }
 
-void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians)
+void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt, XMFLOAT3 roll_pitch_yaw)
 {
 	//Adjust the perspective using rotation and set the perspective from the rotated perspective.
 	//Will need to create custom rotation matrices since this isn't a rollpitchyaw of the world with respect to the viewer, but of the object with respect to the viewer's perspective (i.e. don't want to reposition the object).
 	//So, XMMatrixRotationRollPitchYaw function won't suffice.
 
-	SetFromPerspective(pt);
+	XMVECTOR up_vector = XMLoadFloat3(&(pt->GetUp()));
+	XMVECTOR forward_vector = XMLoadFloat3(&(pt->GetForward()));
+	XMMATRIX rotation_matrix = XMMatrixIdentity();
+	if (roll_pitch_yaw.x != 0.0f)
+	{
+		XMMATRIX roll_matrix = XMMatrixRotationAxis(up_vector, -roll_pitch_yaw.x);
+		rotation_matrix = XMMatrixMultiply(rotation_matrix, roll_matrix);
+	}
+	if (roll_pitch_yaw.y != 0.0f)
+	{
+		XMMATRIX pitch_matrix = XMMatrixRotationAxis(pt->GetRightVector(), -roll_pitch_yaw.y);
+		rotation_matrix = XMMatrixMultiply(rotation_matrix, pitch_matrix);
+	}
+	if (roll_pitch_yaw.z != 0.0f)
+	{
+		XMMATRIX yaw_matrix = XMMatrixRotationAxis(forward_vector, -roll_pitch_yaw.z);
+		rotation_matrix = XMMatrixMultiply(rotation_matrix, yaw_matrix);
+	}
+
+	up_vector = XMVector3Transform(up_vector, rotation_matrix);
+	forward_vector = XMVector3Transform(forward_vector, rotation_matrix);
+
+	XMFLOAT3 up;
+	XMFLOAT3 forward;
+
+	XMStoreFloat3(&up, up_vector);
+	XMStoreFloat3(&forward, forward_vector);
+	
+	inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), up, forward);
 }

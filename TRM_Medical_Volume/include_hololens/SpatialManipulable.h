@@ -3,7 +3,7 @@
 #include "IntersectableObject.h"
 #include "transform_transition.h"
 #include "HolographicSpaceCalculations.h"
-
+#include "mutex"
 
 /*This class also expands the SpatialManipulable class to allow all children to have their position/rotation manipulated.
 */
@@ -20,6 +20,10 @@ private:
 	float minimum_distance_from_head = 0.25f;
 	float maximum_distance_from_head = 10.0f;
 
+	std::mutex rotation_mutex;
+	bool rotation_needed = false;
+	XMFLOAT3 rotation_component_vector = XMFLOAT3(0, 0, 0);
+
 	bool attachment_initialized = false;
 
 public:
@@ -32,5 +36,5 @@ public:
 	float SlicePositionCoefficient();
 	float ScalingCoefficient();
 	void Update(PerspectiveTransform* pt, long long currenttime);
-	void Rotate(PerspectiveTransform* pt, float roll_radians, float pitch_radians, float yaw_radians);
+	void Rotate(XMFLOAT3 roll_pitch_yaw);
 };
