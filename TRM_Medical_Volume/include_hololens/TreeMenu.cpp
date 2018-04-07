@@ -155,49 +155,42 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	std::wstring file_base;
 	std::wstring file_focused;
 	std::wstring file_pressed;
+
+	float radians_between = XM_PI / 4.0f;
 	
 	MenuNode* testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_base += L"\\Icons\\Move_base.png";
-	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_focused += L"\\Icons\\Move_focused.png";
-	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_pressed += L"\\Icons\\Move_pressed.png";
 	testnode->this_node_button = new MoveButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base,file_focused,file_pressed);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(0);
+	testnode->SetModelRotationAxis(radians_between*0.5f);
 	testnode->Show();
 	this->AddNode(testnode);
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_base += L"\\Icons\\Scale_base.png";
-	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_focused += L"\\Icons\\Scale_focused.png";
-	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_pressed += L"\\Icons\\Scale_pressed.png";
 	testnode->this_node_button = new ScalingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base, file_focused, file_pressed);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(XM_PI / 2.0f);
+	testnode->SetModelRotationAxis(-radians_between*0.5f);
 	testnode->Show();
 	this->AddNode(testnode);
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	file_base = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_base += L"\\Icons\\Window_base.png";
-	file_focused = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_focused += L"\\Icons\\Window_focused.png";
-	file_pressed = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin();
-	file_pressed += L"\\Icons\\Window_pressed.png";
 	testnode->this_node_button = new WindowingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection, file_base, file_focused, file_pressed);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(-XM_PI / 2.0f);
+	testnode->SetModelRotationAxis(radians_between*1.5f);
+	testnode->Show();
+	this->AddNode(testnode);
+
+	testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	testnode->this_node_button = new RotationButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button->SetAnchor(anchor);
+	testnode->SetModelRotationAxis(-radians_between*1.5f);
 	testnode->Show();
 	this->AddNode(testnode);
 }

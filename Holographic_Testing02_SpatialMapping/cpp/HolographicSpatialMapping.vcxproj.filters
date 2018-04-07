@@ -686,22 +686,13 @@
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
     </Image>
-    <Image Include="Icons\Move_base.png">
-      <Filter>TRM\Hololens\UI\Icons</Filter>
-    </Image>
-    <Image Include="Icons\Move_focused.png">
-      <Filter>TRM\Hololens\UI\Icons</Filter>
-    </Image>
-    <Image Include="Icons\Move_pressed.png">
-      <Filter>TRM\Hololens\UI\Icons</Filter>
-    </Image>
-    <Image Include="Icons\Scale_base.png">
-      <Filter>TRM\Hololens\UI\Icons</Filter>
-    </Image>
     <Image Include="Icons\Scale_focused.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Scale_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Window_base.png">
@@ -711,6 +702,36 @@
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Window_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_base.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
   </ItemGroup>

@@ -191,7 +191,7 @@ public:
 	void Button_Move_Action(long long currenttime);
 	void Button_Scaling_Action(long long currenttime);
 	void Button_Windowing_Action(long long currenttime);
-	
+	void Button_Rotation_Action(long long currenttime);
 
 	MedicalVolumeMenu menu;
 	

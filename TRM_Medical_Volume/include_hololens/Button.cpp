@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Button.h"
 
+std::wstring Button::icon_directory = Windows::ApplicationModel::Package::Current->InstalledLocation->Path->Begin() + std::wstring(L"\\Icons\\");
+
 void Button::AcquiredFocus(long long currenttime)
 {
 	state_mutex.lock();
@@ -57,7 +59,7 @@ Button::~Button()
 	ReleaseResources();
 }
 
-void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring base_texture_file, std::wstring focused_texture_file, std::wstring pressed_texture_file)
+void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection)
 {
 	//Rendering stuff
 	this->view_projection = view_projection;
@@ -84,6 +86,9 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	);
 
 	//Texture
+	std::wstring base_texture_file = icon_directory + IconName() + (std::wstring)L"_base.png";
+	std::wstring focused_texture_file = icon_directory + IconName() + (std::wstring)L"_focused.png";
+	std::wstring pressed_texture_file = icon_directory + IconName() + (std::wstring)L"_pressed.png";
 	CreateTexture(device, base_texture_file, &texture_base, &texture_base_resourceview);
 	CreateTexture(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
 	CreateTexture(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);

@@ -1049,6 +1049,11 @@ void Medical_Volume_Hololens::Button_Windowing_Action(long long currenttime)
 	imode = Windowing;
 }
 
+void Medical_Volume_Hololens::Button_Rotation_Action(long long currenttime)
+{
+	imode = Rotation;
+}
+
 void Medical_Volume_Hololens::Button_Scaling_Action(long long currenttime)
 {
 	imode = Scaling;

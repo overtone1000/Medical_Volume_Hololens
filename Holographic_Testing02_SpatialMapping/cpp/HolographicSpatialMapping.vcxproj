@@ -553,12 +553,19 @@
     <Image Include="Icons\Move_base.png" />
     <Image Include="Icons\Move_focused.png" />
     <Image Include="Icons\Move_pressed.png" />
+    <Image Include="Icons\Move_toggledon.png" />
+    <Image Include="Icons\Rotate_base.png" />
+    <Image Include="Icons\Rotate_focused.png" />
+    <Image Include="Icons\Rotate_pressed.png" />
+    <Image Include="Icons\Rotate_toggledon.png" />
     <Image Include="Icons\Scale_base.png" />
     <Image Include="Icons\Scale_focused.png" />
     <Image Include="Icons\Scale_pressed.png" />
+    <Image Include="Icons\Scale_toggledon.png" />
     <Image Include="Icons\Window_base.png" />
     <Image Include="Icons\Window_focused.png" />
     <Image Include="Icons\Window_pressed.png" />
+    <Image Include="Icons\Window_toggledon.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

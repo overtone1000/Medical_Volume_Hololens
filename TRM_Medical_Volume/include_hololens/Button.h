@@ -26,13 +26,15 @@ public:
 		float width;
 		float height;
 	};
-	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection, std::wstring base_texture_file, std::wstring focused_texture_file, std::wstring pressed_texture_file);
+	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection);
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
-
 	
+private:
+	static std::wstring icon_directory;
+	virtual std::wstring IconName()=0;
 
 protected:
 
