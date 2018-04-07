@@ -92,6 +92,7 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 		Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();
 		Transform_Transition::TransformParameters tp = ts.transform;
 		tp.Rotate(pt, rotation_component_vector);
+		SpatialObject::ChangeTransformFinalState(&tp);
 		rotation_component_vector = XMFLOAT3(0, 0, 0);
 		rotation_needed = false;
 		rotation_mutex.unlock();
@@ -101,6 +102,7 @@ void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 void SpatialManipulable::Rotate(XMFLOAT3 roll_pitch_yaw)
 {
 	rotation_mutex.lock();
+	roll_pitch_yaw = DXMathHelper::xmfloat3_component_multiply(roll_pitch_yaw, rotation_coefficient);
 	rotation_component_vector=DXMathHelper::xmfloat3_component_add(roll_pitch_yaw, rotation_component_vector);
 	rotation_needed = true;
 	rotation_mutex.unlock();

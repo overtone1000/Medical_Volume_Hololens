@@ -168,34 +168,44 @@ void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt,
 	//Adjust the perspective using rotation and set the perspective from the rotated perspective.
 	//Will need to create custom rotation matrices since this isn't a rollpitchyaw of the world with respect to the viewer, but of the object with respect to the viewer's perspective (i.e. don't want to reposition the object).
 	//So, XMMatrixRotationRollPitchYaw function won't suffice.
-
 	XMVECTOR up_vector = XMLoadFloat3(&(pt->GetUp()));
 	XMVECTOR forward_vector = XMLoadFloat3(&(pt->GetForward()));
 	XMMATRIX rotation_matrix = XMMatrixIdentity();
 	if (roll_pitch_yaw.x != 0.0f)
 	{
-		XMMATRIX roll_matrix = XMMatrixRotationAxis(up_vector, -roll_pitch_yaw.x);
+		XMMATRIX roll_matrix = XMMatrixRotationAxis(forward_vector, -roll_pitch_yaw.x);
 		rotation_matrix = XMMatrixMultiply(rotation_matrix, roll_matrix);
 	}
 	if (roll_pitch_yaw.y != 0.0f)
 	{
-		XMMATRIX pitch_matrix = XMMatrixRotationAxis(pt->GetRightVector(), -roll_pitch_yaw.y);
+		XMMATRIX pitch_matrix = XMMatrixRotationAxis(pt->GetRightVector(), roll_pitch_yaw.y);
 		rotation_matrix = XMMatrixMultiply(rotation_matrix, pitch_matrix);
 	}
 	if (roll_pitch_yaw.z != 0.0f)
 	{
-		XMMATRIX yaw_matrix = XMMatrixRotationAxis(forward_vector, -roll_pitch_yaw.z);
+		XMMATRIX yaw_matrix = XMMatrixRotationAxis(up_vector, -roll_pitch_yaw.z);
 		rotation_matrix = XMMatrixMultiply(rotation_matrix, yaw_matrix);
 	}
 
+	//XMVECTOR new_model_up = XMVector3Transform(XMLoadFloat3(&(inherent_model_rotation.GetUp())), rotation_matrix);
+	//XMVECTOR new_model_forward = XMVector3Transform(XMLoadFloat3(&(inherent_model_rotation.GetForward())), rotation_matrix);
 	up_vector = XMVector3Transform(up_vector, rotation_matrix);
 	forward_vector = XMVector3Transform(forward_vector, rotation_matrix);
 
-	XMFLOAT3 up;
-	XMFLOAT3 forward;
+	XMFLOAT3 new_up;
+	XMFLOAT3 new_forward;
 
-	XMStoreFloat3(&up, up_vector);
-	XMStoreFloat3(&forward, forward_vector);
-	
-	inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), up, forward);
+	//XMStoreFloat3(&new_up, new_model_up);
+	//XMStoreFloat3(&new_forward, new_model_forward);
+	XMStoreFloat3(&new_up, up_vector);
+	XMStoreFloat3(&new_forward, forward_vector);
+
+	//Set the new inherent model rotation with the rotated vectors
+	//inherent_model_rotation.Set(inherent_model_rotation.GetOrigin(), new_forward, new_up);
+
+	//Now just call SetFromPerspective with this rotated perspective.
+	PerspectiveTransform new_pt;
+	new_pt.Set(pt->GetOrigin(), new_forward, new_up);
+	SetFromPerspective(&new_pt);
+	head_view_when_positioned = *pt;
 }
