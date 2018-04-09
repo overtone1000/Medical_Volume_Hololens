@@ -75,8 +75,7 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 
 void Medical_Volume::Update(ID3D11Device* device, PerspectiveTransform* pt, long long currenttime) //head_view should actually provide the vector from the camera to the center of the model
 {
-	model->UpdateCurrentTime(currenttime);
-	model->UpdateIntersectionTest(currenttime, pt);
+	model->Update(pt, currenttime);
 
 	switch (mode)
 	{

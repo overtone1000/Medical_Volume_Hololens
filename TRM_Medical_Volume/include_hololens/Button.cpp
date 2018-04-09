@@ -181,7 +181,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 	SpatialObject::SetTransform(&tp, currenttime, 0);
 	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(currenttime, headview);
+	IntersectableObject::Update(currenttime, headview);
 
 
 	/*
@@ -204,7 +204,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 	
 	SpatialObject::SetPosition_NoTransition(final_position);
 	SpatialObject::UpdateCurrentTime(currenttime);
-	IntersectableObject::UpdateIntersectionTest(headview);
+	IntersectableObject::Update(headview);
 	*/
 	
 }

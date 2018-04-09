@@ -91,11 +91,3 @@ public:
 private:
 	RotationButtonHandler* user_interface;
 };
-
-class MedicalVolumeButtonHandler :
-	public MoveButtonHandler,
-	public ScalingButtonHandler,
-	public WindowingButtonHandler,
-	public RotationButtonHandler
-{
-};

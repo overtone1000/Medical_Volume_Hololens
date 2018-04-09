@@ -82,6 +82,8 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	//Don't do this. Causes a noticeable artifact.
 	//TCP::Register_Command_Buffer(ImageStream_TCPConstants::Commands::update_image_data, (const char**)(&imagedata));
 
+	menu.InitializeImageStreamMenu(device, devicesupportsVPRT, view_projection, &model, this);
+
 	TRM_utils::debug("Image Stream initialization complete.");
 
 	resources_initialized = true;
@@ -152,10 +154,10 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	deviceContext->RSSetViewports(1, view_projection->Viewport());
 
 	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
+	deviceContext->VSSetConstantBuffers(0, 1, model.ModelWorldTransformBuffer());
 	deviceContext->VSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 
-	deviceContext->PSSetConstantBuffers(0, 1, ModelWorldTransformBuffer());
+	deviceContext->PSSetConstantBuffers(0, 1, model.ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	
 	//deviceContext->PSSetShaderResources(0, 1, &srv);
@@ -163,7 +165,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 	//TRM_utils::debug("Rendering lines.");
 	cline_shader_hl.PushToContext(deviceContext);
-	if (this->IsIntersected())
+	if (model.IsIntersected())
 	{
 		mesh_frame_selected.Render(deviceContext, 2);
 	}
@@ -172,7 +174,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		mesh_frame.Render(deviceContext, 2);
 	}
 	cline_shader_hl_notransform.PushToContext(deviceContext);
-	debug_renderer.Render(deviceContext, 2);
+	//model.debug_renderer.Render(deviceContext, 2);
 
 	//TRM_utils::debug("Rendering texture.");
 	//t_shader.PushToContext(deviceContext);
@@ -185,6 +187,8 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	mesh_image.Render(deviceContext, 2);
 	
 	//TRM_utils::debug("Finished ImageStream rednering.");
+
+	menu.Render(deviceContext);
 }
 
 void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long long currenttime)
@@ -199,7 +203,7 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 		return;
 	}
 
-	debug_renderer.Clear();
+	//model.debug_renderer.Clear();
 
 	if (set_texture_parameters_flag)
 	{
@@ -209,13 +213,9 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 	}
 
 	//
-	UpdateCurrentTime(currenttime);
-
-	/*
+	model.Update(pt, currenttime);
+	menu.Update(currenttime, pt);
 	
-	*/
-
-	UpdateIntersectionTest(currenttime,pt);
 
 	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.
 	//XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
@@ -252,7 +252,9 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 	}
 	*/
 
-	debug_renderer.FinalizeMesh(device);
+	//model.debug_renderer.FinalizeMesh(device);
+
+	
 }
 
 void ImageStream::CreateVideoProcessor(ID3D11Device* device)
@@ -546,7 +548,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 {
 	image_params_initialized = false;
 
-	Transform_Transition::TransformState last_transition = this->GetFinalTransform();
+	Transform_Transition::TransformState last_transition = model.GetFinalTransform();
 	
 	float height = width / image_width*image_height;
 
@@ -677,7 +679,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	}
 
 	//Initialize the image transform
-	RegularGridSpatialParameters sp;
+	RegularGrid::RegularGridSpatialParameters sp;
 	sp.modelspace_is_righthanded = true;
 	//sp.texturespace_is_righthanded = true;
 	sp.model_directions[0] = XMFLOAT3(1, 0, 0);
@@ -689,9 +691,9 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	sp.model_voxelcounts[2] = 1;
 	sp.model_voxeldimensions = XMFLOAT3(width/(float)image_width, height/(float)image_height, 0.0001);
 	sp.scale_ratio = 1.0;
-	RegularGrid::InitializeSpatialModel(device, sp);
+	model.InitializeSpatialModel(device, sp);
 
-	this->SetTransform(&(last_transition.transform));
+	model.SetTransform(&(last_transition.transform));
 	
 	image_params_initialized = true;
 
@@ -722,7 +724,7 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 
 bool ImageStream::UpdateBuffers(ID3D11DeviceContext * deviceContext, HolographicCameraPose ^ cameraPose)
 {
-	if (!UpdateSpatialBuffer(deviceContext))
+	if (!model.UpdateSpatialBuffer(deviceContext))
 	{
 		return false;
 	}
@@ -872,7 +874,7 @@ HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
 void ImageStream::ReleaseResources()
 {
 	resources_initialized = false;
-	RegularGrid::ReleaseResources();
+	model.ReleaseResources();
 
 	if (tex_NV12)
 	{
@@ -910,7 +912,7 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), cam_forward, cam_up);
 	transform.inherent_model_rotation=orientation_view;
 	
-	SetTransform(&transform, currenttime, 10000000);
+	model.SetTransform(&transform, currenttime, 10000000);
 }
 
 void ImageStream::EnableRendering()
@@ -927,6 +929,106 @@ bool ImageStream::RenderingEnabled()
 {
 	return rendering_enabled;
 }
+
+void ImageStream::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args)
+{
+	//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+	//SpatialPointerPose^ spp = args->TryGetPointerPose(this->coordinateSystem); //This is preferred. This is the position when the gesture was detected.
+
+	if (args->TapCount == 1)
+	{
+		switch (imode)
+		{
+		case Moving:
+			model.ToggleHeadAttachment();
+			break;
+		case Default:
+			break;
+		}
+		//image_stream->EnableRendering();
+		//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
+		//image_stream->SetOrientation(meters_ahead(spp, 0.5f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
+	}
+	if (args->TapCount == 2)
+	{
+		
+	}
+}
+
+void ImageStream::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	menu.Show();
+}
+
+void ImageStream::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+}
+
+void ImageStream::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+}
+
+void ImageStream::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
+{
+	menu.Hide();
+}
+
+void ImageStream::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)
+{
+	last_scroll_value = 0;
+
+	switch (imode)
+	{
+	case InteractionMode::Rotation:
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
+}
+
+void ImageStream::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigationUpdatedEventArgs ^ args)
+{
+	float3 delta = args->NormalizedOffset - last_scroll_value;
+	last_scroll_value = args->NormalizedOffset;
+
+	switch (imode)
+	{
+	case InteractionMode::Moving:
+		model.SpatialManipulable::DeltaDistanceFromHead(delta.z);
+		break;
+	case InteractionMode::Rotation:
+		model.Rotate(XMFLOAT3(0, delta.y, delta.x));
+		break;
+	case InteractionMode::Scaling:
+		model.AdjustScale(1.0f + delta.y);
+		break;
+	default:
+		TRM_utils::debug("Undefined interaction mode.");
+		break;
+	}
+}
+
+void ImageStream::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNavigationCompletedEventArgs ^ args)
+{
+}
+
+void ImageStream::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialNavigationCanceledEventArgs ^ args)
+{
+}
+
+void ImageStream::Button_Move_Action(long long currenttime)
+{
+}
+
+void ImageStream::Button_Scaling_Action(long long currenttime)
+{
+}
+
+void ImageStream::Button_Rotation_Action(long long currenttime)
+{
+}
+
 
 void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, std::vector<char> data)
 {

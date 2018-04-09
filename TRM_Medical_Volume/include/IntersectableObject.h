@@ -20,7 +20,7 @@ public:
 	};
 
 	void SetModelSpacePlanesToCheck(std::vector<Plane> planes);
-	void UpdateIntersectionTest(long long currenttime, PerspectiveTransform* pt); //call this immediately after UpdateTransform
+	void Update(long long currenttime, PerspectiveTransform* pt); //call this immediately after UpdateTransform
 
 	bool IsIntersected();
 	float IntersectionDistance();

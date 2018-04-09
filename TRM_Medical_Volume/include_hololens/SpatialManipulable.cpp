@@ -55,6 +55,9 @@ float SpatialManipulable::ScalingCoefficient()
 
 void SpatialManipulable::Update(PerspectiveTransform* pt, long long currenttime)
 {
+	//Before spatial manipulation is performed, update intersection test.
+	IntersectableObject::Update(currenttime, pt);
+
 	if (attached_to_head)
 	{
 		Transform_Transition::TransformState ts = SpatialObject::GetFinalTransform();

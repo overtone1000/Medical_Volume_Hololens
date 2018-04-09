@@ -892,8 +892,6 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 	this->holographicFrame = newholographicFrame;
 	this->coordinateSystem = newcoordinateSystem;
 
-	model->SpatialManipulable::Update(pt, currenttime);
-
 	auto poses = holographicFrame->CurrentPrediction->CameraPoses;
 	for (int n = 0; n < (int)poses->Size; n++)
 	{
@@ -915,6 +913,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 	}
 
 	Medical_Volume::Update(device, pt, currenttime);
+	menu.Update(currenttime, pt);
+	
 
 	if (updateMC)
 	{
@@ -933,7 +933,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 	RayCastingTest1(device);
 	RayCastingTest2(device);
 
-	menu.Update(currenttime, pt);
+	
 }
 
 void Medical_Volume_Hololens::ReleaseResources()

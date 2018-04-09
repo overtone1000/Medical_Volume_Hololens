@@ -32,7 +32,8 @@
 using namespace DirectX;
 using namespace Medical_Structs;
 
-class Medical_Volume: public Renderable
+class Medical_Volume : 
+	public Renderable
 {
 
 public:

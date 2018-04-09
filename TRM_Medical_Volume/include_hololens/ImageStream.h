@@ -13,6 +13,9 @@
 #include "MF_Functions.h"
 #include "DebugRenderer.h"
 #include "Renderable.h"
+#include "ButtonTypes.h"
+#include "UserInputInterface.h"
+#include "TreeMenu.h"
 
 //For video decoder
 #include "Mfapi.h"
@@ -44,7 +47,12 @@ using namespace WindowsHolographicCodeSamples;
 DEFINE_GUID(D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT, 0x1b81be66, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
 
 
-class ImageStream:public RegularGrid, protected TCP, protected UDP, public Renderable
+class ImageStream:
+	protected TCP,
+	protected UDP,
+	public Renderable,
+	public UserInputInterface,
+	public ImageStreamButtonHandler
 {
 public:
 	ImageStream();
@@ -62,6 +70,42 @@ public:
 	void EnableRendering();
 	void DisableRendering();
 	bool RenderingEnabled();
+
+public:
+	ImageStreamMenu menu;
+
+	//UserInputInterface implementations
+	void Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args);
+
+	void SourceDetected(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourcePressed(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceReleased(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+	void SourceLost(SpatialInteractionManager^ sender, SpatialInteractionSourceEventArgs^ args);
+
+	void NavigationStarted(SpatialGestureRecognizer^ sender, SpatialNavigationStartedEventArgs^ args);
+	void NavigationUpdated(SpatialGestureRecognizer^ sender, SpatialNavigationUpdatedEventArgs^ args);
+	void NavigationCompleted(SpatialGestureRecognizer^ sender, SpatialNavigationCompletedEventArgs^ args);
+	void NavigationCanceled(SpatialGestureRecognizer^ sender, SpatialNavigationCanceledEventArgs^ args);
+
+	//ImageStreamButtonHanlder implementations
+	void Button_Move_Action(long long currenttime);
+	void Button_Scaling_Action(long long currenttime);
+	void Button_Rotation_Action(long long currenttime);
+
+private:
+	enum InteractionMode
+	{
+		None,
+		Moving,
+		Scaling,
+		Rotation
+	};
+	InteractionMode imode = InteractionMode::Moving;
+
+	
+
+protected:
+	RegularGrid model;
 
 private:
 	bool rendering_enabled = true;

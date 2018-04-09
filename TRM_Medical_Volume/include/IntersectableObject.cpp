@@ -10,8 +10,11 @@ void IntersectableObject::SetModelSpacePlanesToCheck(std::vector<Plane> planes)
 	planes_to_check=std::vector<Plane>(planes);
 }
 
-void IntersectableObject::UpdateIntersectionTest(long long currenttime, PerspectiveTransform* pt)
+void IntersectableObject::Update(long long currenttime, PerspectiveTransform* pt)
 {
+	//Before the intersection test has been updated, update the underlying SpatialObject.
+	SpatialObject::UpdateCurrentTime(currenttime);
+
 	//XMVECTOR describing the plane coefficients (A, B, C, D) for the plane equation Ax+By+Cz+D=0
 
 	//normalize gazedirection

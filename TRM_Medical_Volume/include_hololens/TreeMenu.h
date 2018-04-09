@@ -40,11 +40,28 @@ private:
 	static const XMFLOAT3 model_up_f3;
 };
 
+class MedicalVolumeButtonHandler :
+	public MoveButtonHandler,
+	public ScalingButtonHandler,
+	public WindowingButtonHandler,
+	public RotationButtonHandler
+{};
+
 class MedicalVolumeMenu : public MenuNode
 {	
 public:
-	MedicalVolumeMenu();
-	~MedicalVolumeMenu();
 	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui);
 	void Test(long long currenttime);
+};
+
+class ImageStreamButtonHandler :
+	public MoveButtonHandler,
+	public ScalingButtonHandler,
+	public RotationButtonHandler
+{};
+
+class ImageStreamMenu : public MenuNode
+{
+public:
+	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ImageStreamButtonHandler* ui);
 };

@@ -133,20 +133,9 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 	}
 }
 
-
-
-MedicalVolumeMenu::MedicalVolumeMenu()
-{
-}
-
-MedicalVolumeMenu::~MedicalVolumeMenu()
-{
-	MenuNode::ReleaseResources();
-}
-
 void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui)
 {
-	this->Show();
+	//this->Show();
 	this->SetParent(anchor);
 	
 	Button::ButtonParameters params;
@@ -198,4 +187,46 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 void MedicalVolumeMenu::Test(long long currenttime)
 {
 	TRM_utils::debug("Intersection test working as of " + TRM_utils::tostring(currenttime));
+}
+
+void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ImageStreamButtonHandler * ui)
+{
+	//this->Show();
+	this->SetParent(anchor);
+
+	Button::ButtonParameters params;
+	params.width = 0.05;
+	params.height = 0.05;
+	std::wstring file_base;
+	std::wstring file_focused;
+	std::wstring file_pressed;
+
+	float radians_between = XM_PI / 4.0f;
+
+	MenuNode* testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	testnode->this_node_button = new MoveButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button->SetAnchor(anchor);
+	testnode->SetModelRotationAxis(0);
+	testnode->Show();
+	this->AddNode(testnode);
+
+	testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	testnode->this_node_button = new ScalingButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button->SetAnchor(anchor);
+	testnode->SetModelRotationAxis(-radians_between);
+	testnode->Show();
+	this->AddNode(testnode);
+
+	testnode = new MenuNode();
+	testnode->SetParent(anchor);
+	testnode->this_node_button = new RotationButton(ui);
+	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button->SetAnchor(anchor);
+	testnode->SetModelRotationAxis(radians_between);
+	testnode->Show();
+	this->AddNode(testnode);
 }

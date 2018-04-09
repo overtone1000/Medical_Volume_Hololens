@@ -117,6 +117,7 @@ MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const m
 
 	this->med_vol->EnableRendering();
 	UserInputInterface::current_input_recipient = medical_volume;
+	//UserInputInterface::current_input_recipient = image_stream;
 }
 
 MV_UI::~MV_UI()

@@ -198,6 +198,7 @@ public:
 private:
 	enum InteractionMode
 	{
+		None,
 		SlicePosition,
 		Moving,
 		Windowing,
