@@ -7,34 +7,47 @@
 #include "IntersectableObject.h"
 #include "Wincodec.h" //For image processing for texture creation
 #include "Renderable.h"
+#include "ButtonTypes.h"
+
+using namespace ButtonTypes;
+
+class ButtonHandler
+{
+public:
+	virtual void ButtonAction(long long currenttime, ButtonType type) = 0;
+};
 
 class Button : public IntersectableObject, public Renderable
 {
 public:
-	virtual void Action(long long currenttime)=0;
+	//virtual void Action(long long currenttime)=0;
 	void AcquiredFocus(long long currenttime);
 	void LostFocus(long long currenttime);
 	void Pressed(long long currenttime);
 	void Released(long long currenttime);
 
 public:
-	Button();
-	~Button();
-
 	struct ButtonParameters
 	{
 		float width;
 		float height;
 	};
-	void InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection);
+
+	Button(ID3D11Device * device, ButtonHandler* action_handler, ButtonParameters params, ButtonType type, bool devicesupportsVPRT, ViewProjection * view_projection);
+	~Button();
+
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
+	ButtonType GetButtonType();
 	
 private:
 	static std::wstring icon_directory;
-	virtual std::wstring IconName()=0;
+	//virtual std::wstring IconName()=0;
+
+	ButtonType button_type = Undefined;
+	ButtonHandler* action_handler=nullptr;
 
 protected:
 

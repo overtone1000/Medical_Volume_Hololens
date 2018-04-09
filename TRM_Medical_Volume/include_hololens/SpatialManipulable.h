@@ -7,7 +7,8 @@
 
 /*This class also expands the SpatialManipulable class to allow all children to have their position/rotation manipulated.
 */
-class SpatialManipulable : public IntersectableObject
+class SpatialManipulable : 
+	public IntersectableObject
 {
 private:
 	bool attached_to_head = false;

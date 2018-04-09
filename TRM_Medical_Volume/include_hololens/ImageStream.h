@@ -52,7 +52,7 @@ class ImageStream:
 	protected UDP,
 	public Renderable,
 	public UserInputInterface,
-	public ImageStreamButtonHandler
+	public ButtonHandler
 {
 public:
 	ImageStream();
@@ -88,9 +88,7 @@ public:
 	void NavigationCanceled(SpatialGestureRecognizer^ sender, SpatialNavigationCanceledEventArgs^ args);
 
 	//ImageStreamButtonHanlder implementations
-	void Button_Move_Action(long long currenttime);
-	void Button_Scaling_Action(long long currenttime);
-	void Button_Rotation_Action(long long currenttime);
+	void ButtonAction(long long currenttime, ButtonType type);
 
 private:
 	enum InteractionMode

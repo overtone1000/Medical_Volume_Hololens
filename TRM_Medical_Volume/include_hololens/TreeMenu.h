@@ -3,7 +3,7 @@
 #include "d3d11.h"
 #include "TRM_utils.h"
 #include "ViewProjection.h"
-#include "ButtonTypes.h"
+#include "Button.h"
 #include "SpatialObject.h"
 
 class MenuNode
@@ -40,28 +40,15 @@ private:
 	static const XMFLOAT3 model_up_f3;
 };
 
-class MedicalVolumeButtonHandler :
-	public MoveButtonHandler,
-	public ScalingButtonHandler,
-	public WindowingButtonHandler,
-	public RotationButtonHandler
-{};
-
 class MedicalVolumeMenu : public MenuNode
 {	
 public:
-	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui);
+	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 	void Test(long long currenttime);
 };
-
-class ImageStreamButtonHandler :
-	public MoveButtonHandler,
-	public ScalingButtonHandler,
-	public RotationButtonHandler
-{};
 
 class ImageStreamMenu : public MenuNode
 {
 public:
-	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ImageStreamButtonHandler* ui);
+	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 };

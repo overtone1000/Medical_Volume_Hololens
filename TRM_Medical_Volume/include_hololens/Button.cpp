@@ -41,31 +41,24 @@ void Button::Released(long long currenttime)
 	if (is_pressed)
 	{
 		//Perform button action
-		this->Action(currenttime);
+		action_handler->ButtonAction(currenttime,this->button_type);
 		texture_resourceview = texture_focused_resourceview;
 	}
 	is_pressed = false;
 	state_mutex.unlock();
 }
 
-Button::Button() :
+Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters params, ButtonType type, bool devicesupportsVPRT, ViewProjection * view_projection) :
 	mesh_texture(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK)
 {
-	
-}
+	this->button_type = type;
+	action_handler = handler;
 
-Button::~Button()
-{
-	ReleaseResources();
-}
-
-void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bool devicesupportsVPRT, ViewProjection * view_projection)
-{
 	//Rendering stuff
 	this->view_projection = view_projection;
 	InitializeShaders(device, devicesupportsVPRT);
 	sampler = CreateSamplerState(device);
-	InitializeMesh(device,params);
+	InitializeMesh(device, params);
 
 	//Create the blend state for depth buffering
 	D3D11_BLEND_DESC BlendState;
@@ -86,9 +79,10 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	);
 
 	//Texture
-	std::wstring base_texture_file = icon_directory + IconName() + (std::wstring)L"_base.png";
-	std::wstring focused_texture_file = icon_directory + IconName() + (std::wstring)L"_focused.png";
-	std::wstring pressed_texture_file = icon_directory + IconName() + (std::wstring)L"_pressed.png";
+	std::wstring icon_name = ButtonTypes::IconName(button_type);
+	std::wstring base_texture_file = icon_directory + icon_name + (std::wstring)L"_base.png";
+	std::wstring focused_texture_file = icon_directory + icon_name + (std::wstring)L"_focused.png";
+	std::wstring pressed_texture_file = icon_directory + icon_name + (std::wstring)L"_pressed.png";
 	CreateTexture(device, base_texture_file, &texture_base, &texture_base_resourceview);
 	CreateTexture(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
 	CreateTexture(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
@@ -105,6 +99,11 @@ void Button::InitializeButton(ID3D11Device * device, ButtonParameters params, bo
 	//model_pt.Set(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
 
 	resources_initialized = true;
+}
+
+Button::~Button()
+{
+	ReleaseResources();
 }
 
 void Button::SetAnchor(SpatialObject * anchor)
@@ -239,6 +238,11 @@ void Button::Render(ID3D11DeviceContext* deviceContext)
 	deviceContext->PSSetSamplers(0, 1, &sampler);
 
 	mesh_texture.Render(deviceContext, 2);
+}
+
+ButtonType Button::GetButtonType()
+{
+	return button_type;
 }
 
 

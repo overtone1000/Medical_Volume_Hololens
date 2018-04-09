@@ -1039,24 +1039,23 @@ std::string Medical_Volume_Hololens::GetVolumeFileName()
 	return fileName_str;
 }
 
-void Medical_Volume_Hololens::Button_Move_Action(long long currenttime)
+void Medical_Volume_Hololens::ButtonAction(long long currenttime, ButtonType type)
 {
-	imode = Moving;
-}
-
-void Medical_Volume_Hololens::Button_Windowing_Action(long long currenttime)
-{
-	imode = Windowing;
-}
-
-void Medical_Volume_Hololens::Button_Rotation_Action(long long currenttime)
-{
-	imode = Rotation;
-}
-
-void Medical_Volume_Hololens::Button_Scaling_Action(long long currenttime)
-{
-	imode = Scaling;
+	switch(type)
+	{
+	case ButtonType::Move:
+		imode = Moving;
+		break;
+	case ButtonType::Rotate:
+		imode = Rotation;
+		break;
+	case ButtonType::Scale:
+		imode = Scaling;
+		break;
+	case ButtonType::Window:
+		imode = Windowing;
+		break;
+	}
 }
 
 void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs ^ args)

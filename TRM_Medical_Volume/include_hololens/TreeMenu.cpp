@@ -133,7 +133,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 	}
 }
 
-void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, MedicalVolumeButtonHandler* ui)
+void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui)
 {
 	//this->Show();
 	this->SetParent(anchor);
@@ -149,8 +149,7 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	
 	MenuNode* testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new MoveButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(radians_between*0.5f);
 	testnode->Show();
@@ -158,8 +157,7 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new ScalingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-radians_between*0.5f);
 	testnode->Show();
@@ -167,8 +165,7 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new WindowingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Window, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(radians_between*1.5f);
 	testnode->Show();
@@ -176,8 +173,7 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new RotationButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-radians_between*1.5f);
 	testnode->Show();
@@ -189,7 +185,7 @@ void MedicalVolumeMenu::Test(long long currenttime)
 	TRM_utils::debug("Intersection test working as of " + TRM_utils::tostring(currenttime));
 }
 
-void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ImageStreamButtonHandler * ui)
+void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ButtonHandler * ui)
 {
 	//this->Show();
 	this->SetParent(anchor);
@@ -205,8 +201,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	MenuNode* testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new MoveButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(0);
 	testnode->Show();
@@ -214,8 +209,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new ScalingButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(-radians_between);
 	testnode->Show();
@@ -223,8 +217,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	testnode = new MenuNode();
 	testnode->SetParent(anchor);
-	testnode->this_node_button = new RotationButton(ui);
-	testnode->this_node_button->InitializeButton(device, params, devicesupportsVPRT, view_projection);
+	testnode->this_node_button = new Button(device, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
 	testnode->this_node_button->SetAnchor(anchor);
 	testnode->SetModelRotationAxis(radians_between);
 	testnode->Show();

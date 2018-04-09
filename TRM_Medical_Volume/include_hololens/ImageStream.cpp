@@ -1013,19 +1013,20 @@ void ImageStream::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialN
 {
 }
 
-void ImageStream::Button_Move_Action(long long currenttime)
+void ImageStream::ButtonAction(long long currenttime, ButtonType type)
 {
-	imode = Moving;
-}
-
-void ImageStream::Button_Scaling_Action(long long currenttime)
-{
-	imode = Scaling;
-}
-
-void ImageStream::Button_Rotation_Action(long long currenttime)
-{
-	imode = Rotation;
+	switch (type)
+	{
+	case ButtonType::Move:
+		imode = Moving;
+		break;
+	case ButtonType::Rotate:
+		imode = Rotation;
+		break;
+	case ButtonType::Scale:
+		imode = Scaling;
+		break;
+	}
 }
 
 

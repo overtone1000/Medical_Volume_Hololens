@@ -59,7 +59,7 @@ using namespace WindowsHolographicCodeSamples;
 class Medical_Volume_Hololens :	
 	public Medical_Volume,  
 	public UserInputInterface, 
-	public MedicalVolumeButtonHandler
+	public ButtonHandler
 {
 protected:
 	static const float Hololens_DICOM_ratio;
@@ -188,10 +188,7 @@ private:
 	std::string GetVolumeFileName(); //temporary function
 
 public:
-	void Button_Move_Action(long long currenttime);
-	void Button_Scaling_Action(long long currenttime);
-	void Button_Windowing_Action(long long currenttime);
-	void Button_Rotation_Action(long long currenttime);
+	void ButtonAction(long long currenttime, ButtonType type);
 
 	MedicalVolumeMenu menu;
 	
