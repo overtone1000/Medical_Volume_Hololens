@@ -3,8 +3,8 @@
 
 ImageStream::ImageStream() :
 	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
-	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE),
-	mesh_frame_selected(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
+	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
+	//mesh_frame_selected(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
 {
 }
 
@@ -165,14 +165,8 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 
 	//TRM_utils::debug("Rendering lines.");
 	cline_shader_hl.PushToContext(deviceContext);
-	if (model.IsIntersected())
-	{
-		mesh_frame_selected.Render(deviceContext, 2);
-	}
-	else
-	{
-		mesh_frame.Render(deviceContext, 2);
-	}
+	mesh_frame.Render(deviceContext, 2);
+
 	cline_shader_hl_notransform.PushToContext(deviceContext);
 	//model.debug_renderer.Render(deviceContext, 2);
 
@@ -579,13 +573,15 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 	mesh_frame.Clear();
 	mesh_frame.Update(device, frame_vertices, frame_indices);
 
+	/*
 	for (auto it = frame_vertices.begin(); it != frame_vertices.end(); it++)
 	{
 		it->color = XMFLOAT4(1, 0, 0, 1);
 	}
-
+	
 	mesh_frame_selected.Clear();
 	mesh_frame_selected.Update(device, frame_vertices, frame_indices);
+	*/
 
 	//Image mesh
 	std::vector<unsigned long> image_indices;
@@ -1019,14 +1015,17 @@ void ImageStream::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialN
 
 void ImageStream::Button_Move_Action(long long currenttime)
 {
+	imode = Moving;
 }
 
 void ImageStream::Button_Scaling_Action(long long currenttime)
 {
+	imode = Scaling;
 }
 
 void ImageStream::Button_Rotation_Action(long long currenttime)
 {
+	imode = Rotation;
 }
 
 

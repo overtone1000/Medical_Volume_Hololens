@@ -29,26 +29,37 @@ void Transform_Transition::ForceAnUpdate()
 	transition_finished = false;
 }
 
-Transform_Transition::TransformState Transform_Transition::CurrentTransform(long long thistime)
+void Transform_Transition::Update(long long thistime)
 {
-	if (transition_finished)
+	if (!transition_finished)
 	{
-		return stop;
+		//Finish the transition if the current time is equal to or after the start time, but also if the time is before the start time. This indicates bad times being sent to the function, so just finish the transition if this happens.
+		transition_finished = (thistime >= stop.time || thistime < start.time);
+
+		/*
+		std::string deb = "Transition in progress.\n";
+		deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
+		deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
+		deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
+		deb += "Remaining time = " + TRM_utils::tostring(stop.time-thistime) + "\n"
+		TRM_utils::debug(deb);
+		*/
+
+		if (transition_finished)
+		{
+			start = stop; //Do this to prevent any future problematic calls to Update (for example, if "thistime" is incorrect) from causing the transition to erroneously repeat.
+			current_transform = stop;
+		}
+		else
+		{
+			current_transform = TransformInterpolation(thistime);
+		}
 	}
-	else
-	{
-		transition_finished = thistime >= stop.time;
+}
 
-		//std::string deb = "Transition in progress.\n";
-		//deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
-		//deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
-		//deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
-		//deb += "Remaining time = " + TRM_utils::tostring(stop.time-thistime) + "\n";
-
-		//TRM_utils::debug(deb);
-
-		return TransformInterpolation(thistime);
-	}
+Transform_Transition::TransformState Transform_Transition::CurrentTransform()
+{
+	return current_transform;
 }
 
 void Transform_Transition::Update_ChangeStartState(long long thistime, long long transitiontime, TransformParameters* transform)
@@ -74,6 +85,7 @@ void Transform_Transition::Update_NoTransition(TransformParameters* transform)
 {
 	this->start.transform = *transform;
 	this->stop.transform = *transform;
+	current_transform.transform = *transform;
 	transition_finished = true;
 }
 

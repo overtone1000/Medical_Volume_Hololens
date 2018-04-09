@@ -203,7 +203,7 @@ private:
 	
 	Mesh<VertexType_tex> mesh_image; //= Mesh<VertexType_tex>(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	Mesh<VertexType_col> mesh_frame;
-	Mesh<VertexType_col> mesh_frame_selected;
+	//Mesh<VertexType_col> mesh_frame_selected;
 
 	//Default and dynamic buffers
 	bool UpdateBuffers(ID3D11DeviceContext* deviceContext, HolographicCameraPose^ cameraPose);

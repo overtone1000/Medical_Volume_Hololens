@@ -20,7 +20,7 @@ void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 cent
 
 	//Initialize transitioner to whatever it's previous final state was
 	transitioner.Initialize(&(transitioner.FinalState()));
-	UpdateCurrentTime(transitioner.FinalState().time);
+	//UpdateCurrentTime(transitioner.FinalState().time);
 }
 
 void SpatialObject::ReleaseResources()
@@ -57,7 +57,8 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime)
 		return;
 	}
 
-	current_transition_state = transitioner.CurrentTransform(currenttime);
+	transitioner.Update(currenttime);
+	current_transition_state = transitioner.CurrentTransform();
 //	UpdateCurrentTime(transitioner.CurrentTransform(currenttime));
 //}
 //
@@ -157,6 +158,7 @@ void SpatialObject::SetScaleFactor(float scalefactor)
 
 void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 {
+	//TRM_utils::debug("Position set without transition.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = position;
 	transitioner.Update_NoTransition(&new_state.transform);
@@ -164,35 +166,38 @@ void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 
 void SpatialObject::SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long time)
 {
+	//TRM_utils::debug("Position set with 1 second transition transition.");
 	SpatialObject::SetPosition_WithTransition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
 }
 
 void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
 {
-	//TRM_utils::debug("Setting position.");
+	//TRM_utils::debug("Position set with custom transition.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = new_position;
 	transitioner.Update_ChangeStartState(currenttime, transitiontime, &new_state.transform);
-	UpdateCurrentTime(currenttime);
+	//UpdateCurrentTime(currenttime);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters * new_transform)
 {
+	//TRM_utils::debug("Transform set without transition.");
 	transitioner.Update_ChangeStartState(0,0,new_transform);
-	UpdateCurrentTime(0);
+	//UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform_1secTransition(Transform_Transition::TransformParameters * new_transform, long long  starttime)
 {
+	//TRM_utils::debug("Transform set with 1 second transition.");
 	transitioner.Update_ChangeStartState(starttime, 10000000, new_transform);
-	UpdateCurrentTime(0);
+	//UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
 {
-	//TRM_utils::debug("Set transform called.");
+	//TRM_utils::debug("Transform set with custom transition.");
 	transitioner.Update_ChangeStartState(currenttime, transitiontime, new_transform);
-	UpdateCurrentTime(currenttime);
+	//UpdateCurrentTime(currenttime);
 }
 
 Transform_Transition::TransformState SpatialObject::GetCurrentTransform()
@@ -207,6 +212,7 @@ Transform_Transition::TransformState SpatialObject::GetFinalTransform()
 
 void SpatialObject::ChangeTransformFinalState(Transform_Transition::TransformParameters* parameters)
 {
+	//TRM_utils::debug("Final transform set manually.");
 	transitioner.Update_ChangeFinalState(parameters);
 
 }

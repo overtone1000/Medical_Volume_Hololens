@@ -341,9 +341,11 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
         m_meshRenderer->Update(m_timer, currentCoordinateSystem);
     });
 
-	long long currenttime = holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime;
+	long long currenttime = prediction->Timestamp->TargetTime.UniversalTime;
+	//TRM_utils::debug("Current time is " + TRM_utils::tostring(currenttime));
 
-	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, holographicFrame->CurrentPrediction->Timestamp);
+
+	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, prediction->Timestamp);
 	
 	if (spp)
 	{

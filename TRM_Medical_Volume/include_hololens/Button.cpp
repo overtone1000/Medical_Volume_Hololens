@@ -179,8 +179,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 	tp.head_view_when_positioned = *headview;
 	tp.inherent_model_rotation = *modelview;
 	SpatialObject::SetTransform(&tp, currenttime, 0);
-	//SpatialObject::SetPosition_NoTransition(new_position_xm3);
-	SpatialObject::UpdateCurrentTime(currenttime);
+	
 	IntersectableObject::Update(currenttime, headview);
 
 

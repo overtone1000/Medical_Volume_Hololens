@@ -37,13 +37,15 @@ public:
 	void Initialize(TransformState* state);
 	bool TransitionFinished();
 	void ForceAnUpdate();
-	TransformState CurrentTransform(long long  thistime);
+	void Update(long long thistime);
+	TransformState CurrentTransform();
 	void Update_ChangeStartState(long long thistime, long long transitiontime, TransformParameters* transform);
 	void Update_NoTransition(TransformParameters* transform);
 	void Update_ChangeFinalState(TransformParameters* transform);
 	TransformState FinalState();
 	static bool ParametersValid(TransformParameters* par);
 private:
+	TransformState current_transform;
 	TransformState TransformInterpolation(long long thistime);
 	bool transition_finished = false;
 	TransformState start;
