@@ -24,7 +24,7 @@ public:
 
 	Button* this_node_button;
 
-private:
+protected:
 	
 	SpatialObject* anchor;
 
@@ -38,6 +38,17 @@ private:
 
 	static const XMVECTORF32 model_up;
 	static const XMFLOAT3 model_up_f3;
+};
+
+class ParentNode :
+	public MenuNode,
+	public ButtonHandler
+{
+public:
+	//A parent node handles the button action of its own button to display its children
+	void ButtonAction(long long currenttime, ButtonType type);
+private:
+	bool children_displayed = false;
 };
 
 class MedicalVolumeMenu : public MenuNode

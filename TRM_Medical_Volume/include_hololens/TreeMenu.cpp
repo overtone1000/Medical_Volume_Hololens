@@ -133,6 +133,27 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 	}
 }
 
+
+void ParentNode::ButtonAction(long long currenttime, ButtonType type)
+{
+	children_displayed = !children_displayed;
+	if (children_displayed)
+	{
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Show();
+		}
+	}
+	else
+	{
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Hide();
+		}
+	}
+}
+
+
 void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui)
 {
 	//this->Show();
