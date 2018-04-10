@@ -2,11 +2,19 @@
 #include "TreeMenu.h"
 
 const XMVECTORF32 MenuNode::model_up = { 0,-1,0,1 };
-const XMFLOAT3 MenuNode::model_up_f3(0,-1,0);
+const XMFLOAT3 MenuNode::model_up_f3(0, -1, 0);
 
 MenuNode::MenuNode()
 {
+	SetModelRotationAxis(rotation_clockface_angle);
+}
 
+MenuNode::MenuNode(ID3D11Device * device, SpatialObject * anchor, ButtonHandler * handler, Button::ButtonParameters params, ButtonType type, bool devicesupportsVPRT, ViewProjection * view_projection)
+{
+	MenuNode::MenuNode();
+	this->anchor = anchor;
+	this_node_button = new Button(device, handler, params, type, devicesupportsVPRT, view_projection);
+	this_node_button->SetAnchor(anchor);
 }
 
 MenuNode::~MenuNode()
@@ -41,12 +49,31 @@ void MenuNode::SetParent(SpatialObject * parent)
 
 void MenuNode::SetModelRotationAxis(float clockface_angle)
 {
+	rotation_clockface_angle = clockface_angle;
 	rotation_axis = XMVectorSet(sin(clockface_angle), -cos(clockface_angle), 0.0f, 0.0f);
 }
 
-void MenuNode::AddNode(MenuNode* newnode)
+void MenuNode::QueueNode(MenuNode* newnode)
 {
 	children.push_back(newnode);
+}
+
+void MenuNode::Format(float span_angle)
+{
+	if (children.size() == 1)
+	{
+		(*(children.begin()))->SetModelRotationAxis(rotation_clockface_angle);
+	}
+	else
+	{
+		float current_angle = rotation_clockface_angle - span_angle / 2.0f;
+		float angle_step = span_angle / ((float)(children.size() - 1));
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->SetModelRotationAxis(current_angle);
+			current_angle += angle_step;
+		}
+	}
 }
 
 void MenuNode::Update(long long currenttime, PerspectiveTransform * headview)
@@ -100,7 +127,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		float displacement_distance = (this_node_button->GetObjectScaledRadius()*1.1f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
-		XMMATRIX rotation_matrix = XMMatrixRotationAxis(rotation_axis, angle);
+		XMMATRIX rotation_matrix = DirectX::XMMatrixRotationAxis(rotation_axis, angle);
 
 		XMVECTOR head_to_anchor = XMVectorSet(0, 0, head_to_anchor_distance, 1);
 		//XMVECTOR up = XMVector3Transform(model_up, rotation_matrix);
@@ -158,7 +185,8 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 {
 	//this->Show();
 	this->SetParent(anchor);
-	
+	this->SetModelRotationAxis(0.0f);
+
 	Button::ButtonParameters params;
 	params.width = 0.05;
 	params.height = 0.05;
@@ -166,39 +194,25 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	std::wstring file_focused;
 	std::wstring file_pressed;
 
-	float radians_between = XM_PI / 4.0f;
+	//float radians_between = XM_PI / 4.0f;
 	
-	MenuNode* testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(radians_between*0.5f);
+	MenuNode* testnode = new MenuNode(device, anchor, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
 
-	testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(-radians_between*0.5f);
+	testnode = new MenuNode(device, anchor, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
 
-	testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Window, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(radians_between*1.5f);
+	testnode = new MenuNode(device, anchor, ui, params, ButtonType::Window, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
 
-	testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(-radians_between*1.5f);
+	testnode = new MenuNode(device, anchor, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
+
+	this->Format(XM_PI / 4.0f);
 }
 
 void MedicalVolumeMenu::Test(long long currenttime)
@@ -210,6 +224,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 {
 	//this->Show();
 	this->SetParent(anchor);
+	this->SetModelRotationAxis(0.0f);
 
 	Button::ButtonParameters params;
 	params.width = 0.05;
@@ -218,29 +233,19 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	std::wstring file_focused;
 	std::wstring file_pressed;
 
-	float radians_between = XM_PI / 4.0f;
+	//float radians_between = XM_PI / 4.0f;
 
-	MenuNode* testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(0);
+	MenuNode* testnode = new MenuNode(device, anchor, ui, params, ButtonType::Move, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
 
-	testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(-radians_between);
+	testnode = new MenuNode(device, anchor, ui, params, ButtonType::Scale, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
 
-	testnode = new MenuNode();
-	testnode->SetParent(anchor);
-	testnode->this_node_button = new Button(device, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
-	testnode->this_node_button->SetAnchor(anchor);
-	testnode->SetModelRotationAxis(radians_between);
+	testnode = new MenuNode(device, anchor, ui, params, ButtonType::Rotate, devicesupportsVPRT, view_projection);
 	testnode->Show();
-	this->AddNode(testnode);
+	this->QueueNode(testnode);
+
+	this->Format(XM_PI / 4.0f);
 }
