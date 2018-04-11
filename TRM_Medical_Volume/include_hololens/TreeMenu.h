@@ -12,30 +12,37 @@ public:
 	//Create a basic menu node
 	MenuNode();
 	
+	struct NodeButtonInitialization
+	{
+		ID3D11Device* device;
+		SpatialObject* anchor;
+		Button::ButtonParameters params;
+		ButtonType type;
+		bool devicesupportsVPRT;
+		ViewProjection* view_projection;
+
+	};
+
 	//Create the menu node as a button
-	MenuNode(ID3D11Device * device, SpatialObject* anchor, ButtonHandler* handler, Button::ButtonParameters params, ButtonType type, bool devicesupportsVPRT, ViewProjection * view_projection);
+	void InitializeAsButton(NodeButtonInitialization init, ButtonHandler* handler);
 
 	~MenuNode();
 
 	void ReleaseResources();
-	void SetParent(SpatialObject* parent);
+	void SetAnchor(SpatialObject* parent);
 	void SetModelRotationAxis(float clockface_angle);
 
-	void QueueNode(MenuNode* newnode);
-	void Format(float span_angle);
-
-	void Update(long long currenttime, PerspectiveTransform *pt);
 	void Render(ID3D11DeviceContext * deviceContext);
 
 	void Show();
 	void Hide();
 
+	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
+
 protected:
 	Button* this_node_button=nullptr;
 	SpatialObject* anchor = nullptr;
 
-	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
-	
 	//bool button_initialized = false;
 	bool enabled = false;
 	
@@ -52,20 +59,35 @@ class ParentNode :
 	public ButtonHandler
 {
 public:
+	ParentNode();
+	void InitializeAsButton( NodeButtonInitialization init, ParentNode* parent);
+	~ParentNode();
+
+	void AddChildNode(MenuNode* newnode);
+	void Format(float span_angle);
+
+	void Update(long long currenttime, PerspectiveTransform* headview);
+
 	//A parent node handles the button action of its own button to display its children
 	void ButtonAction(long long currenttime, ButtonType type);
+
+	void ShowChildren();
+	void HideChildren();
+	void HideOtherChildren(MenuNode* calling_child);
+
 private:
 	bool children_displayed = false;
+	ParentNode* parent;
 };
 
-class MedicalVolumeMenu : public MenuNode
+class MedicalVolumeMenu : public ParentNode
 {	
 public:
 	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 	void Test(long long currenttime);
 };
 
-class ImageStreamMenu : public MenuNode
+class ImageStreamMenu : public ParentNode
 {
 public:
 	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);

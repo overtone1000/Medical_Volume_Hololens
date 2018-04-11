@@ -30,10 +30,31 @@ bool ShaderSet::Initialize(ID3D11Device * device, HWND, ID3D11InputLayout * inpu
 
 void ShaderSet::Shutdown()
 {
-	if (m_vertexShader != nullptr) { delete m_vertexShader; }
-	if (m_geometryShader != nullptr) { delete m_geometryShader; }
-	if (m_pixelShader != nullptr) { delete m_pixelShader; }
-	if (m_layout != nullptr) { delete m_layout; }
+	//TRM_utils::debug("Shutting down shaderset");
+	if (m_vertexShader != nullptr) 
+	{ 
+		//m_vertexShader->Release();
+		delete m_vertexShader;
+		m_vertexShader = nullptr;
+	}
+	if (m_geometryShader != nullptr)
+	{
+		//m_geometryShader->Release();
+		delete m_geometryShader;
+		m_geometryShader = nullptr;
+	}
+	if (m_pixelShader != nullptr)
+	{
+		//m_pixelShader->Release();
+		delete m_pixelShader;
+		m_pixelShader = nullptr;
+	}
+	if (m_layout != nullptr)
+	{
+		//m_layout->Release();
+		delete m_layout;
+		m_layout = nullptr;
+	}
 }
 
 void ShaderSet::PushToContext(ID3D11DeviceContext * deviceContext)
