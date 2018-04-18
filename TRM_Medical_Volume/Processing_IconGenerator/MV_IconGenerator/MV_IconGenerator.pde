@@ -3,14 +3,12 @@ PGraphics icon_focused;
 PGraphics icon_pressed;
 PGraphics icon_toggledon;
 
-PGraphics thisicon_base;
-PGraphics thisicon_focused;
-PGraphics thisicon_pressed;
-PGraphics thisicon_toggledon;
+PGraphics thisicon;
 
 PFont font;
 
 static final int icon_size=400;
+static final float icon_draw_scale_factor=0.25f;
 static final int border_thickness=20;
 static final int text_buffer=40;
 final color border=color(255, 255, 255, 255);
@@ -23,7 +21,7 @@ static final String[] icon_words={"Move","Scale","Window","Rotate"};
 float text_size=1.0f;
 void settings()
 {
-  size(icon_size*3,icon_size, P2D); 
+  size(icon_size,icon_size, P2D); 
 }
 
 void setup()
@@ -35,10 +33,7 @@ void setup()
   icon_pressed = createGraphics(icon_size, icon_size, P2D);
   icon_toggledon = createGraphics(icon_size, icon_size, P2D);
   
-  thisicon_base = createGraphics(icon_size, icon_size, P2D);
-  thisicon_focused = createGraphics(icon_size, icon_size, P2D);
-  thisicon_pressed = createGraphics(icon_size, icon_size, P2D);
-  thisicon_toggledon = createGraphics(icon_size, icon_size, P2D);
+  thisicon = createGraphics(icon_size, icon_size, P2D);
   
   icon_base.beginDraw();
   icon_base.background(0,0,0,0);
@@ -101,63 +96,68 @@ void draw() {
     textSize(text_size);
   }
   
-  thisicon_base.beginDraw();
-  thisicon_base.background(0,0,0,0);
-  thisicon_base.image(icon_base,0,0);
-  thisicon_base.stroke(text_color);
-  thisicon_base.fill(text_color);
-  thisicon_base.textFont(font);
-  thisicon_base.textSize(text_size);
-  thisicon_base.textAlign(CENTER, CENTER);
-  thisicon_base.rectMode(CENTER);
-  thisicon_base.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
-  thisicon_base.endDraw();
+  int row = 0;
+  int col = 0;
   
-  thisicon_focused.beginDraw();
-  thisicon_focused.background(0,0,0,0);
-  thisicon_focused.image(icon_focused,0,0);
-  thisicon_focused.stroke(text_color);
-  thisicon_focused.fill(text_color);
-  thisicon_focused.textFont(font);
-  thisicon_focused.textSize(text_size);
-  thisicon_focused.textAlign(CENTER, CENTER);
-  thisicon_focused.rectMode(CENTER);
-  thisicon_focused.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
-  thisicon_focused.endDraw();
+  thisicon.beginDraw();
+  thisicon.background(0,0,0,0);
+  thisicon.image(icon_base,0,0);
+  thisicon.stroke(text_color);
+  thisicon.fill(text_color);
+  thisicon.textFont(font);
+  thisicon.textSize(text_size);
+  thisicon.textAlign(CENTER, CENTER);
+  thisicon.rectMode(CENTER);
+  thisicon.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
+  thisicon.endDraw();
+  thisicon.save("Icons\\" + icon_words[current_word] + "_base.png");
+  image(thisicon,row*icon_size*icon_draw_scale_factor,col*icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor);
+  row ++;
   
-  thisicon_pressed.beginDraw();
-  thisicon_pressed.background(0,0,0,0);
-  thisicon_pressed.image(icon_pressed,0,0);
-  thisicon_pressed.stroke(text_color);
-  thisicon_pressed.fill(text_color);
-  thisicon_pressed.textFont(font);
-  thisicon_pressed.textSize(text_size);
-  thisicon_pressed.textAlign(CENTER, CENTER);  
-  thisicon_pressed.rectMode(CENTER);
-  thisicon_pressed.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
-  thisicon_pressed.endDraw();
+  thisicon.beginDraw();
+  thisicon.background(0,0,0,0);
+  thisicon.image(icon_focused,0,0);
+  thisicon.stroke(text_color);
+  thisicon.fill(text_color);
+  thisicon.textFont(font);
+  thisicon.textSize(text_size);
+  thisicon.textAlign(CENTER, CENTER);
+  thisicon.rectMode(CENTER);
+  thisicon.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
+  thisicon.endDraw();
+  thisicon.save("Icons\\" + icon_words[current_word] + "_focused.png");
+  image(thisicon,row*icon_size*icon_draw_scale_factor,col*icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor);
+  row =0;
+  col ++;
   
-  thisicon_toggledon.beginDraw();
-  thisicon_toggledon.background(0,0,0,0);
-  thisicon_toggledon.image(icon_toggledon,0,0);
-  thisicon_toggledon.stroke(text_color);
-  thisicon_toggledon.fill(text_color);
-  thisicon_toggledon.textFont(font);
-  thisicon_toggledon.textSize(text_size);
-  thisicon_toggledon.textAlign(CENTER, CENTER);  
-  thisicon_toggledon.rectMode(CENTER);
-  thisicon_toggledon.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
-  thisicon_toggledon.endDraw();
+  thisicon.beginDraw();
+  thisicon.background(0,0,0,0);
+  thisicon.image(icon_pressed,0,0);
+  thisicon.stroke(text_color);
+  thisicon.fill(text_color);
+  thisicon.textFont(font);
+  thisicon.textSize(text_size);
+  thisicon.textAlign(CENTER, CENTER);  
+  thisicon.rectMode(CENTER);
+  thisicon.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
+  thisicon.endDraw();
+  thisicon.save("Icons\\" + icon_words[current_word] + "_pressed.png");
+  image(thisicon,row*icon_size*icon_draw_scale_factor,col*icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor);
+  row ++;
   
-  image(thisicon_base, 0, 0);
-  image(thisicon_focused,icon_size,0);
-  image(thisicon_pressed,icon_size*2.0,0);
-  image(thisicon_toggledon,icon_size*3.0,0);
-  
-  thisicon_base.save("Icons\\" + icon_words[current_word] + "_base.png");
-  thisicon_focused.save("Icons\\" + icon_words[current_word] + "_focused.png");
-  thisicon_pressed.save("Icons\\" + icon_words[current_word] + "_pressed.png");
-  thisicon_toggledon.save("Icons\\" + icon_words[current_word] + "_toggledon.png");
+  thisicon.beginDraw();
+  thisicon.background(0,0,0,0);
+  thisicon.image(icon_toggledon,0,0);
+  thisicon.stroke(text_color);
+  thisicon.fill(text_color);
+  thisicon.textFont(font);
+  thisicon.textSize(text_size);
+  thisicon.textAlign(CENTER, CENTER);  
+  thisicon.rectMode(CENTER);
+  thisicon.text(icon_words[current_word],icon_size/2.0f,icon_size/2.0f);
+  thisicon.endDraw();
+  thisicon.save("Icons\\" + icon_words[current_word] + "_toggledon.png");
+  image(thisicon,row*icon_size*icon_draw_scale_factor,col*icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor,icon_size*icon_draw_scale_factor);
   
   current_word++;
   if(current_word>=icon_words.length)
