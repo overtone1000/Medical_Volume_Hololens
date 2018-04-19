@@ -9,11 +9,11 @@ MenuNode::MenuNode()
 	SetModelRotationAxis(rotation_clockface_angle);
 }
 
-void MenuNode::InitializeAsButton(NodeButtonInitialization init, ButtonHandler* handler)
+void MenuNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
 {
 	MenuNode::MenuNode();
 	this->anchor = init.anchor;
-	this_node_button = new Button(init.device, handler, init.params, init.type, init.devicesupportsVPRT, init.view_projection);
+	this_node_button = new Button(init.device, handler, init.params, type, init.devicesupportsVPRT, init.view_projection);
 	this_node_button->SetAnchor(init.anchor);
 }
 
@@ -51,6 +51,13 @@ void MenuNode::SetModelRotationAxis(float clockface_angle)
 {
 	rotation_clockface_angle = clockface_angle;
 	rotation_axis = XMVectorSet(sin(clockface_angle), -cos(clockface_angle), 0.0f, 0.0f);
+}
+
+void ParentNode::CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
+{
+	MenuNode* newnode = new MenuNode();
+	newnode->InitializeAsButton(init, type, handler);
+	this->AddChildNode(newnode);
 }
 
 void ParentNode::AddChildNode(MenuNode* newnode)
@@ -175,9 +182,9 @@ ParentNode::ParentNode()
 	MenuNode::MenuNode();
 }
 
-void ParentNode::InitializeAsButton(NodeButtonInitialization init, ParentNode* parent)
+void ParentNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ParentNode* parent)
 {
-	this->MenuNode::InitializeAsButton(init, this);
+	this->MenuNode::InitializeAsButton(init, type, this);
 	this->parent = parent;
 }
 
@@ -243,32 +250,15 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 	init.params.height = 0.05;
 	init.devicesupportsVPRT = devicesupportsVPRT;
 	init.view_projection = view_projection;
+
+	float angle_between = XM_PI / 16.0f;
 	
-	MenuNode* testnode = new MenuNode();
-	init.type = ButtonType::Move;
-	testnode->InitializeAsButton(init, ui);
-	testnode->Show();
-	this->AddChildNode(testnode);
+	this->CreateChildNode(init, ButtonType::Move, ui);
+	this->CreateChildNode(init, ButtonType::Scale, ui);
+	this->CreateChildNode(init, ButtonType::Window, ui);
+	this->CreateChildNode(init, ButtonType::Rotate, ui);
 
-	testnode = new MenuNode();
-	init.type = ButtonType::Scale;
-	testnode->InitializeAsButton(init, ui);
-	testnode->Show();
-	this->AddChildNode(testnode);
-
-	testnode = new MenuNode();
-	init.type = ButtonType::Window;
-	testnode->InitializeAsButton(init, ui);
-	testnode->Show();
-	this->AddChildNode(testnode);
-
-	testnode = new MenuNode();
-	init.type = ButtonType::Rotate;
-	testnode->InitializeAsButton(init, ui);
-	testnode->Show();
-	this->AddChildNode(testnode);
-
-	this->Format(XM_PI / 4.0f);
+	this->Format(angle_between);
 }
 
 void MedicalVolumeMenu::Test(long long currenttime)
@@ -295,8 +285,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	//float radians_between = XM_PI / 4.0f;
 
 	ParentNode* spatial_parent_node = new ParentNode();
-	init.type = ButtonType::Move;
-	spatial_parent_node->InitializeAsButton(init, this);
+	spatial_parent_node->InitializeAsButton(init, ButtonType::Move, this);
 	spatial_parent_node->Show();
 
 	this->AddChildNode(spatial_parent_node);
@@ -304,20 +293,9 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	init.anchor = spatial_parent_node->GetButton();
 
-	MenuNode* testnode = new MenuNode();
-	init.type = ButtonType::Move;
-	testnode->InitializeAsButton(init, ui);
-	spatial_parent_node->AddChildNode(testnode);
-
-	testnode = new MenuNode();
-	init.type = ButtonType::Scale;
-	testnode->InitializeAsButton(init, ui);
-	spatial_parent_node->AddChildNode(testnode);
-
-	testnode = new MenuNode();
-	init.type = ButtonType::Rotate;
-	testnode->InitializeAsButton(init, ui);
-	spatial_parent_node->AddChildNode(testnode);
+	spatial_parent_node->CreateChildNode(init, ButtonType::Move,ui);
+	spatial_parent_node->CreateChildNode(init, ButtonType::Scale, ui);
+	spatial_parent_node->CreateChildNode(init, ButtonType::Rotate, ui);
 
 	spatial_parent_node->Format(angle_between);
 }

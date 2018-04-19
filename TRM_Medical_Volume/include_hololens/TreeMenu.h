@@ -17,14 +17,13 @@ public:
 		ID3D11Device* device;
 		SpatialObject* anchor;
 		Button::ButtonParameters params;
-		ButtonType type;
 		bool devicesupportsVPRT;
 		ViewProjection* view_projection;
 
 	};
 
 	//Create the menu node as a button
-	void InitializeAsButton(NodeButtonInitialization init, ButtonHandler* handler);
+	void InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
 
 	~MenuNode();
 
@@ -61,9 +60,10 @@ class ParentNode :
 {
 public:
 	ParentNode();
-	void InitializeAsButton( NodeButtonInitialization init, ParentNode* parent);
+	void InitializeAsButton( NodeButtonInitialization init, ButtonType type, ParentNode* parent);
 	~ParentNode();
 
+	void CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
 	void AddChildNode(MenuNode* newnode);
 	void Format(float span_angle);
 
