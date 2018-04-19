@@ -936,7 +936,10 @@ void ImageStream::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventAr
 		switch (imode)
 		{
 		case Moving:
-			model.ToggleHeadAttachment();
+			if (this->model.IsIntersected())
+			{
+				model.ToggleHeadAttachment();
+			}
 			break;
 		case Default:
 			break;
