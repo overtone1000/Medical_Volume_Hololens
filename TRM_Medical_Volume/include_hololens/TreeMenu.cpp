@@ -58,13 +58,16 @@ void ParentNode::AddChildNode(MenuNode* newnode)
 	children.push_back(newnode);
 }
 
-void ParentNode::Format(float span_angle)
+void ParentNode::Format(float angle_between)
 {
+	float span_angle = angle_between*(children.size()-1);
+	/*
 	if (children.size() == 1)
 	{
 		(*(children.begin()))->SetModelRotationAxis(rotation_clockface_angle);
 	}
 	else
+	*/
 	{
 		float current_angle = rotation_clockface_angle - span_angle / 2.0f;
 		float angle_step = span_angle / ((float)(children.size() - 1));
@@ -84,12 +87,12 @@ void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
 		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
 		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
 		XMVECTOR length = XMVector3Length(difference);
-		float radius;
-		XMStoreFloat(&radius, length);
+		float distance_to_anchor;
+		XMStoreFloat(&distance_to_anchor, length);
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), radius);
+			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
 		}
 	}
 }
@@ -123,7 +126,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 {
 	if (enabled)
 	{
-		float displacement_distance = (this_node_button->GetObjectScaledRadius()*1.1f + total_displacement_from_anchor);
+		float displacement_distance = (this_node_button->GetObjectScaledRadius()*3.0f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
 		XMMATRIX rotation_matrix = DirectX::XMMatrixRotationAxis(rotation_axis, angle);
@@ -149,15 +152,21 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		//up_f3 = XMFLOAT3(0, 1, 0);
 		//new_forward_f3 = XMFLOAT3(0, 0, 1);
 		//head_position_f3 = XMFLOAT3(0, 0, 0);
+		
 		new_model_pt.Set(head_position_f3, new_forward_f3, model_up_f3);
 		
 		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), displacement_distance);
+			(*it)->Update(currenttime, headview, displacement_distance, head_to_anchor_distance);
 		}
 	}
+}
+
+Button * MenuNode::GetButton()
+{
+	return this_node_button;
 }
 
 
@@ -281,6 +290,8 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	init.devicesupportsVPRT = devicesupportsVPRT;
 	init.view_projection = view_projection;
 
+	float angle_between = XM_PI / 16.0f;
+
 	//float radians_between = XM_PI / 4.0f;
 
 	ParentNode* spatial_parent_node = new ParentNode();
@@ -289,9 +300,9 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	spatial_parent_node->Show();
 
 	this->AddChildNode(spatial_parent_node);
-	this->Format(XM_PI / 4.0f);
+	this->Format(angle_between);
 
-	init.anchor = spatial_parent_node;
+	init.anchor = spatial_parent_node->GetButton();
 
 	MenuNode* testnode = new MenuNode();
 	init.type = ButtonType::Move;
@@ -308,5 +319,5 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	testnode->InitializeAsButton(init, ui);
 	spatial_parent_node->AddChildNode(testnode);
 
-	spatial_parent_node->Format(XM_PI / 4.0f);
+	spatial_parent_node->Format(angle_between);
 }

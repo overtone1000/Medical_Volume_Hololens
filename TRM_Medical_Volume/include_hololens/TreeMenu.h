@@ -38,6 +38,7 @@ public:
 	void Hide();
 
 	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
+	Button* GetButton();
 
 protected:
 	Button* this_node_button=nullptr;
