@@ -29,8 +29,9 @@ public:
 public:
 	struct ButtonParameters
 	{
-		float width;
-		float height;
+		float width = 0.0f;
+		float height = 0.0f;
+		bool toggleable = false;
 	};
 
 	Button(ID3D11Device * device, ButtonHandler* action_handler, ButtonParameters params, ButtonType type, bool devicesupportsVPRT, ViewProjection * view_projection);
@@ -41,8 +42,12 @@ public:
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void Render(ID3D11DeviceContext* deviceContext);
 	ButtonType GetButtonType();
+	bool ToggledOn();
 	
 private:
+	bool toggleable = false;
+	bool toggled_on = false;
+
 	static std::wstring icon_directory;
 	//virtual std::wstring IconName()=0;
 
@@ -75,6 +80,12 @@ private:
 	ID3D11ShaderResourceView * texture_focused_resourceview = nullptr;
 	ID3D11Texture2D * texture_pressed = nullptr;
 	ID3D11ShaderResourceView * texture_pressed_resourceview = nullptr;
+	ID3D11Texture2D * texture_toggledon = nullptr;
+	ID3D11ShaderResourceView * texture_toggledon_resourceview = nullptr;
+	ID3D11Texture2D * texture_toggledon_focused = nullptr;
+	ID3D11ShaderResourceView * texture_toggledon_focused_resourceview = nullptr;
+	ID3D11Texture2D * texture_toggledon_pressed = nullptr;
+	ID3D11ShaderResourceView * texture_toggledon_pressed_resourceview = nullptr;
 
 	static void CreateTexture(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
 	

@@ -686,6 +686,33 @@
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
     </Image>
+    <Image Include="Icons\Rotate_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
     <Image Include="Icons\Scale_focused.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
@@ -693,6 +720,12 @@
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Scale_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon_pressed.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Window_base.png">
@@ -707,6 +740,84 @@
     <Image Include="Icons\Window_toggledon.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
+    <Image Include="Icons\Window_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
     <Image Include="Icons\Move_base.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
@@ -719,6 +830,48 @@
     <Image Include="Icons\Move_toggledon.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
+    <Image Include="Icons\Move_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_base.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon_focused.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon_pressed.png">
+      <Filter>TRM\Hololens\UI\Icons</Filter>
+    </Image>
     <Image Include="Icons\Rotate_base.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
@@ -729,9 +882,6 @@
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
     <Image Include="Icons\Rotate_toggledon.png">
-      <Filter>TRM\Hololens\UI\Icons</Filter>
-    </Image>
-    <Image Include="Icons\Scale_base.png">
       <Filter>TRM\Hololens\UI\Icons</Filter>
     </Image>
   </ItemGroup>

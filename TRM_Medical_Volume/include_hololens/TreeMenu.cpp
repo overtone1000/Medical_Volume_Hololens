@@ -285,6 +285,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	//float radians_between = XM_PI / 4.0f;
 
 	ParentNode* spatial_parent_node = new ParentNode();
+	init.params.toggleable = true;
 	spatial_parent_node->InitializeAsButton(init, ButtonType::Move, this);
 	spatial_parent_node->Show();
 
@@ -292,7 +293,7 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	this->Format(angle_between);
 
 	init.anchor = spatial_parent_node->GetButton();
-
+	init.params.toggleable = false;
 	spatial_parent_node->CreateChildNode(init, ButtonType::Move,ui);
 	spatial_parent_node->CreateChildNode(init, ButtonType::Scale, ui);
 	spatial_parent_node->CreateChildNode(init, ButtonType::Rotate, ui);

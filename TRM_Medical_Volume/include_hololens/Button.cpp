@@ -8,7 +8,14 @@ void Button::AcquiredFocus(long long currenttime)
 	state_mutex.lock();
 	TRM_utils::debug("Button focused.");
 	is_focused = true;
-	texture_resourceview = texture_focused_resourceview;
+	if (toggled_on)
+	{
+		texture_resourceview = texture_toggledon_focused_resourceview;
+	}
+	else
+	{
+		texture_resourceview = texture_focused_resourceview;
+	}
 	state_mutex.unlock();
 }
 
@@ -18,7 +25,14 @@ void Button::LostFocus(long long currenttime)
 	TRM_utils::debug("Button lost focus.");
 	is_focused = false;
 	is_pressed = false;
-	texture_resourceview = texture_base_resourceview;
+	if (toggled_on)
+	{
+		texture_resourceview = texture_toggledon_resourceview;
+	}
+	else
+	{
+		texture_resourceview = texture_base_resourceview;
+	}
 	state_mutex.unlock();
 }
 
@@ -29,7 +43,15 @@ void Button::Pressed(long long currenttime)
 	{
 		TRM_utils::debug("Button pressed.");
 		is_pressed = true;
-		texture_resourceview = texture_pressed_resourceview;
+		
+		if (toggled_on)
+		{
+			texture_resourceview = texture_toggledon_pressed_resourceview;
+		}
+		else
+		{
+			texture_resourceview = texture_pressed_resourceview;
+		}
 	}
 	state_mutex.unlock();
 }
@@ -40,9 +62,20 @@ void Button::Released(long long currenttime)
 	TRM_utils::debug("Button released.");
 	if (is_pressed)
 	{
+		if (toggleable)
+		{
+			toggled_on = !toggled_on;
+		}
 		//Perform button action
 		action_handler->ButtonAction(currenttime,this->button_type);
-		texture_resourceview = texture_focused_resourceview;
+		if (toggled_on)
+		{
+			texture_resourceview = texture_toggledon_focused_resourceview;
+		}
+		else
+		{
+			texture_resourceview = texture_focused_resourceview;
+		}
 	}
 	is_pressed = false;
 	state_mutex.unlock();
@@ -53,6 +86,8 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 {
 	this->button_type = type;
 	action_handler = handler;
+
+	toggleable = params.toggleable;
 
 	//Rendering stuff
 	this->view_projection = view_projection;
@@ -83,9 +118,20 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 	std::wstring base_texture_file = icon_directory + icon_name + (std::wstring)L"_base.png";
 	std::wstring focused_texture_file = icon_directory + icon_name + (std::wstring)L"_focused.png";
 	std::wstring pressed_texture_file = icon_directory + icon_name + (std::wstring)L"_pressed.png";
+	std::wstring toggledon_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon.png";
+	std::wstring toggledon_focused_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_focused.png";
+	std::wstring toggledon_pressed_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_pressed.png";
 	CreateTexture(device, base_texture_file, &texture_base, &texture_base_resourceview);
 	CreateTexture(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
 	CreateTexture(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
+	
+	if (toggleable)
+	{
+		CreateTexture(device, toggledon_texture_file, &texture_toggledon, &texture_toggledon_resourceview);
+		CreateTexture(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
+		CreateTexture(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
+	}
+
 	texture_resourceview = texture_base_resourceview;
 
 	//Spatial stuff
@@ -154,6 +200,36 @@ void Button::ReleaseResources()
 	{
 		texture_pressed_resourceview->Release();
 		texture_pressed_resourceview = nullptr;
+	}
+	if (texture_toggledon)
+	{
+		texture_toggledon->Release();
+		texture_toggledon = nullptr;
+	}
+	if (texture_toggledon_resourceview)
+	{
+		texture_toggledon_resourceview->Release();
+		texture_toggledon_resourceview = nullptr;
+	}
+	if (texture_toggledon_focused)
+	{
+		texture_toggledon_focused->Release();
+		texture_toggledon_focused = nullptr;
+	}
+	if (texture_toggledon_focused_resourceview)
+	{
+		texture_toggledon_focused_resourceview->Release();
+		texture_toggledon_focused_resourceview = nullptr;
+	}
+	if (texture_toggledon_pressed)
+	{
+		texture_toggledon_pressed->Release();
+		texture_toggledon_pressed = nullptr;
+	}
+	if (texture_toggledon_pressed_resourceview)
+	{
+		texture_toggledon_pressed_resourceview->Release();
+		texture_toggledon_pressed_resourceview = nullptr;
 	}
 	mesh_texture.Release();
 }
@@ -243,6 +319,11 @@ void Button::Render(ID3D11DeviceContext* deviceContext)
 ButtonType Button::GetButtonType()
 {
 	return button_type;
+}
+
+bool Button::ToggledOn()
+{
+	return toggled_on;
 }
 
 
