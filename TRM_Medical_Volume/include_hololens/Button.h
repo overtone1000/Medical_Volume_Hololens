@@ -43,10 +43,14 @@ public:
 	void Render(ID3D11DeviceContext* deviceContext);
 	ButtonType GetButtonType();
 	bool ToggledOn();
-	
+	void SetToggle(bool toggle);
+
 private:
+
 	bool toggleable = false;
 	bool toggled_on = false;
+
+	void UpdateIcon();
 
 	static std::wstring icon_directory;
 	//virtual std::wstring IconName()=0;
@@ -80,8 +84,8 @@ private:
 	ID3D11ShaderResourceView * texture_focused_resourceview = nullptr;
 	ID3D11Texture2D * texture_pressed = nullptr;
 	ID3D11ShaderResourceView * texture_pressed_resourceview = nullptr;
-	ID3D11Texture2D * texture_toggledon = nullptr;
-	ID3D11ShaderResourceView * texture_toggledon_resourceview = nullptr;
+	ID3D11Texture2D * texture_toggledon_base = nullptr;
+	ID3D11ShaderResourceView * texture_toggledon_base_resourceview = nullptr;
 	ID3D11Texture2D * texture_toggledon_focused = nullptr;
 	ID3D11ShaderResourceView * texture_toggledon_focused_resourceview = nullptr;
 	ID3D11Texture2D * texture_toggledon_pressed = nullptr;

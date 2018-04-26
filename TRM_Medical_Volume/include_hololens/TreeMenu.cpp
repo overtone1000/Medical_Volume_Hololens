@@ -82,6 +82,7 @@ void ParentNode::Format(float angle_between)
 		{
 			(*it)->SetModelRotationAxis(current_angle);
 			current_angle += angle_step;
+			(*it)->Format(angle_between); //cascade formatting down to children nodes
 		}
 	}
 }
@@ -133,7 +134,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 {
 	if (enabled)
 	{
-		float displacement_distance = (this_node_button->GetObjectScaledRadius()*3.0f + total_displacement_from_anchor);
+		float displacement_distance = (this_node_button->GetObjectScaledRadius()*4.0f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
 		XMMATRIX rotation_matrix = DirectX::XMMatrixRotationAxis(rotation_axis, angle);
@@ -180,6 +181,7 @@ Button * MenuNode::GetButton()
 ParentNode::ParentNode()
 {
 	MenuNode::MenuNode();
+	enabled = true; //Parent nodes should always be enabled.
 }
 
 void ParentNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ParentNode* parent)
@@ -199,7 +201,7 @@ void ParentNode::ButtonAction(long long currenttime, ButtonType type)
 	if (children_displayed)
 	{
 		ShowChildren();
-		parent->HideOtherChildren(this);
+		parent->HideOtherGrandchildren(this);
 	}
 	else
 	{
@@ -209,6 +211,10 @@ void ParentNode::ButtonAction(long long currenttime, ButtonType type)
 
 void ParentNode::ShowChildren()
 {
+	if (this_node_button)
+	{
+		this_node_button->SetToggle(true);
+	}
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		(*it)->Show();
@@ -217,19 +223,23 @@ void ParentNode::ShowChildren()
 
 void ParentNode::HideChildren()
 {
+	if (this_node_button)
+	{
+		this_node_button->SetToggle(false);
+	}
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		(*it)->Hide();
 	}
 }
 
-void ParentNode::HideOtherChildren(MenuNode * calling_child)
+void ParentNode::HideOtherGrandchildren(ParentNode * calling_child)
 {
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		if((*it)!= calling_child)
 		{
-			(*it)->Hide();
+			(*it)->HideChildren();
 		}
 	}
 }
@@ -268,7 +278,7 @@ void MedicalVolumeMenu::Test(long long currenttime)
 
 void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ButtonHandler * ui)
 {
-	//this->Show();
+	this->Hide(); //Start off invisible.
 	this->SetAnchor(anchor);
 	this->SetModelRotationAxis(0.0f);
 
@@ -282,21 +292,44 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	float angle_between = XM_PI / 16.0f;
 
-	//float radians_between = XM_PI / 4.0f;
-
-	ParentNode* spatial_parent_node = new ParentNode();
+	//Interaction Mode Tree
+	ParentNode* interaction_mode_node = new ParentNode();
 	init.params.toggleable = true;
-	spatial_parent_node->InitializeAsButton(init, ButtonType::Move, this);
-	spatial_parent_node->Show();
+	interaction_mode_node->InitializeAsButton(init, ButtonType::Interaction_Mode, this);
+	this->AddChildNode(interaction_mode_node);
 
-	this->AddChildNode(spatial_parent_node);
-	this->Format(angle_between);
-
-	init.anchor = spatial_parent_node->GetButton();
+	init.anchor = interaction_mode_node->GetButton();
 	init.params.toggleable = false;
-	spatial_parent_node->CreateChildNode(init, ButtonType::Move,ui);
-	spatial_parent_node->CreateChildNode(init, ButtonType::Scale, ui);
-	spatial_parent_node->CreateChildNode(init, ButtonType::Rotate, ui);
+	interaction_mode_node->CreateChildNode(init, ButtonType::Move,ui);
+	interaction_mode_node->CreateChildNode(init, ButtonType::Scale, ui); //This scale sends its actions to the underlying handler ("ui")
+	interaction_mode_node->CreateChildNode(init, ButtonType::Rotate, ui);
+	interaction_mode_node->CreateChildNode(init, ButtonType::None, ui);
+	//interaction_mode_node->Format(angle_between);
 
-	spatial_parent_node->Format(angle_between);
+	//Perspective Tree
+	ParentNode* perspective_node = new ParentNode();
+	init.params.toggleable = true;
+	perspective_node->InitializeAsButton(init, ButtonType::Perspective, this);
+	this->AddChildNode(perspective_node);
+
+	init.anchor = perspective_node->GetButton();
+	init.params.toggleable = false;
+	perspective_node->CreateChildNode(init, ButtonType::Face_Me, ui);
+	init.params.toggleable = true;
+	perspective_node->CreateChildNode(init, ButtonType::Lock, ui);
+	//perspective_node->Format(angle_between);
+
+	//Scale Tree
+	ParentNode* scale_node = new ParentNode();
+	init.params.toggleable = true;
+	scale_node->InitializeAsButton(init, ButtonType::Scale, this); //This scale sends its actions to the TreeMenu
+	this->AddChildNode(scale_node);
+
+	init.anchor = scale_node->GetButton();
+	init.params.toggleable = false;
+	scale_node->CreateChildNode(init, ButtonType::Load, ui);
+	scale_node->CreateChildNode(init, ButtonType::Save, ui);
+
+	//Finally, format the parent TreeMenu
+	this->Format(angle_between);
 }

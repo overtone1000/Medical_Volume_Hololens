@@ -8,14 +8,7 @@ void Button::AcquiredFocus(long long currenttime)
 	state_mutex.lock();
 	TRM_utils::debug("Button focused.");
 	is_focused = true;
-	if (toggled_on)
-	{
-		texture_resourceview = texture_toggledon_focused_resourceview;
-	}
-	else
-	{
-		texture_resourceview = texture_focused_resourceview;
-	}
+	UpdateIcon();
 	state_mutex.unlock();
 }
 
@@ -25,14 +18,7 @@ void Button::LostFocus(long long currenttime)
 	TRM_utils::debug("Button lost focus.");
 	is_focused = false;
 	is_pressed = false;
-	if (toggled_on)
-	{
-		texture_resourceview = texture_toggledon_resourceview;
-	}
-	else
-	{
-		texture_resourceview = texture_base_resourceview;
-	}
+	UpdateIcon();
 	state_mutex.unlock();
 }
 
@@ -43,15 +29,7 @@ void Button::Pressed(long long currenttime)
 	{
 		TRM_utils::debug("Button pressed.");
 		is_pressed = true;
-		
-		if (toggled_on)
-		{
-			texture_resourceview = texture_toggledon_pressed_resourceview;
-		}
-		else
-		{
-			texture_resourceview = texture_pressed_resourceview;
-		}
+		UpdateIcon();
 	}
 	state_mutex.unlock();
 }
@@ -62,22 +40,12 @@ void Button::Released(long long currenttime)
 	TRM_utils::debug("Button released.");
 	if (is_pressed)
 	{
-		if (toggleable)
-		{
-			toggled_on = !toggled_on;
-		}
+		is_pressed = false;
+		SetToggle(!toggled_on); //No need to update icon, this will do it.
+
 		//Perform button action
-		action_handler->ButtonAction(currenttime,this->button_type);
-		if (toggled_on)
-		{
-			texture_resourceview = texture_toggledon_focused_resourceview;
-		}
-		else
-		{
-			texture_resourceview = texture_focused_resourceview;
-		}
+		action_handler->ButtonAction(currenttime, this->button_type);
 	}
-	is_pressed = false;
 	state_mutex.unlock();
 }
 
@@ -127,7 +95,7 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 	
 	if (toggleable)
 	{
-		CreateTexture(device, toggledon_texture_file, &texture_toggledon, &texture_toggledon_resourceview);
+		CreateTexture(device, toggledon_texture_file, &texture_toggledon_base, &texture_toggledon_base_resourceview);
 		CreateTexture(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
 		CreateTexture(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
 	}
@@ -201,15 +169,15 @@ void Button::ReleaseResources()
 		texture_pressed_resourceview->Release();
 		texture_pressed_resourceview = nullptr;
 	}
-	if (texture_toggledon)
+	if (texture_toggledon_base)
 	{
-		texture_toggledon->Release();
-		texture_toggledon = nullptr;
+		texture_toggledon_base->Release();
+		texture_toggledon_base = nullptr;
 	}
-	if (texture_toggledon_resourceview)
+	if (texture_toggledon_base_resourceview)
 	{
-		texture_toggledon_resourceview->Release();
-		texture_toggledon_resourceview = nullptr;
+		texture_toggledon_base_resourceview->Release();
+		texture_toggledon_base_resourceview = nullptr;
 	}
 	if (texture_toggledon_focused)
 	{
@@ -324,6 +292,49 @@ ButtonType Button::GetButtonType()
 bool Button::ToggledOn()
 {
 	return toggled_on;
+}
+
+void Button::SetToggle(bool toggle)
+{
+	if (toggleable)
+	{
+		toggled_on = toggle;
+	}
+	UpdateIcon(); //Update regardless of toggleable so this function can be used in the "SourceReleased" function to call UpdateIcon
+}
+
+void Button::UpdateIcon()
+{
+	if (toggled_on)
+	{
+		if (is_pressed)
+		{
+			texture_resourceview = texture_toggledon_pressed_resourceview;
+		}
+		else if (is_focused)
+		{
+			texture_resourceview = texture_toggledon_focused_resourceview;
+		}
+		else
+		{
+			texture_resourceview = texture_toggledon_base_resourceview;
+		}
+	}
+	else
+	{
+		if (is_pressed)
+		{
+			texture_resourceview = texture_pressed_resourceview;
+		}
+		else if (is_focused)
+		{
+			texture_resourceview = texture_focused_resourceview;
+		}
+		else
+		{
+			texture_resourceview = texture_base_resourceview;
+		}
+	}
 }
 
 

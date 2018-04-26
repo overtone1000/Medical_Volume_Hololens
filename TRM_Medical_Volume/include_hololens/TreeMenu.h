@@ -36,6 +36,10 @@ public:
 	void Show();
 	void Hide();
 
+	virtual void ShowChildren() {}; //Empty function filled by derived "ParentNode" class
+	virtual void HideChildren() {}; //Empty function filled by derived "ParentNode" class
+	virtual void Format(float angle_between) {};  //Empty function filled by derived "ParentNode" class
+
 	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
 	Button* GetButton();
 
@@ -65,7 +69,7 @@ public:
 
 	void CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
 	void AddChildNode(MenuNode* newnode);
-	void Format(float span_angle);
+	void Format(float angle_between);
 
 	void Update(long long currenttime, PerspectiveTransform* headview);
 
@@ -74,7 +78,7 @@ public:
 
 	void ShowChildren();
 	void HideChildren();
-	void HideOtherChildren(MenuNode* calling_child);
+	void HideOtherGrandchildren(ParentNode* calling_child);
 
 private:
 	bool children_displayed = false;
