@@ -9,7 +9,7 @@ namespace ButtonTypes
 		Scale,
 		Window,
 		Rotate,
-		Orientation,
+		//Orientation,
 		Face_Me,
 		Interaction_Mode,
 		Load,
@@ -27,7 +27,7 @@ namespace ButtonTypes
 		case Scale: return L"Scale";
 		case Window: return L"Window";
 		case Rotate: return L"Rotate";
-		case Orientation: return L"Orientation";
+		//case Orientation: return L"Orientation";
 		case Face_Me: return L"Face_Me";
 		case Interaction_Mode: return L"Interaction_Mode";
 		case Load: return L"Load";

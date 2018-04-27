@@ -1016,18 +1016,37 @@ void ImageStream::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialN
 {
 }
 
-void ImageStream::ButtonAction(long long currenttime, ButtonType type)
+void ImageStream::ButtonAction(long long currenttime, Button* button)
 {
-	switch (type)
+	switch (button->GetButtonType())
 	{
 	case ButtonType::Move:
 		imode = Moving;
+		menu.ModeChange(button->GetButtonType());
 		break;
 	case ButtonType::Rotate:
 		imode = Rotation;
+		menu.ModeChange(button->GetButtonType());
 		break;
 	case ButtonType::Scale:
 		imode = Scaling;
+		menu.ModeChange(button->GetButtonType());
+		break;
+	case ButtonType::None:
+		imode = None;
+		menu.ModeChange(button->GetButtonType());
+		break;
+	case ButtonType::Face_Me:
+		break;
+	case ButtonType::Lock:
+	{
+		//button->SetToggle(locked); //When this function is called, the button has already toggled itself.
+		model.SetHeadLock(button->ToggledOn());
+		break;
+	}
+	case ButtonType::Save:
+		break;
+	case ButtonType::Load:
 		break;
 	}
 }

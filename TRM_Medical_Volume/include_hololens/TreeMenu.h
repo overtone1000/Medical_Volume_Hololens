@@ -5,6 +5,7 @@
 #include "ViewProjection.h"
 #include "Button.h"
 #include "SpatialObject.h"
+#include "map"
 
 class MenuNode
 {
@@ -23,7 +24,7 @@ public:
 	};
 
 	//Create the menu node as a button
-	void InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
+	Button* InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
 
 	~MenuNode();
 
@@ -64,17 +65,17 @@ class ParentNode :
 {
 public:
 	ParentNode();
-	void InitializeAsButton( NodeButtonInitialization init, ButtonType type, ParentNode* parent);
+	Button* InitializeAsButton ( NodeButtonInitialization init, ButtonType type, ParentNode* parent);
 	~ParentNode();
 
-	void CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
+	Button* CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler);
 	void AddChildNode(MenuNode* newnode);
 	void Format(float angle_between);
 
 	void Update(long long currenttime, PerspectiveTransform* headview);
 
 	//A parent node handles the button action of its own button to display its children
-	void ButtonAction(long long currenttime, ButtonType type);
+	void ButtonAction(long long currenttime, Button* button);
 
 	void ShowChildren();
 	void HideChildren();
@@ -96,4 +97,8 @@ class ImageStreamMenu : public ParentNode
 {
 public:
 	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
+	void ModeChange(ButtonType type);
+
+private:
+	std::map<ButtonType, Button*> mode_group;
 };

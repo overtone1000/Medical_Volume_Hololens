@@ -44,7 +44,7 @@ void Button::Released(long long currenttime)
 		SetToggle(!toggled_on); //No need to update icon, this will do it.
 
 		//Perform button action
-		action_handler->ButtonAction(currenttime, this->button_type);
+		action_handler->ButtonAction(currenttime, this);
 	}
 	state_mutex.unlock();
 }

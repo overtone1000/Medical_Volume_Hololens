@@ -88,7 +88,7 @@ public:
 	void NavigationCanceled(SpatialGestureRecognizer^ sender, SpatialNavigationCanceledEventArgs^ args);
 
 	//ImageStreamButtonHanlder implementations
-	void ButtonAction(long long currenttime, ButtonType type);
+	void ButtonAction(long long currenttime, Button* button);
 
 private:
 	enum InteractionMode

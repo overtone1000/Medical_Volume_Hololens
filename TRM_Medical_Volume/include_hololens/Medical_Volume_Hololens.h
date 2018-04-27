@@ -188,7 +188,7 @@ private:
 	std::string GetVolumeFileName(); //temporary function
 
 public:
-	void ButtonAction(long long currenttime, ButtonType type);
+	void ButtonAction(long long currenttime, Button* button);
 
 	MedicalVolumeMenu menu;
 	

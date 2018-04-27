@@ -1039,9 +1039,9 @@ std::string Medical_Volume_Hololens::GetVolumeFileName()
 	return fileName_str;
 }
 
-void Medical_Volume_Hololens::ButtonAction(long long currenttime, ButtonType type)
+void Medical_Volume_Hololens::ButtonAction(long long currenttime, Button* button)
 {
-	switch(type)
+	switch(button->GetButtonType())
 	{
 	case ButtonType::Move:
 		imode = Moving;

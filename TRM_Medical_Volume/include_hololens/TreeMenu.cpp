@@ -9,12 +9,13 @@ MenuNode::MenuNode()
 	SetModelRotationAxis(rotation_clockface_angle);
 }
 
-void MenuNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
+Button*  MenuNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
 {
 	MenuNode::MenuNode();
 	this->anchor = init.anchor;
 	this_node_button = new Button(init.device, handler, init.params, type, init.devicesupportsVPRT, init.view_projection);
 	this_node_button->SetAnchor(init.anchor);
+	return this_node_button;
 }
 
 MenuNode::~MenuNode()
@@ -53,11 +54,12 @@ void MenuNode::SetModelRotationAxis(float clockface_angle)
 	rotation_axis = XMVectorSet(sin(clockface_angle), -cos(clockface_angle), 0.0f, 0.0f);
 }
 
-void ParentNode::CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
+Button* ParentNode::CreateChildNode(NodeButtonInitialization init, ButtonType type, ButtonHandler* handler)
 {
 	MenuNode* newnode = new MenuNode();
-	newnode->InitializeAsButton(init, type, handler);
+	Button* retval = newnode->InitializeAsButton(init, type, handler);
 	this->AddChildNode(newnode);
+	return retval;
 }
 
 void ParentNode::AddChildNode(MenuNode* newnode)
@@ -184,10 +186,10 @@ ParentNode::ParentNode()
 	enabled = true; //Parent nodes should always be enabled.
 }
 
-void ParentNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ParentNode* parent)
+Button* ParentNode::InitializeAsButton(NodeButtonInitialization init, ButtonType type, ParentNode* parent)
 {
-	this->MenuNode::InitializeAsButton(init, type, this);
 	this->parent = parent;
+	return this->MenuNode::InitializeAsButton(init, type, this);
 }
 
 ParentNode::~ParentNode()
@@ -195,7 +197,7 @@ ParentNode::~ParentNode()
 	MenuNode::~MenuNode();
 }
 
-void ParentNode::ButtonAction(long long currenttime, ButtonType type)
+void ParentNode::ButtonAction(long long currenttime, Button* button)
 {
 	children_displayed = !children_displayed;
 	if (children_displayed)
@@ -299,11 +301,11 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 	this->AddChildNode(interaction_mode_node);
 
 	init.anchor = interaction_mode_node->GetButton();
-	init.params.toggleable = false;
-	interaction_mode_node->CreateChildNode(init, ButtonType::Move,ui);
-	interaction_mode_node->CreateChildNode(init, ButtonType::Scale, ui); //This scale sends its actions to the underlying handler ("ui")
-	interaction_mode_node->CreateChildNode(init, ButtonType::Rotate, ui);
-	interaction_mode_node->CreateChildNode(init, ButtonType::None, ui);
+	init.params.toggleable = true;
+	mode_group[ButtonType::Move]=interaction_mode_node->CreateChildNode(init, ButtonType::Move,ui);
+	mode_group[ButtonType::Scale] =interaction_mode_node->CreateChildNode(init, ButtonType::Scale, ui); //This scale sends its actions to the underlying handler ("ui")
+	mode_group[ButtonType::Rotate] =interaction_mode_node->CreateChildNode(init, ButtonType::Rotate, ui);
+	mode_group[ButtonType::None] =interaction_mode_node->CreateChildNode(init, ButtonType::None, ui);
 	//interaction_mode_node->Format(angle_between);
 
 	//Perspective Tree
@@ -332,4 +334,16 @@ void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devi
 
 	//Finally, format the parent TreeMenu
 	this->Format(angle_between);
+}
+
+void ImageStreamMenu::ModeChange(ButtonType type)
+{
+	bool toggle;
+	for (auto it = mode_group.begin(); it != mode_group.end(); it++)
+	{
+		toggle = it->second->GetButtonType() == type;
+		if(it->second->GetButtonType()!= type)
+		{ it->second->SetToggle(false); } 
+		//Don't need to toggle the selected button to true; it does that itself
+	}
 }

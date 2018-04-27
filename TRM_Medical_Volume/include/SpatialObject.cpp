@@ -50,67 +50,79 @@ bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 	return true;
 }
 
-void SpatialObject::UpdateCurrentTime(long long  currenttime)
+void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head)
 {
-	if (transitioner.TransitionFinished())
+	if (head_locked)
 	{
-		return;
+		Transform_Transition::TransformParameters params = transitioner.FinalState().transform;
+		params.head_view_when_positioned = *head;
+		transitioner.Update_ChangeFinalState(&params);
 	}
 
-	transitioner.Update(currenttime);
-	current_transition_state = transitioner.CurrentTransform();
-//	UpdateCurrentTime(transitioner.CurrentTransform(currenttime));
-//}
-//
-//void SpatialObject::UpdateCurrentTime(Transform_Transition::TransformState state)
-//{
-	//TRM_utils::debug("Updating transform.");
-
-	if (!Transform_Transition::ParametersValid(&current_transition_state.transform))
+	if (!transitioner.TransitionFinished())
 	{
-		TRM_utils::debug("Invalid transform.");
-		return;
+		if (head_locked_transition_flag)
+		{
+			Transform_Transition::TransformParameters params = transitioner.CurrentTransform().transform;
+			transitioner.Update_ChangeStartState(currenttime, 10000000, &params);
+			head_locked_transition_flag = false;
+		}
+
+		transitioner.Update(currenttime);
+		current_transition_state = transitioner.CurrentTransform();
+		//	UpdateCurrentTime(transitioner.CurrentTransform(currenttime));
+		//}
+		//
+		//void SpatialObject::UpdateCurrentTime(Transform_Transition::TransformState state)
+		//{
+			//TRM_utils::debug("Updating transform.");
+
+		if (!Transform_Transition::ParametersValid(&current_transition_state.transform))
+		{
+			TRM_utils::debug("Invalid transform.");
+			return;
+		}
+
+		//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
+		//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
+		//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+		//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+
+		XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
+
+		const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
+		const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
+
+		//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
+
+		//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
+		XMMATRIX modelTransform;
+		XMMATRIX cameraDeRotation;
+		modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
+		XMMATRIX scalingTransform = XMMatrixScaling(scale_ratio, scale_ratio, scale_ratio);
+		cameraDeRotation = current_transition_state.transform.head_view_when_positioned.GetInverseRotationTransform();
+
+		XMMATRIX objecttoworldTransform;
+		objecttoworldTransform = XMMatrixMultiply(translation_to_modelcenter, modelTransform);
+		objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, scalingTransform);
+		objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, cameraDeRotation);
+		objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, worldTranslation); //Now translate within space after rotation around the center
+
+
+		dtransforms_for_DXfunctions.objectToWorld = objecttoworldTransform;
+		dtransforms_for_shaders.objectToWorld = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld);
+		dtransforms_for_DXfunctions.worldToObject = XMMatrixInverse(nullptr, objecttoworldTransform);
+		dtransforms_for_shaders.worldToObject = XMMatrixTranspose(dtransforms_for_DXfunctions.worldToObject);
+
+		XMMATRIX normalTransform;
+		normalTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
+		dtransforms_for_DXfunctions.objectToWorld_normal = normalTransform;
+		dtransforms_for_shaders.objectToWorld_normal = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld_normal);
+		dtransforms_for_DXfunctions.worldToObject_normal = XMMatrixInverse(nullptr, normalTransform);
+		dtransforms_for_shaders.worldToObject_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, dtransforms_for_DXfunctions.worldToObject_normal));
+
+		update_transform_buffer = true;
 	}
-
-	//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
-	//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
-	//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-	//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
-
-	XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
-
-	const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
-	const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
-
-	//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
-
-	//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
-	XMMATRIX modelTransform;
-	XMMATRIX cameraDeRotation;
-	modelTransform = current_transition_state.transform.inherent_model_rotation.GetPerspectiveTransform();
-	XMMATRIX scalingTransform = XMMatrixScaling(scale_ratio, scale_ratio, scale_ratio);
-	cameraDeRotation = current_transition_state.transform.head_view_when_positioned.GetInverseRotationTransform();
-
-	XMMATRIX objecttoworldTransform;
-	objecttoworldTransform = XMMatrixMultiply(translation_to_modelcenter, modelTransform);
-	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, scalingTransform);
-	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, cameraDeRotation);
-	objecttoworldTransform = XMMatrixMultiply(objecttoworldTransform, worldTranslation); //Now translate within space after rotation around the center
-
-
-	dtransforms_for_DXfunctions.objectToWorld = objecttoworldTransform;
-	dtransforms_for_shaders.objectToWorld = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld);
-	dtransforms_for_DXfunctions.worldToObject = XMMatrixInverse(nullptr, objecttoworldTransform);
-	dtransforms_for_shaders.worldToObject = XMMatrixTranspose(dtransforms_for_DXfunctions.worldToObject);
-
-	XMMATRIX normalTransform;
-	normalTransform = XMMatrixMultiply(modelTransform, cameraDeRotation);
-	dtransforms_for_DXfunctions.objectToWorld_normal = normalTransform;
-	dtransforms_for_shaders.objectToWorld_normal = XMMatrixTranspose(dtransforms_for_DXfunctions.objectToWorld_normal);
-	dtransforms_for_DXfunctions.worldToObject_normal = XMMatrixInverse(nullptr, normalTransform);
-	dtransforms_for_shaders.worldToObject_normal = XMMatrixTranspose(XMMatrixInverse(nullptr, dtransforms_for_DXfunctions.worldToObject_normal));
-
-	update_transform_buffer = true;
 }
 
 XMFLOAT3 SpatialObject::GetObjectCenter()
@@ -136,6 +148,15 @@ void SpatialObject::SetObjectUnscaledRadius(float r)
 XMFLOAT3 SpatialObject::GetNextPosition()
 {
 	return transitioner.FinalState().transform.position;
+}
+
+void SpatialObject::SetHeadLock(bool lock_to_head)
+{
+	head_locked = lock_to_head;
+	if (lock_to_head)
+	{
+		head_locked_transition_flag = true;
+	}
 }
 
 void SpatialObject::AdjustScale(float scale_adjustment_factor)

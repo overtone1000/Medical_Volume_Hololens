@@ -11,10 +11,12 @@
 
 using namespace ButtonTypes;
 
+class Button;
+
 class ButtonHandler
 {
 public:
-	virtual void ButtonAction(long long currenttime, ButtonType type) = 0;
+	virtual void ButtonAction(long long currenttime, Button* button) = 0;
 };
 
 class Button : public IntersectableObject, public Renderable

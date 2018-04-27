@@ -20,7 +20,7 @@ public:
 	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center, float radius);
 	void ReleaseResources();
 	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateCurrentTime(long long  currenttime); //call this at the beginning of the child's update function
+	void UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head); //call this at the beginning of the child's update function
 	//void UpdateCurrentTime(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
 	
 	//Center functions
@@ -41,7 +41,12 @@ public:
 	void ChangeTransformFinalState(Transform_Transition::TransformParameters* parameters);
 	XMFLOAT3 GetNextPosition();
 
+	//Other
+	void SetHeadLock(bool lock_to_head);
+
 private:
+	bool head_locked_transition_flag = false;
+	bool head_locked = false;
 	Transform_Transition::TransformState current_transition_state;
 
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer
