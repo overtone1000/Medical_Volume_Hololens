@@ -10,20 +10,20 @@ void IntersectableObject::SetModelSpacePlanesToCheck(std::vector<Plane> planes)
 	planes_to_check=std::vector<Plane>(planes);
 }
 
-void IntersectableObject::Update(long long currenttime, PerspectiveTransform* pt)
+void IntersectableObject::Update(long long currenttime, PerspectiveTransform* head_perspective)
 {
 	//Before the intersection test has been updated, update the underlying SpatialObject.
-	SpatialObject::UpdateCurrentTime(currenttime,pt);
+	SpatialObject::UpdateCurrentTime(currenttime, head_perspective);
 
 	//XMVECTOR describing the plane coefficients (A, B, C, D) for the plane equation Ax+By+Cz+D=0
 
 	//normalize gazedirection
-	XMFLOAT3 gazedirection = pt->GetForward();
+	XMFLOAT3 gazedirection = head_perspective->GetForward();
 	XMVECTOR gazedir_v = XMLoadFloat3(&gazedirection);
 	gazedir_v = XMVector4Normalize(gazedir_v);
 	XMStoreFloat3(&gazedirection, gazedir_v);
 
-	XMFLOAT3 headposition = pt->GetOrigin();
+	XMFLOAT3 headposition = head_perspective->GetOrigin();
 	XMFLOAT4 worldspace_points[2];
 	worldspace_points[0] = XMFLOAT4(
 		headposition.x,

@@ -37,6 +37,6 @@ public:
 	float DistanceFromHead();
 	float SlicePositionCoefficient();
 	float ScalingCoefficient();
-	void Update(PerspectiveTransform* pt, long long currenttime);
+	void Update(PerspectiveTransform* head_perspective, long long currenttime);
 	void Rotate(XMFLOAT3 roll_pitch_yaw);
 };

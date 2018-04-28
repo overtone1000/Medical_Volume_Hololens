@@ -20,7 +20,7 @@ public:
 	void InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 center, float radius);
 	void ReleaseResources();
 	bool UpdateSpatialBuffer(ID3D11DeviceContext* deviceContext); //call this at the end of the child's updatebuffers function (i.e. at the beginning of the child's Render function)
-	void UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head); //call this at the beginning of the child's update function
+	void UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head_perspective); //call this at the beginning of the child's update function
 	//void UpdateCurrentTime(Transform_Transition::TransformState state); //call this at the beginning of the child's update function
 	
 	//Center functions

@@ -360,12 +360,12 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 		f = spp->Head->UpDirection;
 		head_up = DirectX::XMFLOAT3(f.x, f.y, f.z);
 
-		PerspectiveTransform pt;
-		pt.Set(head_position, head_forward, head_up);
+		PerspectiveTransform head_perspective;
+		head_perspective.Set(head_position, head_forward, head_up);
 
 		IntersectableObject::BeginFocusCheck(); //Before updating anything that contains intersectable objects, start focus check
-		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState, &pt, currenttime);
-		image_stream->Update(m_deviceResources->GetD3DDevice(), &pt, currenttime);
+		m_med_vol->Update(m_deviceResources->GetD3DDevice(), holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState, &head_perspective, currenttime);
+		image_stream->Update(m_deviceResources->GetD3DDevice(), &head_perspective, currenttime);
 		IntersectableObject::FinishFocusCheck(currenttime); //After the last intersectable objects have been updated, end focus check
 
 		IntersectableObject* focused_object = IntersectableObject::GetFocusedObject();
@@ -379,7 +379,7 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
 
 		mvui->Update(holographicFrame, view_projection->ReferenceFrame()->CoordinateSystem, pointerState); //Update MVUI after intersectable object testing so that the right object is set as the focus.
 
-		cursor->Update(m_deviceResources->GetD3DDevice(), &pt, distance, currenttime);
+		cursor->Update(m_deviceResources->GetD3DDevice(), &head_perspective, distance, currenttime);
 	}
 
     // This sample uses default image stabilization settings, and does not set the focus point.

@@ -147,11 +147,11 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 	return retval;
 }
 
-void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTransform* pt)
+void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTransform* head_perspective)
 {
 	//Get the new values from the head position PerspectiveTransform
-	XMVECTOR new_forward = XMLoadFloat3(&(pt->GetForward()));
-	XMVECTOR new_up = XMLoadFloat3(&(pt->GetUp()));
+	XMVECTOR new_forward = XMLoadFloat3(&(head_perspective->GetForward()));
+	XMVECTOR new_up = XMLoadFloat3(&(head_perspective->GetUp()));
 
 	XMMATRIX current_headview = head_view_when_positioned.GetRotationTransform();
 	XMMATRIX current_inherent = inherent_model_rotation.GetInverseRotationTransform();
@@ -172,16 +172,16 @@ void Transform_Transition::TransformParameters::SetFromPerspective(PerspectiveTr
 	inherent_model_rotation.Set(XMFLOAT3(0, 0, 0), new_forward_f3, new_up_f3);
 
 	//But set the new head_view_when_positioned from the unrotated vectors
-	head_view_when_positioned = *pt;
+	head_view_when_positioned = *head_perspective;
 }
 
-void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt, XMFLOAT3 roll_pitch_yaw)
+void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* head_perspective, XMFLOAT3 roll_pitch_yaw)
 {
 	//Adjust the perspective using rotation and set the perspective from the rotated perspective.
 	//Will need to create custom rotation matrices since this isn't a rollpitchyaw of the world with respect to the viewer, but of the object with respect to the viewer's perspective (i.e. don't want to reposition the object).
 	//So, XMMatrixRotationRollPitchYaw function won't suffice.
-	XMVECTOR up_vector = XMLoadFloat3(&(pt->GetUp()));
-	XMVECTOR forward_vector = XMLoadFloat3(&(pt->GetForward()));
+	XMVECTOR up_vector = XMLoadFloat3(&(head_perspective->GetUp()));
+	XMVECTOR forward_vector = XMLoadFloat3(&(head_perspective->GetForward()));
 	XMMATRIX rotation_matrix = XMMatrixIdentity();
 	if (roll_pitch_yaw.x != 0.0f)
 	{
@@ -190,7 +190,7 @@ void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt,
 	}
 	if (roll_pitch_yaw.y != 0.0f)
 	{
-		XMMATRIX pitch_matrix = XMMatrixRotationAxis(pt->GetRightVector(), roll_pitch_yaw.y);
+		XMMATRIX pitch_matrix = XMMatrixRotationAxis(head_perspective->GetRightVector(), roll_pitch_yaw.y);
 		rotation_matrix = XMMatrixMultiply(rotation_matrix, pitch_matrix);
 	}
 	if (roll_pitch_yaw.z != 0.0f)
@@ -217,7 +217,7 @@ void Transform_Transition::TransformParameters::Rotate(PerspectiveTransform* pt,
 
 	//Now just call SetFromPerspective with this rotated perspective.
 	PerspectiveTransform new_pt;
-	new_pt.Set(pt->GetOrigin(), new_forward, new_up);
+	new_pt.Set(head_perspective->GetOrigin(), new_forward, new_up);
 	SetFromPerspective(&new_pt);
-	head_view_when_positioned = *pt;
+	head_view_when_positioned = *head_perspective;
 }

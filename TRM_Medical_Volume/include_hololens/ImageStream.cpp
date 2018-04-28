@@ -185,7 +185,7 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	menu.Render(deviceContext);
 }
 
-void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long long currenttime)
+void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_perspective, long long currenttime)
 {
 	if (!RenderingEnabled())
 	{
@@ -207,8 +207,8 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* pt, long l
 	}
 
 	//
-	model.Update(pt, currenttime);
-	menu.Update(currenttime, pt);
+	model.Update(head_perspective, currenttime);
+	menu.Update(currenttime, head_perspective);
 	
 
 	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.

@@ -50,12 +50,12 @@ bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 	return true;
 }
 
-void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head)
+void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head_perspective)
 {
 	if (head_locked)
 	{
 		Transform_Transition::TransformParameters params = transitioner.FinalState().transform;
-		params.head_view_when_positioned = *head;
+		params.head_view_when_positioned = *head_perspective;
 		transitioner.Update_ChangeFinalState(&params);
 	}
 

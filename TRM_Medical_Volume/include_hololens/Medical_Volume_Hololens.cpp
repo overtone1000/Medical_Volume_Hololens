@@ -878,7 +878,7 @@ void Medical_Volume_Hololens::Render(ID3D11DeviceContext* deviceContext, Hologra
 	menu.Render(deviceContext);
 }
 
-void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ newcoordinateSystem, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* pt, long long currenttime)
+void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ newholographicFrame, SpatialCoordinateSystem^ newcoordinateSystem, SpatialInteractionSourceState^ pointerState, PerspectiveTransform* head_perspective, long long currenttime)
 {
 	if (!rendering_enabled)
 	{
@@ -912,8 +912,8 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 		}
 	}
 
-	Medical_Volume::Update(device, pt, currenttime);
-	menu.Update(currenttime, pt);
+	Medical_Volume::Update(device, head_perspective, currenttime);
+	menu.Update(currenttime, head_perspective);
 	
 
 	if (updateMC)
