@@ -3,6 +3,19 @@
 
 const XMVECTOR PerspectiveTransform::zero = { 0,0,0 };
 
+PerspectiveTransform::PerspectiveTransform()
+{
+}
+
+PerspectiveTransform::~PerspectiveTransform()
+{
+}
+
+PerspectiveTransform::PerspectiveTransform(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up)
+{
+	Set(origin, forward, up);
+}
+
 void PerspectiveTransform::CalculateTransforms()
 {
 	XMVECTOR v_forward = XMLoadFloat3(&forward);

@@ -100,7 +100,7 @@ private:
 	};
 	InteractionMode imode = InteractionMode::Moving;
 
-	
+	static PerspectiveTransform default_orientation_view;
 
 protected:
 	RegularGrid model;

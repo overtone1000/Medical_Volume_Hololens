@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "ImageStream.h"
 
+PerspectiveTransform ImageStream::default_orientation_view(XMFLOAT3(0, 0, 0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0));
+
 ImageStream::ImageStream() :
 	mesh_image(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_BACK),
 	mesh_frame(D3D11_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_NONE)
@@ -898,15 +900,10 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	float3 u = head->UpDirection;
 	DirectX::XMFLOAT3 cam_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
 
-	PerspectiveTransform orientation_view;
-	orientation_view.Set(XMFLOAT3(0,0,0), XMFLOAT3(0, 0, -1), XMFLOAT3(0, 1, 0)); //Forward needs to be negative so that the correct side of the texture faces the opposite direction of the camera.
-	//TRM_utils::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.forward));
-	//TRM_utils::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.up));
-
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
 	transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), cam_forward, cam_up);
-	transform.inherent_model_rotation=orientation_view;
+	transform.inherent_model_rotation = default_orientation_view;
 	
 	model.SetTransform(&transform, currenttime, 10000000);
 }

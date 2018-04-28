@@ -8,6 +8,10 @@ using namespace DirectX;
 
 class PerspectiveTransform
 {
+public:
+	PerspectiveTransform();
+	~PerspectiveTransform();
+	PerspectiveTransform(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up);
 	/*
 	This class isn't designed to deliver matrices to the graphics pipeline, but is instead
 	to consolidate matrix math regarding positioning objects in the

@@ -63,8 +63,13 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 	{
 		if (head_locked_transition_flag)
 		{
-			Transform_Transition::TransformParameters params = transitioner.CurrentTransform().transform;
-			transitioner.Update_ChangeStartState(currenttime, 10000000, &params);
+			Transform_Transition::TransformState ts = transitioner.CurrentTransform();
+			ts.transform.SetFromPerspective(head_perspective);
+
+			//transitioner.Update_ChangeStartState(currenttime, 10000000, &(ts.transform));
+			//transitioner.Update_ChangeFinalState(&(ts.transform));
+			transitioner.Update_NoTransition(&(ts.transform));
+			
 			head_locked_transition_flag = false;
 		}
 
