@@ -208,6 +208,12 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 		video_processor_context_initialized = false;
 	}
 
+	if (face_me_flag)
+	{
+		SetOrientation(head_perspective, currenttime);
+		face_me_flag = false;
+	}
+
 	//
 	model.Update(head_perspective, currenttime);
 	menu.Update(currenttime, head_perspective);
@@ -908,6 +914,16 @@ void ImageStream::SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Percep
 	model.SetTransform(&transform, currenttime, 10000000);
 }
 
+void ImageStream::SetOrientation(PerspectiveTransform * head_perspective, long long currenttime)
+{
+	Transform_Transition::TransformState ts_f = model.GetFinalTransform();
+
+	ts_f.transform.head_view_when_positioned.Set(XMFLOAT3(0, 0, 0), head_perspective->GetForward(), head_perspective->GetUp());
+	ts_f.transform.inherent_model_rotation = default_orientation_view;
+
+	model.SetTransform(&(ts_f.transform), currenttime, 10000000);
+}
+
 void ImageStream::EnableRendering()
 {
 	rendering_enabled = true;
@@ -1034,11 +1050,11 @@ void ImageStream::ButtonAction(long long currenttime, Button* button)
 		menu.ModeChange(button->GetButtonType());
 		break;
 	case ButtonType::Face_Me:
+		face_me_flag = true;
 		break;
 	case ButtonType::Lock:
 	{
-		//button->SetToggle(locked); //When this function is called, the button has already toggled itself.
-		model.SetHeadLock(button->ToggledOn());
+		model.SetPerspectiveLock(button->ToggledOn());
 		break;
 	}
 	case ButtonType::Save:

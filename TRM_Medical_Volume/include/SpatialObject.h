@@ -42,11 +42,11 @@ public:
 	XMFLOAT3 GetNextPosition();
 
 	//Other
-	void SetHeadLock(bool lock_to_head);
+	void SetPerspectiveLock(bool lock_to_head);
 
 private:
-	bool head_locked_transition_flag = false;
-	bool head_locked = false;
+	bool perspective_locked_transition_flag = false;
+	bool perspective_locked = false;
 	Transform_Transition::TransformState current_transition_state;
 
 #pragma pack 4 //This should help make sure the structure is appropriately aligned for the buffer

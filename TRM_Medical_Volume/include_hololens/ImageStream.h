@@ -66,6 +66,7 @@ public:
 	void ReleaseResources();
 
 	void SetOrientation(DirectX::XMFLOAT3 new_position, Windows::Perception::People::HeadPose^ head, long long currenttime);
+	void SetOrientation(PerspectiveTransform* head_perspective, long long currenttime);
 
 	void EnableRendering();
 	void DisableRendering();
@@ -101,7 +102,7 @@ private:
 	InteractionMode imode = InteractionMode::Moving;
 
 	static PerspectiveTransform default_orientation_view;
-
+	bool face_me_flag = false;
 protected:
 	RegularGrid model;
 

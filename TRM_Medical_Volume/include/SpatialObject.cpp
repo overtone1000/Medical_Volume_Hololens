@@ -52,7 +52,7 @@ bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 
 void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransform* head_perspective)
 {
-	if (head_locked)
+	if (perspective_locked)
 	{
 		Transform_Transition::TransformParameters params = transitioner.FinalState().transform;
 		params.head_view_when_positioned = *head_perspective;
@@ -61,7 +61,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 
 	if (!transitioner.TransitionFinished())
 	{
-		if (head_locked_transition_flag)
+		if (perspective_locked_transition_flag)
 		{
 			Transform_Transition::TransformState ts = transitioner.CurrentTransform();
 			ts.transform.SetFromPerspective(head_perspective);
@@ -70,7 +70,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 			//transitioner.Update_ChangeFinalState(&(ts.transform));
 			transitioner.Update_NoTransition(&(ts.transform));
 			
-			head_locked_transition_flag = false;
+			perspective_locked_transition_flag = false;
 		}
 
 		transitioner.Update(currenttime);
@@ -155,12 +155,12 @@ XMFLOAT3 SpatialObject::GetNextPosition()
 	return transitioner.FinalState().transform.position;
 }
 
-void SpatialObject::SetHeadLock(bool lock_to_head)
+void SpatialObject::SetPerspectiveLock(bool lock_to_head)
 {
-	head_locked = lock_to_head;
+	perspective_locked = lock_to_head;
 	if (lock_to_head)
 	{
-		head_locked_transition_flag = true;
+		perspective_locked_transition_flag = true;
 	}
 }
 

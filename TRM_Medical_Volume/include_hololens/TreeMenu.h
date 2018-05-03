@@ -98,7 +98,6 @@ class ImageStreamMenu : public ParentNode
 public:
 	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 	void ModeChange(ButtonType type);
-
 private:
 	std::map<ButtonType, Button*> mode_group;
 };
