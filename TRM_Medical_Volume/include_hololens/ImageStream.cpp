@@ -1058,8 +1058,10 @@ void ImageStream::ButtonAction(long long currenttime, Button* button)
 		break;
 	}
 	case ButtonType::Save:
+		model.SaveScaleFactor();
 		break;
 	case ButtonType::Load:
+		model.LoadScaleFactor();
 		break;
 	}
 }

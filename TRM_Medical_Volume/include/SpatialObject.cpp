@@ -182,6 +182,26 @@ void SpatialObject::SetScaleFactor(float scalefactor)
 	transitioner.ForceAnUpdate();
 }
 
+void SpatialObject::SaveScaleFactor()
+{
+	saved_scale_ratio = scale_ratio;
+}
+
+void SpatialObject::LoadScaleFactor()
+{
+	SetScaleFactor(saved_scale_ratio);
+}
+
+void SpatialObject::RestoreDefaultScaleFactor()
+{
+	SetScaleFactor(default_scale_ratio);
+}
+
+void SpatialObject::SetDefaultScaleFactor(float default_scale)
+{
+	default_scale_ratio = default_scale;
+}
+
 void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 {
 	//TRM_utils::debug("Position set without transition.");

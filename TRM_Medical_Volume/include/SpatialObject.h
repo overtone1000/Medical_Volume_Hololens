@@ -77,7 +77,12 @@ public:
 public:
 	void AdjustScale(float scale_adjustment_factor);
 	void SetScaleFactor(float new_scale_ratio);
+	void SaveScaleFactor();
+	void LoadScaleFactor();
+	void RestoreDefaultScaleFactor();
+	void SetDefaultScaleFactor(float default_scale);
 private:
 	float scale_ratio = 1.0f;
-	
+	float default_scale_ratio = 1.0f;
+	float saved_scale_ratio = 1.0f;
 };
