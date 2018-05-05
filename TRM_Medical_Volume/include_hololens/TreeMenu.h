@@ -34,8 +34,8 @@ public:
 
 	void Render(ID3D11DeviceContext * deviceContext);
 
-	void Show();
-	void Hide();
+	void Show(long long currenttime);
+	void Hide(long long currenttime);
 
 	virtual void ShowChildren() {}; //Empty function filled by derived "ParentNode" class
 	virtual void HideChildren() {}; //Empty function filled by derived "ParentNode" class
@@ -57,6 +57,15 @@ protected:
 
 	static const XMVECTORF32 model_up;
 	static const XMFLOAT3 model_up_f3;
+
+	bool render_transitioning = false;
+	bool fading_out = true;
+	float last_alpha = 0.0f;
+	float start_alpha = 0.0f;
+	long long transition_start_time = 0;
+	long long transition_stop_time = 0;
+	const long long transition_length = 10000;
+	void UpdateAlpha(long long currenttime);
 };
 
 class ParentNode :
@@ -77,8 +86,8 @@ public:
 	//A parent node handles the button action of its own button to display its children
 	void ButtonAction(long long currenttime, Button* button);
 
-	void ShowChildren();
-	void HideChildren();
+	void ShowChildren(long long currenttime);
+	void HideChildren(long long currenttime);
 	void HideOtherGrandchildren(ParentNode* calling_child);
 
 private:

@@ -102,6 +102,15 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 
 	texture_resourceview = texture_base_resourceview;
 
+	const CD3D11_BUFFER_DESC params_buffer_desc(sizeof(rend_params), D3D11_BIND_CONSTANT_BUFFER);
+	DX::ThrowIfFailed(
+		device->CreateBuffer(
+			&params_buffer_desc,
+			nullptr,
+			&rend_params_buffer
+		)
+	);
+
 	//Spatial stuff
 	float radius;
 	radius = params.width / 2.0f;
@@ -200,6 +209,12 @@ void Button::ReleaseResources()
 		texture_toggledon_pressed_resourceview = nullptr;
 	}
 	mesh_texture.Release();
+
+	if (rend_params_buffer)
+	{
+		rend_params_buffer->Release();
+		rend_params_buffer = nullptr;
+	}
 }
 
 void Button::Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* headview)
@@ -251,12 +266,34 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, Perspective
 	
 }
 
+void Button::UpdateBuffers(ID3D11DeviceContext * deviceContext)
+{
+	// Loading is asynchronous. Resources must be created before they can be updated.
+	if (deviceContext != nullptr)
+	{
+		// Update the view and projection matrices.
+		if (rend_params_buffer != nullptr)
+		{
+			deviceContext->UpdateSubresource(
+				rend_params_buffer,
+				0,
+				nullptr,
+				&rend_params,
+				0,
+				0
+			);
+		}
+	}
+}
+
 void Button::Render(ID3D11DeviceContext* deviceContext)
 {
 	if (!(rendering_enabled && resources_initialized))
 	{
 		return;
 	}
+
+	UpdateBuffers(deviceContext);
 
 	SpatialObject::UpdateSpatialBuffer(deviceContext);
 
@@ -277,6 +314,7 @@ void Button::Render(ID3D11DeviceContext* deviceContext)
 	//deviceContext->VSSetConstantBuffers(0, 1, anchor->ModelWorldTransformBuffer());
 	deviceContext->PSSetConstantBuffers(1, 1, view_projection->CurrentViewProjectionTransformBuffer());
 	//deviceContext->PSSetConstantBuffers(2, 1, t3D->get_windowbuffer_pp());
+	deviceContext->PSSetConstantBuffers(2, 1, &rend_params_buffer);
 
 	deviceContext->PSSetShaderResources(0, 1, &texture_resourceview);
 	deviceContext->PSSetSamplers(0, 1, &sampler);
@@ -548,4 +586,10 @@ void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)
 	p.dim2 = XMFLOAT3(-params.width / 2.0f, params.height / 2.0f, 0);
 	planes_to_check.push_back(p);
 	IntersectableObject::SetModelSpacePlanesToCheck(planes_to_check);
+}
+
+void Button::SetAlpha(float alpha)
+{
+	TRM_utils::debug("Alpha is " + TRM_utils::tostring(alpha));
+	rend_params.alpha = alpha;
 }

@@ -1137,7 +1137,7 @@ void Medical_Volume_Hololens::Tapped(SpatialGestureRecognizer ^ sender, SpatialT
 
 void Medical_Volume_Hololens::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
-	menu.Show();
+	menu.Show(args->State->Timestamp->TargetTime.UniversalTime);
 }
 
 void Medical_Volume_Hololens::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
@@ -1150,7 +1150,7 @@ void Medical_Volume_Hololens::SourceReleased(SpatialInteractionManager ^ sender,
 
 void Medical_Volume_Hololens::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
-	menu.Hide();
+	menu.Hide(args->State->Timestamp->TargetTime.UniversalTime);
 }
 
 void Medical_Volume_Hololens::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)

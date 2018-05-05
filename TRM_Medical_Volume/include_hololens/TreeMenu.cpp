@@ -122,20 +122,31 @@ void MenuNode::Render(ID3D11DeviceContext * deviceContext)
 	}
 }
 
-void MenuNode::Show()
+void MenuNode::Show(long long currenttime)
 {
 	enabled = true;
+	render_transitioning = true;
+	fading_out = false;
+	transition_start_time = currenttime;
+	transition_stop_time = transition_start_time + transition_length;
+	start_alpha = last_alpha;
 }
 
-void MenuNode::Hide()
+void MenuNode::Hide(long long currenttime)
 {
-	enabled = false;
+	transition_start_time = currenttime;
+	render_transitioning = true;
+	fading_out = true;
+	transition_stop_time = transition_start_time + transition_length;
+	start_alpha = last_alpha;
 }
 
 void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance)
 {
 	if (enabled)
 	{
+		(UpdateAlpha(currenttime));
+
 		float displacement_distance = (this_node_button->GetObjectScaledRadius()*4.0f + total_displacement_from_anchor);
 		float angle = displacement_distance / head_to_anchor_distance;
 
@@ -179,6 +190,44 @@ Button * MenuNode::GetButton()
 	return this_node_button;
 }
 
+void MenuNode::UpdateAlpha(long long currenttime)
+{
+	if (!render_transitioning)
+	{
+		return;
+	}
+
+	if (currenttime >= transition_stop_time)
+	{
+		if (fading_out) 
+		{ 
+			last_alpha = 0.0f;
+			enabled = false;
+		}
+		else 
+		{ 
+			last_alpha = 1.0f; 
+		}
+		render_transitioning = false;
+	}
+	else
+	{
+		double progress = (double)(currenttime - transition_start_time) / (double)(transition_stop_time - transition_start_time);
+		if (fading_out)
+		{
+			last_alpha = start_alpha*(1.0f - progress);
+		}
+		else
+		{
+			last_alpha = start_alpha*(1.0f - progress) + progress;
+		}
+	}
+
+	if (this_node_button)
+	{
+		this_node_button->SetAlpha(last_alpha);
+	}
+}
 
 ParentNode::ParentNode()
 {
@@ -202,16 +251,16 @@ void ParentNode::ButtonAction(long long currenttime, Button* button)
 	children_displayed = !children_displayed;
 	if (children_displayed)
 	{
-		ShowChildren();
+		ShowChildren(currenttime);
 		parent->HideOtherGrandchildren(this);
 	}
 	else
 	{
-		HideChildren();
+		HideChildren(currenttime);
 	}
 }
 
-void ParentNode::ShowChildren()
+void ParentNode::ShowChildren(long long currenttime)
 {
 	if (this_node_button)
 	{
@@ -219,11 +268,11 @@ void ParentNode::ShowChildren()
 	}
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
-		(*it)->Show();
+		(*it)->Show(currenttime);
 	}
 }
 
-void ParentNode::HideChildren()
+void ParentNode::HideChildren(long long currenttime)
 {
 	if (this_node_button)
 	{
@@ -231,7 +280,7 @@ void ParentNode::HideChildren()
 	}
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
-		(*it)->Hide();
+		(*it)->Hide(currenttime);
 	}
 }
 
@@ -280,7 +329,7 @@ void MedicalVolumeMenu::Test(long long currenttime)
 
 void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ButtonHandler * ui)
 {
-	this->Hide(); //Start off invisible.
+	this->Hide(0); //Start off invisible.
 	this->SetAnchor(anchor);
 	this->SetModelRotationAxis(0.0f);
 

@@ -969,7 +969,7 @@ void ImageStream::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventAr
 
 void ImageStream::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
-	menu.Show();
+	menu.Show(args->State->Timestamp->TargetTime.UniversalTime);
 }
 
 void ImageStream::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
@@ -982,7 +982,7 @@ void ImageStream::SourceReleased(SpatialInteractionManager ^ sender, SpatialInte
 
 void ImageStream::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
-	menu.Hide();
+	menu.Hide(args->State->Timestamp->TargetTime.UniversalTime);
 }
 
 void ImageStream::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)

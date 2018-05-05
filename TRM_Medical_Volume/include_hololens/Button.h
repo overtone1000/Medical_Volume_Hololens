@@ -42,6 +42,7 @@ public:
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
 	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
+	void UpdateBuffers(ID3D11DeviceContext* deviceContext);
 	void Render(ID3D11DeviceContext* deviceContext);
 	ButtonType GetButtonType();
 	bool ToggledOn();
@@ -100,8 +101,21 @@ private:
 		XMFLOAT3 position;
 		XMFLOAT2 texture;
 	};
+	
 	Mesh<VertexType_tex> mesh_texture;
 	void InitializeMesh(ID3D11Device * device, ButtonParameters params);
 
-	//PerspectiveTransform model_pt;
+
+	//Fade transitions
+private:
+	struct RenderingParameters
+	{
+		float alpha;
+		XMFLOAT3 buffer;
+	};
+	RenderingParameters rend_params{ 0.0f, XMFLOAT3(0.0f,0.0f,0.0f) };
+	ID3D11Buffer * rend_params_buffer;
+
+public:
+	void SetAlpha(float alpha);
 };
