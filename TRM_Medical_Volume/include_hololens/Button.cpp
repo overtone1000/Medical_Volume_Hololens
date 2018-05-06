@@ -590,6 +590,5 @@ void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)
 
 void Button::SetAlpha(float alpha)
 {
-	TRM_utils::debug("Alpha is " + TRM_utils::tostring(alpha));
 	rend_params.alpha = alpha;
 }

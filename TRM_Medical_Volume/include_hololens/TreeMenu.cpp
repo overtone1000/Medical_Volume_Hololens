@@ -89,6 +89,18 @@ void ParentNode::Format(float angle_between)
 	}
 }
 
+void ParentNode::Show(long long currenttime)
+{
+	MenuNode::Show(currenttime);
+	ShowChildren(currenttime); //The parent node has to show all its children when it is shown.
+}
+
+void ParentNode::Hide(long long currenttime)
+{
+	MenuNode::Hide(currenttime);
+	HideChildren(currenttime); //The parent node has to hide all its children when it is hidden
+}
+
 void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
 {
 	if (enabled)
@@ -252,7 +264,7 @@ void ParentNode::ButtonAction(long long currenttime, Button* button)
 	if (children_displayed)
 	{
 		ShowChildren(currenttime);
-		parent->HideOtherGrandchildren(this);
+		parent->HideNeices(currenttime, this);
 	}
 	else
 	{
@@ -284,13 +296,13 @@ void ParentNode::HideChildren(long long currenttime)
 	}
 }
 
-void ParentNode::HideOtherGrandchildren(ParentNode * calling_child)
+void ParentNode::HideNeices(long long currenttime, ParentNode * calling_child)
 {
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		if((*it)!= calling_child)
 		{
-			(*it)->HideChildren();
+			(*it)->HideChildren(currenttime);
 		}
 	}
 }

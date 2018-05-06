@@ -34,11 +34,13 @@ public:
 
 	void Render(ID3D11DeviceContext * deviceContext);
 
+	probably need to separate showing children and enabling children
+
 	void Show(long long currenttime);
 	void Hide(long long currenttime);
 
-	virtual void ShowChildren() {}; //Empty function filled by derived "ParentNode" class
-	virtual void HideChildren() {}; //Empty function filled by derived "ParentNode" class
+	virtual void ShowChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
+	virtual void HideChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
 	virtual void Format(float angle_between) {};  //Empty function filled by derived "ParentNode" class
 
 	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
@@ -64,10 +66,11 @@ protected:
 	float start_alpha = 0.0f;
 	long long transition_start_time = 0;
 	long long transition_stop_time = 0;
-	const long long transition_length = 10000;
+	const long long transition_length = 10000000;
 	void UpdateAlpha(long long currenttime);
 };
 
+//This is the origin node for an entire menu.
 class ParentNode :
 	public MenuNode,
 	public ButtonHandler
@@ -81,6 +84,9 @@ public:
 	void AddChildNode(MenuNode* newnode);
 	void Format(float angle_between);
 
+	void Show(long long currenttime);
+	void Hide(long long currenttime);
+
 	void Update(long long currenttime, PerspectiveTransform* headview);
 
 	//A parent node handles the button action of its own button to display its children
@@ -88,7 +94,7 @@ public:
 
 	void ShowChildren(long long currenttime);
 	void HideChildren(long long currenttime);
-	void HideOtherGrandchildren(ParentNode* calling_child);
+	void HideNeices(long long currenttime, ParentNode* calling_child);
 
 private:
 	bool children_displayed = false;
