@@ -91,14 +91,26 @@ void ParentNode::Format(float angle_between)
 
 void ParentNode::Show(long long currenttime)
 {
-	MenuNode::Show(currenttime);
-	ShowChildren(currenttime); //The parent node has to show all its children when it is shown.
+	MenuNode::Show(currenttime); //The parent node should enable itself when shown
+	if (children_displayed)
+	{
+		//The parent node has to show all its children when it is shown.
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			(*it)->Show(currenttime);
+		}
+	}
 }
 
 void ParentNode::Hide(long long currenttime)
 {
+	TRM_utils::debug("ParentNode hide function called.");
 	MenuNode::Hide(currenttime);
-	HideChildren(currenttime); //The parent node has to hide all its children when it is hidden
+	//The parent node has to hide all its children when it is hidden
+	for (auto it = children.begin(); it != children.end(); it++)
+	{
+		(*it)->Hide(currenttime);
+	}
 }
 
 void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
@@ -132,6 +144,17 @@ void MenuNode::Render(ID3D11DeviceContext * deviceContext)
 			(*it)->Render(deviceContext);
 		}
 	}
+}
+
+//void MenuNode::Enable(long long currenttime)
+//{
+//	enabled = true;
+//	MenuNode::Show(currenttime); //Don't call overloaded version of show here or it will loop infintely.
+//}
+
+bool MenuNode::Enabled()
+{
+	return enabled;
 }
 
 void MenuNode::Show(long long currenttime)
@@ -214,7 +237,10 @@ void MenuNode::UpdateAlpha(long long currenttime)
 		if (fading_out) 
 		{ 
 			last_alpha = 0.0f;
-			enabled = false;
+			if (AllChildrenDisabled())
+			{
+				enabled = false;
+			}
 		}
 		else 
 		{ 
@@ -238,6 +264,10 @@ void MenuNode::UpdateAlpha(long long currenttime)
 	if (this_node_button)
 	{
 		this_node_button->SetAlpha(last_alpha);
+		if (this_node_button->GetButtonType() == ButtonTypes::Move)
+		{
+			TRM_utils::debug("Alpha is " + TRM_utils::tostring(last_alpha));
+		}
 	}
 }
 
@@ -263,8 +293,14 @@ void ParentNode::ButtonAction(long long currenttime, Button* button)
 	children_displayed = !children_displayed;
 	if (children_displayed)
 	{
-		ShowChildren(currenttime);
-		parent->HideNeices(currenttime, this);
+		if (parent->HideNeices(currenttime, this)) //Hide adjacent node children first
+		{
+			ShowChildren(currenttime); //If no hiding needed, show this node's children right away
+		}
+		else
+		{
+			ShowChildren(currenttime + MenuNode::transition_length); //Otherwise, when the hiding is over, show this node's children
+		}
 	}
 	else
 	{
@@ -272,12 +308,38 @@ void ParentNode::ButtonAction(long long currenttime, Button* button)
 	}
 }
 
+bool ParentNode::AllChildrenDisabled()
+{
+	for (auto it = children.begin(); it != children.end(); it++)
+	{
+		if ((*it)->Enabled())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool ParentNode::ChildrenDisplayed()
+{
+	return children_displayed;
+}
+
+//void ParentNode::EnableChildren(long long currenttime)
+//{
+//	//if (this_node_button)
+//	//{
+//	//	this_node_button->SetToggle(true);
+//	//}
+//	for (auto it = children.begin(); it != children.end(); it++)
+//	{
+//		(*it)->Show(currenttime);
+//	}
+//}
+
 void ParentNode::ShowChildren(long long currenttime)
 {
-	if (this_node_button)
-	{
-		this_node_button->SetToggle(true);
-	}
+	children_displayed = true;
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		(*it)->Show(currenttime);
@@ -286,25 +348,37 @@ void ParentNode::ShowChildren(long long currenttime)
 
 void ParentNode::HideChildren(long long currenttime)
 {
-	if (this_node_button)
-	{
-		this_node_button->SetToggle(false);
-	}
+	children_displayed = false;
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		(*it)->Hide(currenttime);
 	}
+
 }
 
-void ParentNode::HideNeices(long long currenttime, ParentNode * calling_child)
+bool ParentNode::HideNeices(long long currenttime, ParentNode * calling_child)
 {
+	bool retval = true;
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		if((*it)!= calling_child)
 		{
+			if (!(*it)->AllChildrenDisabled() || (*it)->ChildrenDisplayed())
+			{
+				retval = false;
+			}
+
+			//Change the button appearance
+			if ((*it)->GetButton())
+			{
+				(*it)->GetButton()->SetToggle(false);
+			}
+
+			//Then hide the children
 			(*it)->HideChildren(currenttime);
 		}
 	}
+	return retval;
 }
 
 
@@ -407,4 +481,12 @@ void ImageStreamMenu::ModeChange(ButtonType type)
 		{ it->second->SetToggle(false); } 
 		//Don't need to toggle the selected button to true; it does that itself
 	}
+}
+
+void OriginNode::Show(long long currenttime)
+{
+	//The OriginNode always has to enable its children when it is shown.
+	MenuNode::Show(currenttime);
+	children_displayed = true;
+	ShowChildren(currenttime);
 }

@@ -34,11 +34,14 @@ public:
 
 	void Render(ID3D11DeviceContext * deviceContext);
 
-	probably need to separate showing children and enabling children
+	//void Enable(long long currenttime);
+	bool Enabled();
+	virtual void Show(long long currenttime); //These functions need to be virtual for overloading in ParentNode
+	virtual void Hide(long long currenttime); //These functions need to be virtual for overloading in ParentNode
 
-	void Show(long long currenttime);
-	void Hide(long long currenttime);
-
+	virtual bool AllChildrenDisabled() { return true; }  //These functions need to be virtual for overloading in ParentNode
+	virtual bool ChildrenDisplayed() { return false; } //These functions need to be virtual for overloading in ParentNode
+	//virtual void EnableChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
 	virtual void ShowChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
 	virtual void HideChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
 	virtual void Format(float angle_between) {};  //Empty function filled by derived "ParentNode" class
@@ -66,11 +69,11 @@ protected:
 	float start_alpha = 0.0f;
 	long long transition_start_time = 0;
 	long long transition_stop_time = 0;
-	const long long transition_length = 10000000;
+	const long long transition_length = 3E6; //0.3 s
 	void UpdateAlpha(long long currenttime);
 };
 
-//This is the origin node for an entire menu.
+//This is a node that can have children
 class ParentNode :
 	public MenuNode,
 	public ButtonHandler
@@ -92,23 +95,34 @@ public:
 	//A parent node handles the button action of its own button to display its children
 	void ButtonAction(long long currenttime, Button* button);
 
+	bool AllChildrenDisabled();
+	bool ChildrenDisplayed();
+	//void EnableChildren(long long currenttime);
 	void ShowChildren(long long currenttime);
 	void HideChildren(long long currenttime);
-	void HideNeices(long long currenttime, ParentNode* calling_child);
+	bool HideNeices(long long currenttime, ParentNode* calling_child); //returns true if all are already hidden
 
-private:
+protected:
 	bool children_displayed = false;
 	ParentNode* parent;
 };
 
-class MedicalVolumeMenu : public ParentNode
+//This is the origin node for an entire menu.
+class OriginNode :
+	public ParentNode
+{
+public:
+	void Show(long long currenttime);
+};
+
+class MedicalVolumeMenu : public OriginNode
 {	
 public:
 	void InitializeVolumeMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
 	void Test(long long currenttime);
 };
 
-class ImageStreamMenu : public ParentNode
+class ImageStreamMenu : public OriginNode
 {
 public:
 	void InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject* anchor, ButtonHandler* ui);
