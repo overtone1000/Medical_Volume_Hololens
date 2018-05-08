@@ -12,7 +12,7 @@ class MenuNode
 public:
 	//Create a basic menu node
 	MenuNode();
-	
+
 	struct NodeButtonInitialization
 	{
 		ID3D11Device* device;
@@ -36,14 +36,15 @@ public:
 
 	//void Enable(long long currenttime);
 	bool Enabled();
-	virtual void Show(long long currenttime); //These functions need to be virtual for overloading in ParentNode
-	virtual void Hide(long long currenttime); //These functions need to be virtual for overloading in ParentNode
+	virtual long long Show(long long currenttime); //These functions need to be virtual for overloading in ParentNode
+	virtual long long Hide(long long currenttime); //These functions need to be virtual for overloading in ParentNode
 
+	virtual void SetChildrenDisplayed(bool display_children) {};  //These functions need to be virtual for overloading in ParentNode
 	virtual bool AllChildrenDisabled() { return true; }  //These functions need to be virtual for overloading in ParentNode
 	virtual bool ChildrenDisplayed() { return false; } //These functions need to be virtual for overloading in ParentNode
 	//virtual void EnableChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
-	virtual void ShowChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
-	virtual void HideChildren(long long currenttime) {}; //Empty function filled by derived "ParentNode" class
+	virtual long long  ShowChildren(long long currenttime) { return currenttime; }; //Empty function filled by derived "ParentNode" class
+	virtual long long  HideChildren(long long currenttime) { return currenttime; }; //Empty function filled by derived "ParentNode" class
 	virtual void Format(float angle_between) {};  //Empty function filled by derived "ParentNode" class
 
 	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
@@ -87,8 +88,8 @@ public:
 	void AddChildNode(MenuNode* newnode);
 	void Format(float angle_between);
 
-	void Show(long long currenttime);
-	void Hide(long long currenttime);
+	long long Show(long long currenttime);
+	long long Hide(long long currenttime);
 
 	void Update(long long currenttime, PerspectiveTransform* headview);
 
@@ -98,9 +99,10 @@ public:
 	bool AllChildrenDisabled();
 	bool ChildrenDisplayed();
 	//void EnableChildren(long long currenttime);
-	void ShowChildren(long long currenttime);
-	void HideChildren(long long currenttime);
-	bool HideNeices(long long currenttime, ParentNode* calling_child); //returns true if all are already hidden
+	void SetChildrenDisplayed(bool display_children);
+	long long ShowChildren(long long currenttime);
+	long long HideChildren(long long currenttime);
+	long long  HideNeices(long long currenttime, ParentNode* calling_child); //returns true if all are already hidden
 
 protected:
 	bool children_displayed = false;
@@ -112,7 +114,7 @@ class OriginNode :
 	public ParentNode
 {
 public:
-	void Show(long long currenttime);
+	long long Show(long long currenttime);
 };
 
 class MedicalVolumeMenu : public OriginNode

@@ -33,7 +33,7 @@ float4 main(PixelInputType input) : SV_TARGET
 {
 	float4 retval = shaderTexture.Sample(SampleType, input.tex);
 	retval[3] *= alpha;
-	if (retval[3] == 0.0f)
+	if (retval[3] <= 0.0f)
 	{
 		discard;
 	}

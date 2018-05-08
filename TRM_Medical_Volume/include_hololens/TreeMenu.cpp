@@ -89,28 +89,26 @@ void ParentNode::Format(float angle_between)
 	}
 }
 
-void ParentNode::Show(long long currenttime)
+long long ParentNode::Show(long long currenttime)
 {
-	MenuNode::Show(currenttime); //The parent node should enable itself when shown
+	long long retval = MenuNode::Show(currenttime); //The parent node should enable itself when shown
 	if (children_displayed)
 	{
 		//The parent node has to show all its children when it is shown.
-		for (auto it = children.begin(); it != children.end(); it++)
-		{
-			(*it)->Show(currenttime);
-		}
+		retval = ShowChildren(currenttime);
 	}
+	return retval; //return the time the transition is finished
 }
 
-void ParentNode::Hide(long long currenttime)
+long long ParentNode::Hide(long long currenttime)
 {
-	TRM_utils::debug("ParentNode hide function called.");
-	MenuNode::Hide(currenttime);
-	//The parent node has to hide all its children when it is hidden
-	for (auto it = children.begin(); it != children.end(); it++)
+	long long retval = MenuNode::Hide(currenttime);
+	if (children_displayed)
 	{
-		(*it)->Hide(currenttime);
+		//The parent node has to hide all its children when it is hidden.
+		retval = HideChildren(currenttime);
 	}
+	return retval; //return the time the transition is finished
 }
 
 void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
@@ -157,7 +155,7 @@ bool MenuNode::Enabled()
 	return enabled;
 }
 
-void MenuNode::Show(long long currenttime)
+long long MenuNode::Show(long long currenttime)
 {
 	enabled = true;
 	render_transitioning = true;
@@ -165,15 +163,19 @@ void MenuNode::Show(long long currenttime)
 	transition_start_time = currenttime;
 	transition_stop_time = transition_start_time + transition_length;
 	start_alpha = last_alpha;
+
+	return transition_stop_time; //return the time the transition is finished
 }
 
-void MenuNode::Hide(long long currenttime)
+long long MenuNode::Hide(long long currenttime)
 {
 	transition_start_time = currenttime;
 	render_transitioning = true;
 	fading_out = true;
 	transition_stop_time = transition_start_time + transition_length;
 	start_alpha = last_alpha;
+
+	return transition_stop_time; //return the time the transition is finished
 }
 
 void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance)
@@ -261,13 +263,18 @@ void MenuNode::UpdateAlpha(long long currenttime)
 		}
 	}
 
+	if (last_alpha > 1.0)
+	{
+		last_alpha = 1.0f;
+	}
+	else if (last_alpha < 0.0f)
+	{
+		last_alpha = 0.0f;
+	}
+
 	if (this_node_button)
 	{
 		this_node_button->SetAlpha(last_alpha);
-		if (this_node_button->GetButtonType() == ButtonTypes::Move)
-		{
-			TRM_utils::debug("Alpha is " + TRM_utils::tostring(last_alpha));
-		}
 	}
 }
 
@@ -293,14 +300,8 @@ void ParentNode::ButtonAction(long long currenttime, Button* button)
 	children_displayed = !children_displayed;
 	if (children_displayed)
 	{
-		if (parent->HideNeices(currenttime, this)) //Hide adjacent node children first
-		{
-			ShowChildren(currenttime); //If no hiding needed, show this node's children right away
-		}
-		else
-		{
-			ShowChildren(currenttime + MenuNode::transition_length); //Otherwise, when the hiding is over, show this node's children
-		}
+		long long sibling_hiding_time = parent->HideNeices(currenttime, this);
+		ShowChildren(sibling_hiding_time); //If no hiding needed, show this node's children right away
 	}
 	else
 	{
@@ -337,45 +338,64 @@ bool ParentNode::ChildrenDisplayed()
 //	}
 //}
 
-void ParentNode::ShowChildren(long long currenttime)
+void ParentNode::SetChildrenDisplayed(bool display_children)
 {
-	children_displayed = true;
-	for (auto it = children.begin(); it != children.end(); it++)
-	{
-		(*it)->Show(currenttime);
-	}
+	children_displayed = display_children;
 }
 
-void ParentNode::HideChildren(long long currenttime)
+long long  ParentNode::ShowChildren(long long currenttime)
 {
-	children_displayed = false;
+	long long retval = currenttime;
+	long long next_time = currenttime;
+	long long split = transition_length / (children.size()-1);
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
-		(*it)->Hide(currenttime);
+		long long child_result = (*it)->Show(next_time);
+		next_time += split;
+		if (child_result > retval)
+		{
+			retval = child_result;
+		}
 	}
-
+	return retval; //Return the time the transition is finished
 }
 
-bool ParentNode::HideNeices(long long currenttime, ParentNode * calling_child)
+long long  ParentNode::HideChildren(long long currenttime)
 {
-	bool retval = true;
+	long long retval = currenttime;
+	long long next_time = currenttime;
+	long long split = transition_length / (children.size() - 1);
+	for (auto it = children.begin(); it != children.end(); it++)
+	{
+		long long child_result = (*it)->Hide(next_time);
+		next_time += split;
+		if (child_result > retval)
+		{
+			retval = child_result;
+		}
+	}
+	return retval; //Return the time the transition is finished
+}
+
+long long ParentNode::HideNeices(long long currenttime, ParentNode * calling_child)
+{
+	long long retval = currenttime;
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		if((*it)!= calling_child)
 		{
-			if (!(*it)->AllChildrenDisabled() || (*it)->ChildrenDisplayed())
+			if ((*it)->ChildrenDisplayed())
 			{
-				retval = false;
-			}
+				(*it)->SetChildrenDisplayed(false);
 
-			//Change the button appearance
-			if ((*it)->GetButton())
-			{
-				(*it)->GetButton()->SetToggle(false);
-			}
+				retval = (*it)->HideChildren(retval);
 
-			//Then hide the children
-			(*it)->HideChildren(currenttime);
+				//Change the button appearance
+				if ((*it)->GetButton())
+				{
+					(*it)->GetButton()->SetToggle(false);
+				}
+			}
 		}
 	}
 	return retval;
@@ -483,10 +503,10 @@ void ImageStreamMenu::ModeChange(ButtonType type)
 	}
 }
 
-void OriginNode::Show(long long currenttime)
+long long OriginNode::Show(long long currenttime)
 {
 	//The OriginNode always has to enable its children when it is shown.
 	MenuNode::Show(currenttime);
-	children_displayed = true;
-	ShowChildren(currenttime);
+	SetChildrenDisplayed(true);
+	return ShowChildren(currenttime);
 }
