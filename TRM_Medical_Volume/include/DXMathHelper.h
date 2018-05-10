@@ -8,7 +8,8 @@ using namespace DirectX;
 
 namespace DXMathHelper
 {
-	const double PI = 3.1415926535897;
+	
+
 	bool float_equal(float val1, float val2, float epsilon);
 	bool xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon);
 	void xmfloat3_copy(XMFLOAT3* from, XMFLOAT3* to);
@@ -34,5 +35,19 @@ namespace DXMathHelper
 	XMFLOAT3 Transform(XMFLOAT3 from_vector, XMMATRIX* transform);
 	float PointPlaneDistance(XMFLOAT3 v, XMFLOAT3 plane_p[3]);
 	bool LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane_p[3], XMFLOAT3* result);
+
+	namespace Constants
+	{
+		namespace Universal
+		{
+			const double PI = 3.1415926535897;
+			const XMFLOAT3 origin(0, 0, 0);
+		}
+		namespace RightHandedCoordinateSystem
+		{
+			const XMFLOAT3 up(0, -1, 0);
+			const XMFLOAT3 forward(0, 0, 1);
+		}
+	}
 };
 

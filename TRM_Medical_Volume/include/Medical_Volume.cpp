@@ -773,7 +773,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 	XMFLOAT3 init;
 	XMFLOAT3 final;
 
-	slice_status.current_texturespacedistance = (float)(1.0 - cos(sectionfraction*DXMathHelper::PI / 2));
+	slice_status.current_texturespacedistance = (float)(1.0 - cos(sectionfraction*DXMathHelper::Constants::Universal::PI / 2));
 
 	//TRM_utils::debug(TRM_utils::tostring(section_sinusoidal));
 	std::string debug;

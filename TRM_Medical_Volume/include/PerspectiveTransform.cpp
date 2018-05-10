@@ -21,13 +21,33 @@ void PerspectiveTransform::CalculateTransforms()
 	XMVECTOR v_forward = XMLoadFloat3(&forward);
 	XMVECTOR v_up = XMLoadFloat3(&up);
 
+	if (XMVector3Equal(v_forward, XMVectorZero()))
+	{
+		v_forward.m128_f32[1] = FLT_MIN; //Perturb if zero
+	}
+	if (XMVector3Equal(v_up, XMVectorZero()))
+	{
+		v_up.m128_f32[1] = FLT_MIN; //Perturb if zero
+	}
+	int count = 0;
+	while (XMVector3AngleBetweenVectors(v_forward, v_up).m128_f32[0] == 0.0f)
+	{
+		v_up.m128_f32[1] += FLT_MIN*10; //perturb if they are parallel
+		if (count > 3)
+		{
+			return;
+		}
+		count++;
+	}
+
 	rotationTransform = XMMatrixLookAtRH(zero, v_forward, v_up);
 	inverse_rotationTransform = XMMatrixInverse(nullptr, rotationTransform);
 
 	XMVECTOR v_perspective_origin = XMLoadFloat3(&perspective_origin);
-	XMVECTOR focus_vec = XMVectorAdd(v_perspective_origin, v_forward);
+	//XMVECTOR focus_vec = XMVectorAdd(v_perspective_origin, v_forward);
 
-	perspectiveTransform = XMMatrixLookAtRH(v_perspective_origin, focus_vec, v_up);
+	//perspectiveTransform = XMMatrixLookAtRH(v_perspective_origin, focus_vec, v_up); //I think this is incorrect use of this function
+	perspectiveTransform = XMMatrixLookAtRH(v_perspective_origin, v_forward, v_up); //This should be right, but isn't
 	inverse_PerspectiveTransform = XMMatrixInverse(nullptr, perspectiveTransform);
 }
 

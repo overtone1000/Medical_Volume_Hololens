@@ -115,6 +115,7 @@ class OriginNode :
 {
 public:
 	long long Show(long long currenttime);
+	void Update(long long currenttime, PerspectiveTransform * headview);
 };
 
 class MedicalVolumeMenu : public OriginNode

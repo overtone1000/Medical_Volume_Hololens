@@ -123,7 +123,7 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 	else if (start.time == stop.time) { along = 1.0f; }
 
 	//TRM_utils::debug("Along=" + TRM_utils::tostring((float)along));
-	along = (float)((sin(along*DXMathHelper::PI - DXMathHelper::PI / 2.0) + 1.0) / 2.0);
+	along = (float)((sin(along*DXMathHelper::Constants::Universal::PI - DXMathHelper::Constants::Universal::PI / 2.0) + 1.0) / 2.0);
 	//TRM_utils::debug("SinAlong=" + TRM_utils::tostring((float)along));
 
 	//TRM_utils::debug("This  =" + TRM_utils::tostring(thistime));

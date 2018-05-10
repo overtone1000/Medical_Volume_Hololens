@@ -42,9 +42,12 @@ public:
 	XMFLOAT3 GetNextPosition();
 
 	//Other
+	void UpdateHeadToObject(XMFLOAT3 head_position);
+	XMFLOAT3 HeadToObject();
 	void SetPerspectiveLock(bool lock_to_head);
 
 private:
+	XMFLOAT3 head_to_object = XMFLOAT3(0,0,0);
 	bool perspective_locked_transition_flag = false;
 	bool perspective_locked = false;
 	Transform_Transition::TransformState current_transition_state;
@@ -81,6 +84,7 @@ public:
 	void LoadScaleFactor();
 	void RestoreDefaultScaleFactor();
 	void SetDefaultScaleFactor(float default_scale);
+
 private:
 	float scale_ratio = 1.0f;
 	float default_scale_ratio = 1.0f;

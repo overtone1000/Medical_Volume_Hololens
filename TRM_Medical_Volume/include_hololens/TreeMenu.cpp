@@ -117,8 +117,10 @@ void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
 	{
 		XMVECTOR anchor_position = XMLoadFloat3(&XMFLOAT3(anchor->GetCurrentTransform().transform.position));
 		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
+
 		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
 		XMVECTOR length = XMVector3Length(difference);
+
 		float distance_to_anchor;
 		XMStoreFloat(&distance_to_anchor, length);
 
@@ -347,7 +349,7 @@ long long  ParentNode::ShowChildren(long long currenttime)
 {
 	long long retval = currenttime;
 	long long next_time = currenttime;
-	long long split = transition_length / (children.size()-1);
+	long long split = transition_length / children.size();
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		long long child_result = (*it)->Show(next_time);
@@ -509,4 +511,29 @@ long long OriginNode::Show(long long currenttime)
 	MenuNode::Show(currenttime);
 	SetChildrenDisplayed(true);
 	return ShowChildren(currenttime);
+}
+
+void OriginNode::Update(long long currenttime, PerspectiveTransform * headview)
+{
+	if (enabled)
+	{
+		XMVECTOR anchor_position = XMLoadFloat3(&XMFLOAT3(anchor->GetCurrentTransform().transform.position));
+		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
+
+		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
+		XMVECTOR length = XMVector3Length(difference);
+
+		float distance_to_anchor;
+		XMStoreFloat(&distance_to_anchor, length);
+
+		//OriginNode needs to fix headview so that the menu doesn't rotate with head rotation.
+		//This isn't working.
+		//PerspectiveTransform modified_head_view(headview->GetOrigin(), anchor->HeadToObject(), DXMathHelper::Constants::RightHandedCoordinateSystem::up);
+
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			//(*it)->Update(currenttime, &modified_head_view, anchor->GetObjectScaledRadius(), distance_to_anchor);
+			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
+		}
+	}
 }

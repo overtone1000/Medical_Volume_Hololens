@@ -19,9 +19,9 @@ public:
 	*/
 private:
 	static const XMVECTOR zero;
-	XMFLOAT3 perspective_origin = { 0,0,0 };
-	XMFLOAT3 forward = { 0, 0, 1 };
-	XMFLOAT3 up = { 0, -1, 0 };
+	XMFLOAT3 perspective_origin = DXMathHelper::Constants::Universal::origin;
+	XMFLOAT3 forward = DXMathHelper::Constants::RightHandedCoordinateSystem::forward;
+	XMFLOAT3 up = DXMathHelper::Constants::RightHandedCoordinateSystem::up;
 	XMMATRIX perspectiveTransform=XMMatrixIdentity();
 	XMMATRIX inverse_PerspectiveTransform = XMMatrixIdentity();
 	XMMATRIX rotationTransform = XMMatrixIdentity();
