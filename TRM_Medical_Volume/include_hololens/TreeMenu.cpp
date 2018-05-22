@@ -2,7 +2,6 @@
 #include "TreeMenu.h"
 
 const XMVECTORF32 MenuNode::model_up = { 0,-1,0,1 };
-const XMFLOAT3 MenuNode::model_up_f3(0, -1, 0);
 
 MenuNode::MenuNode()
 {
@@ -213,7 +212,7 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		//new_forward_f3 = XMFLOAT3(0, 0, 1);
 		//head_position_f3 = XMFLOAT3(0, 0, 0);
 		
-		new_model_pt.Set(head_position_f3, new_forward_f3, model_up_f3);
+		new_model_pt.Set(head_position_f3, new_forward_f3, DXMathHelper::Constants::RightHandedCoordinateSystem::up);
 		
 		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
 

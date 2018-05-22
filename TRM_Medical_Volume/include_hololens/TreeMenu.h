@@ -62,7 +62,6 @@ protected:
 	std::vector<MenuNode*> children;
 
 	static const XMVECTORF32 model_up;
-	static const XMFLOAT3 model_up_f3;
 
 	bool render_transitioning = false;
 	bool fading_out = true;
@@ -70,7 +69,7 @@ protected:
 	float start_alpha = 0.0f;
 	long long transition_start_time = 0;
 	long long transition_stop_time = 0;
-	const long long transition_length = 3E6; //0.3 s
+	const long long transition_length = 150E4; //1E4 is a ms
 	void UpdateAlpha(long long currenttime);
 };
 

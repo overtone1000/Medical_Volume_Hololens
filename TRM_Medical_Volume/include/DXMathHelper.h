@@ -43,10 +43,19 @@ namespace DXMathHelper
 			const double PI = 3.1415926535897;
 			const XMFLOAT3 origin(0, 0, 0);
 		}
-		namespace RightHandedCoordinateSystem
+		namespace RightHandedCoordinateSystem //This is for the HoloLens (https://docs.microsoft.com/en-us/windows/mixed-reality/coordinate-systems)
 		{
+			//These are wrong, but there are some portions of the left handed coordinate system embedded in other classes
 			const XMFLOAT3 up(0, -1, 0);
 			const XMFLOAT3 forward(0, 0, 1);
+
+			//These are correct per the reference above
+			//const XMFLOAT3 up(0, 1, 0);
+			//const XMFLOAT3 down(0, -1, 0);
+			//const XMFLOAT3 forward(0, 0, -1);
+			//const XMFLOAT3 backward(0, 0, 1);
+			//const XMFLOAT3 right(1, 0, 0);
+			//const XMFLOAT3 left(-1, 0, 0);
 		}
 	}
 };
