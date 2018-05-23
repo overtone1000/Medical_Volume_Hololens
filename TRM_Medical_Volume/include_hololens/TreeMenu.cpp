@@ -214,6 +214,9 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		
 		new_model_pt.Set(head_position_f3, new_forward_f3, DXMathHelper::Constants::RightHandedCoordinateSystem::up);
 		
+		//new_model_pt.Set(head_position_f3, new_forward_f3, headview->GetUp());
+		
+
 		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
 
 		for (auto it = children.begin(); it != children.end(); it++)
@@ -516,22 +519,19 @@ void OriginNode::Update(long long currenttime, PerspectiveTransform * headview)
 {
 	if (enabled)
 	{
-		XMVECTOR anchor_position = XMLoadFloat3(&XMFLOAT3(anchor->GetCurrentTransform().transform.position));
-		XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
+		//XMVECTOR anchor_position = XMLoadFloat3(&XMFLOAT3(anchor->GetCurrentTransform().transform.position));
+		//XMVECTOR head_position = XMLoadFloat3(&(headview->GetOrigin()));
 
-		XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
-		XMVECTOR length = XMVector3Length(difference);
+		//XMVECTOR difference = XMVectorSubtract(anchor_position, head_position);
+		//XMVECTOR length = XMVector3Length(difference);
 
-		float distance_to_anchor;
-		XMStoreFloat(&distance_to_anchor, length);
+		//float distance_to_anchor;
+		//XMStoreFloat(&distance_to_anchor, length);
 
-		//OriginNode needs to fix headview so that the menu doesn't rotate with head rotation.
-		//This isn't working.
-		//PerspectiveTransform modified_head_view(headview->GetOrigin(), anchor->HeadToObject(), DXMathHelper::Constants::RightHandedCoordinateSystem::up);
+		float distance_to_anchor = DXMathHelper::xmfloat3_length(anchor->HeadToObject());
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			//(*it)->Update(currenttime, &modified_head_view, anchor->GetObjectScaledRadius(), distance_to_anchor);
 			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
 		}
 	}
