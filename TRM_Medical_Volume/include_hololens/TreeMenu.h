@@ -47,7 +47,7 @@ public:
 	virtual long long  HideChildren(long long currenttime) { return currenttime; }; //Empty function filled by derived "ParentNode" class
 	virtual void Format(float angle_between) {};  //Empty function filled by derived "ParentNode" class
 
-	void Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
+	void Update(long long currenttime, SpatialObject* parent_anchor, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance);
 	Button* GetButton();
 
 protected:

@@ -14,7 +14,7 @@ private:
 	bool attached_to_head = false;
 	float distance_from_head = 0.5f;
 
-	float distance_from_head_coefficient = 10.0f;
+	float distance_from_head_coefficient = -1.0f;
 	float slice_position_coefficient = 1.0f;
 	float scaling_coefficient = 0.1f;
 	float rotation_coefficient = XM_PI/2.0f;

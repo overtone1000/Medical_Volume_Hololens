@@ -41,7 +41,7 @@ public:
 
 	void SetAnchor(SpatialObject* anchor);
 	void ReleaseResources();
-	void Update(long long currenttime, XMFLOAT3 button_position, PerspectiveTransform* modelview, PerspectiveTransform* pt);
+	void Update(long long currenttime, XMFLOAT3 button_position, SpatialObject* anchor, PerspectiveTransform* modelview, PerspectiveTransform* pt);
 	void UpdateBuffers(ID3D11DeviceContext* deviceContext);
 	void Render(ID3D11DeviceContext* deviceContext);
 	ButtonType GetButtonType();

@@ -58,7 +58,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 		params.head_view_when_positioned = *head_perspective;
 
 		//Change this so that it doesn't rotate with the head. This has the problem of using head_to_object before it's updated, but this will just cause a little lag.
-		params.head_view_when_positioned.Set(head_perspective->GetOrigin(), HeadToObject(), DXMathHelper::Constants::RightHandedCoordinateSystem::up);
+		params.head_view_when_positioned.Set(head_perspective->GetOrigin(), HeadToObject(), DXMathHelper::xmfloat3_component_multiply(DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
 		transitioner.Update_ChangeFinalState(&params);
 	}
 
@@ -78,9 +78,6 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 
 		transitioner.Update(currenttime);
 		current_transition_state = transitioner.CurrentTransform();
-
-		//Store the vector from the head to the object.
-		UpdateHeadToObject(head_perspective->GetOrigin());
 		
 		if (!Transform_Transition::ParametersValid(&current_transition_state.transform))
 		{
@@ -128,6 +125,9 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 
 		update_transform_buffer = true;
 	}
+
+	//Store the vector from the head to the object. This needs to happen every frame.
+	UpdateHeadToObject(head_perspective->GetOrigin());
 }
 
 XMFLOAT3 SpatialObject::GetObjectCenter()

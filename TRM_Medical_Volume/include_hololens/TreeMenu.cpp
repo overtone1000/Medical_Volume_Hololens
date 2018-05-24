@@ -125,7 +125,7 @@ void ParentNode::Update(long long currenttime, PerspectiveTransform * headview)
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
+			(*it)->Update(currenttime, anchor, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
 		}
 	}
 }
@@ -179,7 +179,7 @@ long long MenuNode::Hide(long long currenttime)
 	return transition_stop_time; //return the time the transition is finished
 }
 
-void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance)
+void MenuNode::Update(long long currenttime, SpatialObject* parent_anchor, PerspectiveTransform * headview, float total_displacement_from_anchor, float head_to_anchor_distance)
 {
 	if (enabled)
 	{
@@ -217,11 +217,11 @@ void MenuNode::Update(long long currenttime, PerspectiveTransform * headview, fl
 		//new_model_pt.Set(head_position_f3, new_forward_f3, headview->GetUp());
 		
 
-		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, &new_model_pt, headview);
+		this_node_button->Update(currenttime, anchor->GetCurrentTransform().transform.position, parent_anchor, &new_model_pt, headview);
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, displacement_distance, head_to_anchor_distance);
+			(*it)->Update(currenttime, parent_anchor, headview, displacement_distance, head_to_anchor_distance);
 		}
 	}
 }
@@ -532,7 +532,7 @@ void OriginNode::Update(long long currenttime, PerspectiveTransform * headview)
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{
-			(*it)->Update(currenttime, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
+			(*it)->Update(currenttime, anchor, headview, anchor->GetObjectScaledRadius(), distance_to_anchor);
 		}
 	}
 }

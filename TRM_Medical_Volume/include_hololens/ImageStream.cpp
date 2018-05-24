@@ -210,7 +210,8 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 
 	if (face_me_flag)
 	{
-		SetOrientation(head_perspective, currenttime);
+		PerspectiveTransform pseudo_head(head_perspective->GetOrigin(), model.HeadToObject(), DXMathHelper::xmfloat3_component_multiply(DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
+		SetOrientation(&pseudo_head, currenttime);
 		face_me_flag = false;
 	}
 
