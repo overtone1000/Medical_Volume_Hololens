@@ -1,4 +1,4 @@
-#include "TCP.h"
+#include "..\Network\TCP.h"
 
 TCP::TCP()
 {

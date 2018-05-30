@@ -1,7 +1,7 @@
 #pragma once
 
 #include "d3d11.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
 #include "IntersectableObject.h"

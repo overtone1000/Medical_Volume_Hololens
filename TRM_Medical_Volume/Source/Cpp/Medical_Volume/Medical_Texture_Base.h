@@ -9,7 +9,7 @@
 #include <d3d11.h>
 
 //TRM includes
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 
 class Medical_Texture_Base
 {

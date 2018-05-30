@@ -1,6 +1,6 @@
 #pragma once
 
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include <string>
 
 namespace MarchingCubeCases

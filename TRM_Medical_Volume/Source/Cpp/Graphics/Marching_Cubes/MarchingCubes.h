@@ -7,7 +7,7 @@
 #include <list>
 #include "MarchingCube.h"
 #include "MarchingCubeDictionary.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "Medical_Texture3D.h"
 #include "Mesh.h"
 #include "MarchingCubeCalculator.h"

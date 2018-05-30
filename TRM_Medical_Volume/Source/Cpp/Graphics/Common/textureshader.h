@@ -11,7 +11,7 @@
 #include <fstream>
 #include "Medical_Texture3D.h"
 #include "shaderbase.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 using namespace DirectX;
 //using namespace std;
 

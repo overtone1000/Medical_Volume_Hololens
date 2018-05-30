@@ -1,11 +1,11 @@
 #pragma once
  
-#include "TRM_utils.h"
+#include "..\..\Common\TRM_utils.h"
 #include "Histogram.h"
 #include <fstream>
 #include <vector>
 #include <list>
-#include "Data_3D.h"
+#include "..\..\Medical_Volume\Data_3D.h"
 #include <thread>
 #include <mutex>
 #include <queue>

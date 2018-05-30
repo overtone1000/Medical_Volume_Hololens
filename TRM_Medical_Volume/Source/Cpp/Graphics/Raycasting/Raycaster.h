@@ -1,7 +1,7 @@
 #pragma once
 
 #include "d3d11.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "Data_3D.h"
 
 class Raycaster

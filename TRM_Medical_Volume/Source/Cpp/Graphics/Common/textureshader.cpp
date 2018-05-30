@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "textureshader.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 
 
 textureshader::textureshader()

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Collection.h>
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "ProjectIncludes.h"
 #include "Medical_Volume_Hololens.h"
 #include "ImageStream.h"

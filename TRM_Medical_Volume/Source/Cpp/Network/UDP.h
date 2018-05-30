@@ -6,7 +6,7 @@
 #include <thread>
 #include <mutex>
 #include <map>
-#include "TCP.h"
+#include "..\Network\TCP.h"
 #include "..\Common\TRM_utils.h"
 #include <unordered_map>
 #include <queue>
