@@ -1,5 +1,4 @@
-#include "pch.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include <sstream>
 
 void TRM_utils::debug(std::string s)

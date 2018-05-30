@@ -13,8 +13,8 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="TRM Includes">
-      <UniqueIdentifier>{ce5bf2cc-1275-46ad-a39b-06b63fbc6a6d}</UniqueIdentifier>
+    <Filter Include="TRM_Includes">
+      <UniqueIdentifier>{1ec167ac-037a-4c48-8c36-d70f0055cd2f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -30,64 +30,64 @@
     <ClInclude Include="Resource.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
-      <Filter>TRM Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_Win32_Helper.h">
-      <Filter>TRM Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Grabber.h">
-      <Filter>TRM Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h">
-      <Filter>TRM Includes</Filter>
-    </ClInclude>
     <ClInclude Include="Medical_Holographics_Desktop.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h">
-      <Filter>TRM Includes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.h">
+      <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h">
-      <Filter>TRM Includes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator_GUI.h">
+      <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.h">
-      <Filter>TRM Includes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h">
+      <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator_GUI.h">
-      <Filter>TRM Includes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
+      <Filter>TRM_Includes</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
-      <Filter>TRM Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_Win32_Helper.cpp">
-      <Filter>TRM Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Grabber.cpp">
-      <Filter>TRM Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp">
-      <Filter>TRM Includes</Filter>
-    </ClCompile>
     <ClCompile Include="Medical_Holographics_Desktop.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp">
-      <Filter>TRM Includes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.cpp">
+      <Filter>TRM_Includes</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
-      <Filter>TRM Includes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator_GUI.cpp">
+      <Filter>TRM_Includes</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.cpp">
-      <Filter>TRM Includes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.cpp">
+      <Filter>TRM_Includes</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator_GUI.cpp">
-      <Filter>TRM Includes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
+      <Filter>TRM_Includes</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

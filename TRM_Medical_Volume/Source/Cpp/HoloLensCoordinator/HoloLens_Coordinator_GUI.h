@@ -1,6 +1,6 @@
 #pragma once
 
-#include "TRM_Win32_Helper.h"
+#include "..\Common\TRM_Win32_Helper.h"
 #include "HoloLens_Coordinator.h"
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
@@ -64,6 +64,10 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	const int column_2_left = column_1_left + column_1_width + window_margin;
 
 	HWND main_window;
+
+	std::vector<std::wstring> formats;
+	std::vector<std::wstring> sizes;
+	std::vector<std::wstring> framerates;
 
 public:
 	bool Initialize(HWND main_window);

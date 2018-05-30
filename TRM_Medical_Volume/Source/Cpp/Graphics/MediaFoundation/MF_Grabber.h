@@ -1,6 +1,6 @@
 #pragma once
 
-#include "TRM_utils.h"
+#include "..\..\Common\TRM_utils.h"
 #include "d3d11.h"
 #pragma comment(lib, "D3D11.lib")
 #include "Mfidl.h"
@@ -8,7 +8,7 @@
 #include "Mfplay.h"
 #include "Mfreadwrite.h"
 #include "Mferror.h"
-#include "DXMathHelper.h"
+#include "..\..\D3D\dxmathhelper.h"
 //#include "ImageStream_TCPConstants2.h"
 #include "Propvarutil.h"
 #include "map"

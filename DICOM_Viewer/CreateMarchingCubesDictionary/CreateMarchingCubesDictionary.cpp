@@ -2,7 +2,7 @@
 //
 
 #include "stdafx.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 
 #include <string>
 #include "MarchingCubeDictionary.h"

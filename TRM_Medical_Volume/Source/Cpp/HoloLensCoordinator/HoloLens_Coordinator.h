@@ -1,12 +1,11 @@
 #pragma once
 
-
-#include "DXMathHelper.h"
-#include "MF_Grabber.h"
+#include "..\D3D\DXMathHelper.h"
+#include "..\Graphics\MediaFoundation\MF_Grabber.h"
 #include "thread"
-#include "TCP.h"
-#include "UDP.h"
-#include "ImageStream_TCPConstants2.h"
+#include "..\Network\TCP.h"
+#include "..\Network\UDP.h"
+#include "..\Medical_Volume\ImageStream_TCPConstants2.h"
 #include "chrono"
 
 class HoloLens_Coordinator
@@ -36,10 +35,10 @@ public:
 	int ConsoleLoop(std::string IP_address);
 
 	void FindDevices();
-	std::vector<std::wstring> GetDeviceList();
-	void InitializeDevice(int device_index);
-	std::vector<MF_Grabber::Stream>* GetStreams(std::wstring* format, std::wstring* size, std::wstring* framerate);
-	void SetStream(MF_Grabber::Stream* selected_stream);
+	//std::vector<std::wstring> GetDeviceList();
+	//void InitializeDevice(int device_index);
+	//std::vector<MF_Grabber::Stream>* GetStreams(std::wstring* format, std::wstring* size, std::wstring* framerate);
+	//void SetStream(MF_Grabber::Stream* selected_stream);
 
 private:
 	MF_Grabber mfg;

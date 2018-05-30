@@ -3,7 +3,7 @@
 
 #include "stdafx.h"
 
-#include "HoloLens_Server_GUI.h"
+#include "HoloLens_Coordinator_GUI.h"
 
 #include "Medical_Holographics_Desktop.h"
 
@@ -99,7 +99,7 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 //        create and display the main program window.
 //
 
-HoloLens_Manager_GUI gui;
+HoloLens_Coordinator_GUI gui;
 
 HWND main_window;
 

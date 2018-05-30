@@ -4,7 +4,7 @@
 
 
 
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "Data_2D.h"
 #include "DCMTK_Operations.h"
 #include "DCMTK_3DFileData.h"

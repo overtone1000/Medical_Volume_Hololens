@@ -6,7 +6,7 @@
 #pragma once
 
 #include "TCP.h"
-#include "TRM_utils.h"
+#include "..\Common\TRM_utils.h"
 #include "d3d11.h"
 #include "ImageStream_TCPConstants2.h"
 

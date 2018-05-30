@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "MF_Grabber.h"
 
 MF_Grabber::MF_Grabber()
