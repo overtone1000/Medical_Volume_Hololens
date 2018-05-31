@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Medical_Texture2D.h>
+#include "../Medical_Volume/Medical_Texture2D.h" //<Medical_Texture2D.h>
 #include "DCMTK_3DFileData.h"
 
 //DCMTK includes

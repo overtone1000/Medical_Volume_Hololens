@@ -1,17 +1,17 @@
 #pragma once
 
+#include "Common\TRM_utils.h"
+
 #include "stdafx.h"
 
-
-
-#include "..\Common\TRM_utils.h"
-#include "Data_2D.h"
-#include "DCMTK_Operations.h"
-#include "DCMTK_3DFileData.h"
-#include "DXMathHelper.h"
-#include "Data_3D.h"
-#include "kdtree.h"
-#include "Raycaster.h"
+#include "Medical_Volume\Data_2D.h"
+#include "DCMTK\DCMTK_Operations.h"
+#include "DCMTK\DCMTK_3DFileData.h"
+#include "D3D\DXMathHelper.h"
+#include "Medical_Volume\Data_3D.h"
+#include "Graphics\Common\kdtree.h"
+#include "Graphics\Spatial\SpatialConfiguration.h"
+#include "Graphics\Raycasting\Raycaster.h"
 
 #include <string>
 #include <vector>

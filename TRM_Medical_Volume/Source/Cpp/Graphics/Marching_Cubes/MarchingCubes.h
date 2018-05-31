@@ -7,12 +7,13 @@
 #include <list>
 #include "MarchingCube.h"
 #include "MarchingCubeDictionary.h"
-#include "..\Common\TRM_utils.h"
-#include "Medical_Texture3D.h"
-#include "Mesh.h"
+#include "..\..\Common\TRM_utils.h"
+#include "..\..\Medical_Volume\Medical_Texture3D.h"
+#include "..\..\Graphics\Common\Mesh.h"
+#include "..\..\Medical_Volume\Medical_Volume.h"
 #include "MarchingCubeCalculator.h"
 #include <thread>
-#include "kdtree.h"
+#include "..\..\Graphics\Common\kdtree.h"
 
 class MarchingCubes
 {

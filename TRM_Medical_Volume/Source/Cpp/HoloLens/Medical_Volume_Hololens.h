@@ -1,18 +1,18 @@
 #pragma once
-#include "Medical_Volume.h"
+#include "..\Medical_Volume\Medical_Volume.h" //Medical_Volume.h"
 #include "HolographicSpaceCalculations.h"
-#include "MarchingCubes.h"
-#include "Mesh.h"
+#include "..\Graphics\Marching_Cubes\MarchingCubes.h" //MarchingCubes.h"
+#include "..\Graphics\Common\Mesh.h"
 #include "ProjectIncludes.h"
 #include <ppltasks.h> //For asynchronous tasks
-#include "ShaderSet.h"
+//#include "..\Graphics\ShaderSet.h"
 #include "ShaderSet_Hololens.h"
-#include "TextureFileOperations.h"
-#include <ViewProjection.h>
+#include "ViewProjection.h"
 #include "UserInputInterface.h"
 #include "TreeMenu.h"
-#include "SpatialManipulable.h"
-
+#include "..\Graphics\Spatial\SpatialManipulable.h" //SpatialManipulable.h"
+#include "..\Common\TRM_utils.h"
+#include "TextureFileOperations.h"
 /*
 To incorporate this class in a sample Hololens project:
 1. Add a reference in the Main class header:

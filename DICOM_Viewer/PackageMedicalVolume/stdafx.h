@@ -5,6 +5,9 @@
 
 #pragma once
 
+#include "Common\TRM_utils.h"
+#include "d3d11.h"
+
 #include "targetver.h"
 
 #include <stdio.h>

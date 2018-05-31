@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "Raycaster.h"
 
 Raycaster::Raycaster()

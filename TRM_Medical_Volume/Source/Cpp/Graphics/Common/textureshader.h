@@ -9,9 +9,9 @@
 #include <d3dcompiler.h>
 #include <directxmath.h>
 #include <fstream>
-#include "Medical_Texture3D.h"
+#include "..\..\Medical_Volume\Medical_Texture3D.h"
 #include "shaderbase.h"
-#include "..\Common\TRM_utils.h"
+#include "..\..\Common\TRM_utils.h"
 using namespace DirectX;
 //using namespace std;
 

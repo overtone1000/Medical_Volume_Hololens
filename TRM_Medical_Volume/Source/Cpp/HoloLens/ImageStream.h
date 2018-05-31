@@ -3,7 +3,7 @@
 #include "d3d11_1.h"
 #include "..\Common\TRM_utils.h"
 #include "..\Medical_Volume\Medical_Texture2D.h"
-#include "Transform_Transition.h"
+#include "..\Graphics\Spatial\transform_transition.h" //Transform_Transition.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
 #include <thread>
@@ -11,7 +11,7 @@
 #include "..\Network\UDP.h"
 #include "..\Medical_Volume\ImageStream_TCPConstants2.h"
 #include "..\Graphics\MediaFoundation\MF_Functions.h"
-#include "..\Medical_Volume\DebugRenderer.h"
+#include "..\Graphics\Common\DebugRenderer.h"
 #include "..\Graphics\Common\Renderable.h"
 #include "ButtonTypes.h"
 #include "UserInputInterface.h"

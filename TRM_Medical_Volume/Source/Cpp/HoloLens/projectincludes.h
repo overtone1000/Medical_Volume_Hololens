@@ -11,7 +11,7 @@
 #elif defined(TRM_HOLOGRAPHIC_TESTING2)
 //#include "C:\Users\Tyler\Dropbox\My Programs\Visual Studio\Holographic_Testing02_SpatialMapping\cpp\Common\DirectXHelper.h"
 //#include "C:\Users\Tyler\Dropbox\My Programs\Visual Studio\Holographic_Testing02_SpatialMapping\cpp\Content\ShaderStructures.h"
-# include "..\..\Holographic_Testing02_SpatialMapping\cpp\Common\DirectXHelper.h"
-# include "..\..\Holographic_Testing02_SpatialMapping\cpp\Content\ShaderStructures.h"
+# include "..\..\..\..\Holographic_Testing02_SpatialMapping\cpp\Common\DirectXHelper.h"
+# include "..\..\..\..\Holographic_Testing02_SpatialMapping\cpp\Content\ShaderStructures.h"
 
 #endif

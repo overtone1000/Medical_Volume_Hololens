@@ -4,9 +4,9 @@
 #include "..\Common\TRM_utils.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
-#include "IntersectableObject.h"
+#include "..\Graphics\Spatial\IntersectableObject.h"
 #include "Wincodec.h" //For image processing for texture creation
-#include "Renderable.h"
+#include "..\Graphics\Common\Renderable.h"
 #include "ButtonTypes.h"
 
 using namespace ButtonTypes;

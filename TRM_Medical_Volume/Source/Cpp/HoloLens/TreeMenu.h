@@ -4,7 +4,7 @@
 #include "..\Common\TRM_utils.h"
 #include "ViewProjection.h"
 #include "Button.h"
-#include "SpatialObject.h"
+#include "..\Graphics\Spatial\SpatialObject.h"
 #include "map"
 
 class MenuNode

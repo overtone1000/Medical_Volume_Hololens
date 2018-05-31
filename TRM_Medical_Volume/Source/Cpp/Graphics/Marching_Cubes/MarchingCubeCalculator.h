@@ -1,11 +1,11 @@
 #pragma once
 
 #include "MarchingCubeCases.h"
-#include "Medical_Volume.h"
+//#include "Medical_Volume.h"
 #include <complex>
-#include "DXMathHelper.h"
+#include "..\..\D3D\DXMathHelper.h"
+#include "..\..\Medical_Volume\Data_3D.h"
 #include "MarchingCubeDictionary.h"
-#include "Data_3D.h"
 
 class MarchingCubeCalculator
 {

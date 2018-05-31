@@ -1,8 +1,8 @@
 #pragma once
 
 #include "ProjectIncludes.h"
-#include "ShaderSet.h"
-#include "Medical_Volume.h"
+#include "..\Graphics\Common\ShaderSet.h"
+#include "..\Medical_Volume\Medical_Volume.h"
 
 class ShaderSet_Hololens :	public ShaderSet
 {

@@ -24,11 +24,11 @@
 #include "Content\SpatialInputHandler.h"
 #include "Content\RealtimeSurfaceMeshRenderer.h"
 
-#include "Medical_Volume_Hololens.h"
-#include "ImageStream.h"
-#include "MV_UI.h"
-#include "ViewProjection.h"
-#include "Holographic_Cursor.h"
+#include "HoloLens\Medical_Volume_Hololens.h"
+#include "HoloLens\ImageStream.h"
+#include "HoloLens\MV_UI.h"
+#include "HoloLens\ViewProjection.h"
+#include "HoloLens\Holographic_Cursor.h"
 
 // Updates, renders, and presents holographic content using Direct3D.
 namespace HolographicSpatialMapping

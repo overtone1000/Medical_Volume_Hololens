@@ -3,10 +3,10 @@
 #include "d3d11_1.h"
 #include "..\Common\TRM_utils.h"
 #include "ShaderSet_Hololens.h"
-#include "Mesh.h"
+#include "..\Graphics\Common\Mesh.h"
 #include "math.h"
 #include "ViewProjection.h"
-#include "Renderable.h"
+#include "..\Graphics\Common\Renderable.h" //Renderable.h"
 
 class Holographic_Cursor: public Renderable
 {

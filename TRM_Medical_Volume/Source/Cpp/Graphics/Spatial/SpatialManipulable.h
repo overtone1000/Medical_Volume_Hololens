@@ -2,7 +2,7 @@
 
 #include "IntersectableObject.h"
 #include "transform_transition.h"
-#include "HolographicSpaceCalculations.h"
+#include "..\..\HoloLens\HolographicSpaceCalculations.h"
 #include "mutex"
 
 /*This class also expands the SpatialManipulable class to allow all children to have their position/rotation manipulated.

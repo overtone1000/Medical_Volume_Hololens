@@ -1,4 +1,4 @@
-#include "pch.h"
+
 #include "DXMathHelper.h"
 
 bool DXMathHelper::float_equal(float val1, float val2, float epsilon)

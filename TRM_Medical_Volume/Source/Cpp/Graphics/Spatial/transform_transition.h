@@ -2,8 +2,8 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
-#include <DXMathHelper.h>
-#include "PerspectiveTransform.h"
+#include "..\..\D3D\dxmathhelper.h"
+#include "..\Common\PerspectiveTransform.h"
 using namespace DirectX;
 
 class Transform_Transition

@@ -1,9 +1,9 @@
 #pragma once
 
+#include <WinSock2.h>//avoid mucking up winsock2 stuff; if still getting errors, something else is including winsock.h first.
 #include <stdio.h>
 #include <stdarg.h>
 #include <ctype.h>
-#include <WinSock2.h>//avoid mucking up winsock2 stuff
 #include <windows.h>
 #include <string>
 #include <direct.h>

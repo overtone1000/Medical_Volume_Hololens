@@ -49,6 +49,9 @@
     <Filter Include="TRM\Shaders\Raycasting">
       <UniqueIdentifier>{05c20437-3998-4664-b8a8-1971ca946006}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM\Icons">
+      <UniqueIdentifier>{c462e65f-6992-4aa7-b37c-8b7c88b8f9b1}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -64,9 +67,6 @@
       <Filter>Content</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\DXMathHelper.cpp">
@@ -117,9 +117,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Raycasting\Raycaster.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
@@ -162,9 +159,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\ShaderSet_Hololens.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\SpatialManipulable.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\TextureFileOperations.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
@@ -184,9 +178,6 @@
       <Filter>TRM</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Data_3D.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\DebugRenderer.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Texture2D.cpp">
@@ -210,6 +201,12 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Renderable.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.cpp">
+      <Filter>TRM</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.cpp">
+      <Filter>TRM</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -231,9 +228,6 @@
       <Filter>Content</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.h">
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\dxmathhelper.h">
@@ -282,9 +276,6 @@
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Raycasting\Raycaster.h">
@@ -338,9 +329,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\ShaderSet_Hololens.h">
       <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\SpatialManipulable.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\TextureFileOperations.h">
       <Filter>TRM</Filter>
     </ClInclude>
@@ -360,9 +348,6 @@
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Data_3D.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\DebugRenderer.h">
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\ImageStream_TCPConstants2.h">
@@ -393,6 +378,12 @@
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Renderable.h">
+      <Filter>TRM</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.h">
+      <Filter>TRM</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.h">
       <Filter>TRM</Filter>
     </ClInclude>
   </ItemGroup>
@@ -691,6 +682,204 @@
     </Image>
     <Image Include="Assets\LargeTile.scale-200.jpg">
       <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Face_Me_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Interaction_Mode_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Load_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Lock_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Move_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\None_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Perspective_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Rotate_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Save_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Scale_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_base.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_pressed.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_toggledon.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_toggledon_focused.png">
+      <Filter>TRM\Icons</Filter>
+    </Image>
+    <Image Include="Icons\Window_toggledon_pressed.png">
+      <Filter>TRM\Icons</Filter>
     </Image>
   </ItemGroup>
 </Project>

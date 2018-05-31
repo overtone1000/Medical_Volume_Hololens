@@ -1,4 +1,4 @@
-#include "pch.h"
+
 #include "MarchingCubeDictionary.h"
 
 bool MarchingCubeDictionary::build_finished = false;

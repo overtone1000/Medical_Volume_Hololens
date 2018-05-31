@@ -2,7 +2,7 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
-#include <DXMathHelper.h>
+#include "..\..\D3D\dxmathhelper.h"
 
 using namespace DirectX;
 

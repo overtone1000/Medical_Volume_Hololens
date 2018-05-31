@@ -56,7 +56,7 @@
     <AppxPackageDir>C:\HoloLens_AppPackages\</AppxPackageDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-    <IncludePath>..\..\TRM_Medical_Volume\include;..\..\TRM_Medical_Volume\include_hololens;$(IncludePath)</IncludePath>
+    <IncludePath>..\..\TRM_Medical_Volume\Source\Cpp;$(IncludePath)</IncludePath>
     <CodeAnalysisRuleSet>MixedRecommendedRules.ruleset</CodeAnalysisRuleSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -93,9 +93,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\dxmathhelper.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\colorshader.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\kdtree.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.h" />
@@ -111,12 +111,12 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeDictionary.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubes.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Raycasting\Raycaster.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\IntersectableObject.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\PanelModel.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\RegularGrid.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialConfiguration.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialModel.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialObject.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\transform_transition.h" />
@@ -129,7 +129,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\MV_UI.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\projectincludes.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\ShaderSet_Hololens.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\SpatialManipulable.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\TextureFileOperations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\TreeMenu.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\UserInputInterface.h" />
@@ -137,7 +136,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\WiFiDirectManager.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Data_2D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Data_3D.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\DebugRenderer.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\ImageStream_TCPConstants2.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Structs.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Texture2D.h" />
@@ -164,15 +162,13 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\DXMathHelper.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\colorshader.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -214,9 +210,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Raycasting\Raycaster.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -232,6 +225,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialConfiguration.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialModel.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -259,9 +253,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\ShaderSet_Hololens.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\SpatialManipulable.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLens\TextureFileOperations.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -281,9 +272,6 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Data_3D.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\DebugRenderer.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Texture2D.cpp">
@@ -575,6 +563,72 @@
     <Image Include="Assets\WideTile.scale-150.png" />
     <Image Include="Assets\WideTile.scale-200.png" />
     <Image Include="Assets\WideTile.scale-400.png" />
+    <Image Include="Icons\Face_Me_base.png" />
+    <Image Include="Icons\Face_Me_focused.png" />
+    <Image Include="Icons\Face_Me_pressed.png" />
+    <Image Include="Icons\Face_Me_toggledon.png" />
+    <Image Include="Icons\Face_Me_toggledon_focused.png" />
+    <Image Include="Icons\Face_Me_toggledon_pressed.png" />
+    <Image Include="Icons\Interaction_Mode_base.png" />
+    <Image Include="Icons\Interaction_Mode_focused.png" />
+    <Image Include="Icons\Interaction_Mode_pressed.png" />
+    <Image Include="Icons\Interaction_Mode_toggledon.png" />
+    <Image Include="Icons\Interaction_Mode_toggledon_focused.png" />
+    <Image Include="Icons\Interaction_Mode_toggledon_pressed.png" />
+    <Image Include="Icons\Load_base.png" />
+    <Image Include="Icons\Load_focused.png" />
+    <Image Include="Icons\Load_pressed.png" />
+    <Image Include="Icons\Load_toggledon.png" />
+    <Image Include="Icons\Load_toggledon_focused.png" />
+    <Image Include="Icons\Load_toggledon_pressed.png" />
+    <Image Include="Icons\Lock_base.png" />
+    <Image Include="Icons\Lock_focused.png" />
+    <Image Include="Icons\Lock_pressed.png" />
+    <Image Include="Icons\Lock_toggledon.png" />
+    <Image Include="Icons\Lock_toggledon_focused.png" />
+    <Image Include="Icons\Lock_toggledon_pressed.png" />
+    <Image Include="Icons\Move_base.png" />
+    <Image Include="Icons\Move_focused.png" />
+    <Image Include="Icons\Move_pressed.png" />
+    <Image Include="Icons\Move_toggledon.png" />
+    <Image Include="Icons\Move_toggledon_focused.png" />
+    <Image Include="Icons\Move_toggledon_pressed.png" />
+    <Image Include="Icons\None_base.png" />
+    <Image Include="Icons\None_focused.png" />
+    <Image Include="Icons\None_pressed.png" />
+    <Image Include="Icons\None_toggledon.png" />
+    <Image Include="Icons\None_toggledon_focused.png" />
+    <Image Include="Icons\None_toggledon_pressed.png" />
+    <Image Include="Icons\Perspective_base.png" />
+    <Image Include="Icons\Perspective_focused.png" />
+    <Image Include="Icons\Perspective_pressed.png" />
+    <Image Include="Icons\Perspective_toggledon.png" />
+    <Image Include="Icons\Perspective_toggledon_focused.png" />
+    <Image Include="Icons\Perspective_toggledon_pressed.png" />
+    <Image Include="Icons\Rotate_base.png" />
+    <Image Include="Icons\Rotate_focused.png" />
+    <Image Include="Icons\Rotate_pressed.png" />
+    <Image Include="Icons\Rotate_toggledon.png" />
+    <Image Include="Icons\Rotate_toggledon_focused.png" />
+    <Image Include="Icons\Rotate_toggledon_pressed.png" />
+    <Image Include="Icons\Save_base.png" />
+    <Image Include="Icons\Save_focused.png" />
+    <Image Include="Icons\Save_pressed.png" />
+    <Image Include="Icons\Save_toggledon.png" />
+    <Image Include="Icons\Save_toggledon_focused.png" />
+    <Image Include="Icons\Save_toggledon_pressed.png" />
+    <Image Include="Icons\Scale_base.png" />
+    <Image Include="Icons\Scale_focused.png" />
+    <Image Include="Icons\Scale_pressed.png" />
+    <Image Include="Icons\Scale_toggledon.png" />
+    <Image Include="Icons\Scale_toggledon_focused.png" />
+    <Image Include="Icons\Scale_toggledon_pressed.png" />
+    <Image Include="Icons\Window_base.png" />
+    <Image Include="Icons\Window_focused.png" />
+    <Image Include="Icons\Window_pressed.png" />
+    <Image Include="Icons\Window_toggledon.png" />
+    <Image Include="Icons\Window_toggledon_focused.png" />
+    <Image Include="Icons\Window_toggledon_pressed.png" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

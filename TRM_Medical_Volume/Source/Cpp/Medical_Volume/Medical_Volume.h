@@ -4,30 +4,30 @@
 
 
 #include "Medical_Texture3D.h"
-#include "Raycaster.h"
-#include "DXMathHelper.h"
+#include "..\Graphics\Raycasting\Raycaster.h"
+#include "..\D3D\DXMathHelper.h"
 
 #include <d3d11.h>
 //#include "DCMTK_Operations.h"
 #include "Data_2D.h"
-#include "Mesh.h"
+#include "..\Graphics\Common\Mesh.h"
 
-#include "colorshader.h"
-#include "textureshader.h"
+#include "..\Graphics\Common\colorshader.h"
+#include "..\Graphics\Common\textureshader.h"
 
 #include <cmath>
 
-#include "Transform_Transition.h"
+#include "..\Graphics\Spatial\transform_transition.h" //Transform_Transition.h"
 
 #include "Medical_Structs.h"
 
-#include "SpatialObject.h"
-#include "SpatialModel.h"
-#include "RegularGrid.h"
+#include "..\Graphics\Spatial\SpatialObject.h"
+#include "..\Graphics\Spatial\SpatialModel.h"
+#include "..\Graphics\Spatial\RegularGrid.h"
 
-#include "PerspectiveTransform.h"
+#include "..\Graphics\Common\PerspectiveTransform.h"
 
-#include "Renderable.h"
+#include "..\Graphics\Common\Renderable.h"
 
 using namespace DirectX;
 using namespace Medical_Structs;

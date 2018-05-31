@@ -1,8 +1,8 @@
 #pragma once
 
 #include "SpatialObject.h"
-#include "DebugRenderer.h"
-#include "PerspectiveTransform.h"
+#include "..\Common\DebugRenderer.h"
+#include "..\Common\PerspectiveTransform.h"
 #include <mutex>
 
 //This should be the next class above spatial object to allow for structures that aren't models and don't require spatial manipulation. The Button class is a good example of this.

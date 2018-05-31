@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "SpatialConfiguration.h"
 
 RegularGridConfiguration::~RegularGridConfiguration()

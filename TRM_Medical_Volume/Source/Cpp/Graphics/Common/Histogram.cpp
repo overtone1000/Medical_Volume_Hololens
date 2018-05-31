@@ -1,4 +1,4 @@
-#include "pch.h"
+
 #include "Histogram.h"
 
 Histogram::Histogram(unsigned int divisions)

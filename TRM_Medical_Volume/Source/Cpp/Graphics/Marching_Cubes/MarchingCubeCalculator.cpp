@@ -1,4 +1,4 @@
-#include "pch.h"
+
 #include "MarchingCubeCalculator.h"
 
 std::vector<std::vector<int>> MarchingCubeCalculator::EdgeSetup=

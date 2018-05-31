@@ -1,6 +1,6 @@
 #include "stdafx.h"
 #include "Medical_Volume_Packager.h"
-#include "SpatialConfiguration.h"
+
 
 int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 {

@@ -2,7 +2,7 @@
 #include <fstream>
 #include "Data_2D.h"
 #include <DirectXMath.h>
-#include "SpatialConfiguration.h"
+#include "..\Graphics\Spatial\SpatialConfiguration.h" //"SpatialConfiguration.h"
 
 
 namespace Data_3D_Reference

@@ -10,7 +10,7 @@
 #include <directxmath.h>
 #include <fstream>
 #include "shaderbase.h"
-#include "..\Common\TRM_utils.h"
+#include "..\..\Common\TRM_utils.h"
 using namespace DirectX;
 //using namespace std;
 
