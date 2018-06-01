@@ -6,7 +6,9 @@
 
 //"C:\Users\Tyler\Downloads\angle_needle_fbfout (txt).csv"
 //"C:\Users\Tyler\Desktop\@LeahCT\844225\844227"
-#define SYNTHETIC //define this to convert a synthetic test file from yor labs
+
+//#define SYNTHETIC //define this to convert a synthetic test file from yor labs
+//undefined, it converts the directory
 
 int main(int argc, char* argv[])
 {

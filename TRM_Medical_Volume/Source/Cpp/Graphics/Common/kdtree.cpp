@@ -1,6 +1,6 @@
 
 #include "kdtree.h"
-#include "..\..\HoloLens\TreeMenu.h" //"..\include_hololens\TreeMenu.h"
+//#include "..\..\HoloLens\TreeMenu.h" //"..\include_hololens\TreeMenu.h" //Where in the hell did this come from??
 
 const float kdtree::TerminalNodeRange = 2.0;
 

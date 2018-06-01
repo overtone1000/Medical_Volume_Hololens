@@ -1,6 +1,5 @@
 #pragma once
 
-#include "d3d11.h"
 #include "..\..\Common\TRM_utils.h"
 #include "..\..\Medical_Volume\Data_3D.h"
 

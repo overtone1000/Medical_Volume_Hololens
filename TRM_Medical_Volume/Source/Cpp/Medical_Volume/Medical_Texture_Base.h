@@ -5,11 +5,11 @@
 #include <fstream>
 #include <string>
 
-//D3D includes
-#include <d3d11.h>
-
 //TRM includes
 #include "..\Common\TRM_utils.h"
+
+//D3D includes
+#include <d3d11.h> //always include after Winsock2 (in this case, included by TRM_utils.h)
 
 class Medical_Texture_Base
 {
