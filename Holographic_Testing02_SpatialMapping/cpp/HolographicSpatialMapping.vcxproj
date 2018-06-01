@@ -75,6 +75,7 @@
       <AdditionalIncludeDirectories>$(ProjectDir);$(IntermediateOutputPath);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
     </ClCompile>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -168,7 +169,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\colorshader.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\DebugRenderer.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -184,11 +187,15 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\PerspectiveTransform.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Renderable.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Renderable.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\shaderbase.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\textureshader.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
@@ -225,7 +232,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialConfiguration.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialManipulable.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialModel.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
