@@ -76,7 +76,7 @@ void CameraClass::SetView(float distance, XMFLOAT3 focalpoint, float Pitch, floa
 
 	// Finally create the view matrix from the three updated vectors.
 	m_viewMatrix = XMMatrixLookAtLH(v_position_v, v_viewdirection_v, v_up_rotated_v);
-	//TRM_utils::odprintf("Finished creating lookat matrix.");
+	//TRM::odprintf("Finished creating lookat matrix.");
 	return;
 }
 

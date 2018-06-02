@@ -7,7 +7,7 @@
 #include <list>
 #include "MarchingCube.h"
 #include "MarchingCubeDictionary.h"
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include "..\..\Medical_Volume\Medical_Texture3D.h"
 #include "..\..\Graphics\Common\Mesh.h"
 #include "..\..\Medical_Volume\Medical_Volume.h"
@@ -85,7 +85,7 @@ private:
 		std::string ToDebugString()
 		{
 			std::string retval="";
-			retval += "Fraction of cubes that are blank=" + TRM_utils::tostring((float)blank_cubes / (float)cubes_processed);
+			retval += "Fraction of cubes that are blank=" + TRM::Strings::tostring((float)blank_cubes / (float)cubes_processed);
 			return retval;
 		}
 	};

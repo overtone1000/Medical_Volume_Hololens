@@ -43,6 +43,6 @@ void shaderbase::OutputShaderErrorMessage(ID3D10Blob* errorMessage, HWND hwnd, W
 
 	// Pop a message up on the screen to notify the user to check the window_name file for compile errors.
 	//MessageBox(hwnd, L"Error compiling shader.  Check shader-error.txt for message.", shaderFilename, MB_OK);
-	TRM_utils::debug("Error compiling shader.");
+	TRM::Output::debug("Error compiling shader.");
 	return;
 }

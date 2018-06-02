@@ -54,9 +54,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\DCMTK\DCMTK_Operations.h">
       <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\DXMathHelper.h">
       <Filter>TRM</Filter>
     </ClInclude>
@@ -71,6 +68,9 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialConfiguration.h">
       <Filter>TRM</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -107,9 +107,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\DCMTK\DCMTK_Operations.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\D3D\DXMathHelper.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
@@ -124,6 +121,9 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\SpatialConfiguration.cpp">
       <Filter>TRM</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

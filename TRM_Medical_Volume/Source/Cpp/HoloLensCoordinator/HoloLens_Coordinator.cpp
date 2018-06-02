@@ -56,9 +56,9 @@ int HoloLens_Coordinator::ConsoleInitialization()
 	int user_selected_output_format_int;
 	std::cout << "\n";
 
-	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12)) << "\n";
-	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264)) << "\n";
-	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << ". " << TRM_utils::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::NV12 << ". " << TRM::Strings::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::NV12)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::H264 << ". " << TRM::Strings::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::H264)) << "\n";
+	std::cout << MF_Grabber::ImageStream_OutputFormat::MJPG << ". " << TRM::Strings::utf8_encode(MF_Grabber::CompressionFormat(MF_Grabber::ImageStream_OutputFormat::MJPG)) << "\n";
 	std::cout << "Select output format:";
 	std::cin >> user_selected_output_format_int;
 	user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)user_selected_output_format_int;
@@ -85,18 +85,18 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 	{
 		target_millis_between_frames = 100;
 	}
-	TRM_utils::stopwatch sw_total;
+	TRM::Time::stopwatch sw_total;
 	sw_total.start();
 
-	TRM_utils::stopwatch sw_image_grab;
-	TRM_utils::stopwatch sw_tcp;
-	TRM_utils::stopwatch sw_idle;
+	TRM::Time::stopwatch sw_image_grab;
+	TRM::Time::stopwatch sw_tcp;
+	TRM::Time::stopwatch sw_idle;
 
 	int this_millis_between_frames;
 
 	TCP::CommandHeader ch;
 
-	TRM_utils::stopwatch sw_message;
+	TRM::Time::stopwatch sw_message;
 	sw_message.start();
 	int message_millis = 5000;
 	int framecount = 0;
@@ -218,26 +218,26 @@ void HoloLens_Coordinator::FindDevices()
 {
 	if (!mfg.FindDevices())
 	{
-		TRM_utils::debug("Find devices error.");
+		TRM::Output::debug("Find devices error.");
 	}
 }
 
 void HoloLens_Coordinator::main_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
 {
 	std::string message =
-		TRM_utils::tostring((float)framecount*1000.0 / (float)messagetime) +
+		TRM::Strings::tostring((float)framecount*1000.0 / (float)messagetime) +
 		" fps (" +
-		TRM_utils::tostring(round((float)image_grab_millis / (float)messagetime * 100)) +
+		TRM::Strings::tostring(round((float)image_grab_millis / (float)messagetime * 100)) +
 		"%% grabbing image, " +
-		TRM_utils::tostring(round((float)tcp_millis / (float)messagetime * 100)) +
+		TRM::Strings::tostring(round((float)tcp_millis / (float)messagetime * 100)) +
 		"%% TCP comm, " +
-		TRM_utils::tostring(round((float)idle_millis / (float)messagetime * 100)) +
+		TRM::Strings::tostring(round((float)idle_millis / (float)messagetime * 100)) +
 		"%% waiting)" +
-		TRM_utils::tostring(framecount*bits_per_frame / (float)messagetime / 1E3f) +
+		TRM::Strings::tostring(framecount*bits_per_frame / (float)messagetime / 1E3f) +
 		" Mbps"
 		;
 
-	TRM_utils::console(message);
+	TRM::Output::console(message);
 	sending_message = false;
 }
 

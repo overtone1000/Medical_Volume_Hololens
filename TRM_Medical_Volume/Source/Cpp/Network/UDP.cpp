@@ -23,14 +23,14 @@ UDP::~UDP()
 
 void UDP::StartUDPListener(int port)
 {
-	TRM_utils::debug("Starting UDP server.");
+	TRM::Output::debug("Starting UDP server.");
 	continue_listener_thread = false;
 	continue_handling_udp_datagrams = false;
 	if (udp_listener_thread.joinable())
 	{
-		TRM_utils::debug("Joining previous server thread.");
+		TRM::Output::debug("Joining previous server thread.");
 		udp_listener_thread.join();
-		TRM_utils::debug("Previous thread joined.");
+		TRM::Output::debug("Previous thread joined.");
 	}
 	if (udp_datagram_handler.joinable())
 	{
@@ -46,7 +46,7 @@ void UDP::StartUDPListener(int port)
 	// Initialize Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
-		TRM_utils::console("WSAStartup failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));
 		return;
 	}
 
@@ -63,7 +63,7 @@ void UDP::StartUDPListener(int port)
 	ListenSocket = socket(AF_INET, SOCK_DGRAM, 0);
 
 	if (ListenSocket == INVALID_SOCKET) {
-		TRM_utils::console("Error at socket(): %ld\n" + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("Error at socket(): %ld\n" + TRM::Strings::tostring(WSAGetLastError()));
 		WSACleanup();
 		return;
 	}
@@ -71,7 +71,7 @@ void UDP::StartUDPListener(int port)
 	// Setup the UDP listening socket
 	iResult = bind(ListenSocket, (sockaddr*)&serveraddr, sizeof(serveraddr));
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("bind failed with error with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("bind failed with error with error " + TRM::Strings::tostring(WSAGetLastError()));
 		closesocket(ListenSocket);
 		WSACleanup();
 		return;
@@ -80,7 +80,7 @@ void UDP::StartUDPListener(int port)
 	//is this only for UDP?
 	/*
 	if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR) {
-	TRM_utils::console("Listen failed with error " + TRM_utils::tostring(WSAGetLastError()));
+	TRM::Output::console("Listen failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 	closesocket(ListenSocket);
 	WSACleanup();
 	return;
@@ -109,7 +109,7 @@ void UDP::StartUDPListener(int port)
 	udp_listener_thread = std::thread(&UDP::ListenerLoop, this, ListenSocket, serveraddr, &continue_listener_thread); //This is how a non-static member function of an instance must be called
 	if (!SetThreadPriority(udp_listener_thread.native_handle(), THREAD_PRIORITY_ABOVE_NORMAL))
 	{
-		TRM_utils::debug("Could not set thread priority.");
+		TRM::Output::debug("Could not set thread priority.");
 	}
 }
 
@@ -131,7 +131,7 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 	// Initialize Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
-		TRM_utils::console("WSAStartup failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));
 		return;
 	}
 
@@ -147,7 +147,7 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 	ConnectSocket = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
 
 	if (ConnectSocket == INVALID_SOCKET) {
-		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("getaddrinfo failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		WSACleanup();
 		return;
 	}
@@ -180,7 +180,7 @@ bool UDP::SendDatagram(SOCKET socket_to_send, sockaddr_in sockadd, UDPHeader c, 
 		sizeof(sockaddr_in));
 
 	if (iSendResult == SOCKET_ERROR) {
-		TRM_utils::console("Datagram send failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("Datagram send failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		closesocket(socket_to_send);
 		WSACleanup();
 		return false;
@@ -290,20 +290,20 @@ void UDP::ListenerLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbo
 
 	int iResult;
 
-	TRM_utils::console("Exiting UDP loop.");
+	TRM::Output::console("Exiting UDP loop.");
 	iResult = shutdown(Socket_To_Loop, SD_SEND);
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("shutdown failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("shutdown failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 	}
 	closesocket(Socket_To_Loop);
 	WSACleanup();
 
-	TRM_utils::console("Restarting server.");
+	TRM::Output::console("Restarting server.");
 	if (restart_thread.joinable())
 	{
-		TRM_utils::debug("Joining restart thread.");
+		TRM::Output::debug("Joining restart thread.");
 		restart_thread.join();
-		TRM_utils::debug("Restart thread joined.");
+		TRM::Output::debug("Restart thread joined.");
 	}
 	restart_thread = std::thread(&UDP::StartUDPListener, this, listening_port); //This is how a non-static member function of an instance must be called
 }
@@ -315,10 +315,10 @@ void UDP::SenderLoop(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* breakbool
 
 	int iResult;
 
-	TRM_utils::console("Exiting UDP loop.");
+	TRM::Output::console("Exiting UDP loop.");
 	iResult = shutdown(Socket_To_Loop, SD_SEND);
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("shutdown failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("shutdown failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 	}
 	closesocket(Socket_To_Loop);
 	WSACleanup();
@@ -328,11 +328,11 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 {
 	//If here, the connection has been made
 
-	TRM_utils::debug("Starting connected socket loop.");
+	TRM::Output::debug("Starting connected socket loop.");
 
 	bool command_header_received = false;
 
-	TRM_utils::console("Client socket is " + TRM_utils::tostring(Socket_To_Loop));
+	TRM::Output::console("Client socket is " + TRM::Strings::tostring(Socket_To_Loop));
 
 	int iResult;
 
@@ -359,7 +359,7 @@ void UDP::LoopConnectedSocket(SOCKET Socket_To_Loop, sockaddr_in sockadd, bool* 
 		{
 			delete dg;
 			keep_connection = false;
-			TRM_utils::console("recvfrom failed with error " + TRM_utils::tostring(WSAGetLastError()));
+			TRM::Output::console("recvfrom failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		}
 		else if (iResult > 0)
 		{

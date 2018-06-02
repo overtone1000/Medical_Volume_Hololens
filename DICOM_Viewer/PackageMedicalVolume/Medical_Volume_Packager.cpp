@@ -1,10 +1,9 @@
-#include "stdafx.h"
 #include "Medical_Volume_Packager.h"
 
 
 int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 {
-	std::vector<std::string> files = TRM_utils::files_in_directory(directory + "\\*.*");
+	std::vector<std::string> files = TRM::FileSystem::files_in_directory(directory + "\\*.*");
 
 	std::vector<std::string> studyUIDs;
 	std::vector<std::string> seriesUIDs;
@@ -20,18 +19,18 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 		if (data.validdicom)
 		{
 			validfiles.push_back(data);
-			if (!(TRM_utils::vector_contains_member(studyUIDs, data.StudyUID)))
+			if (!(TRM::Collections::vector_contains_member(studyUIDs, data.StudyUID)))
 			{
 				studyUIDs.push_back(data.StudyUID);
 			}
-			if (!(TRM_utils::vector_contains_member(seriesUIDs, data.SeriesUID)))
+			if (!(TRM::Collections::vector_contains_member(seriesUIDs, data.SeriesUID)))
 			{
 				seriesUIDs.push_back(data.SeriesUID);
 			}
-			if (!(TRM_utils::vector_contains_member(orientations, data.Orientation)))
+			if (!(TRM::Collections::vector_contains_member(orientations, data.Orientation)))
 			{
 				orientations.push_back(data.Orientation);
-			}if (!(TRM_utils::vector_contains_member(pixelspacings, data.PixelSpacing)))
+			}if (!(TRM::Collections::vector_contains_member(pixelspacings, data.PixelSpacing)))
 			{
 				pixelspacings.push_back(data.PixelSpacing);
 			}
@@ -383,7 +382,7 @@ void Build_minmaxtree(std::string directory, Data_3D<float>* vd)
 
 	rc.SaveRaycastingData_tofile(outfile);
 
-	//TRM_utils::console("Testing...");
+	//TRM::Output::console("Testing...");
 	//Raycaster rc_test;
 	//rc_test.LoadRaycastingData_fromfile(outfile);	
 }

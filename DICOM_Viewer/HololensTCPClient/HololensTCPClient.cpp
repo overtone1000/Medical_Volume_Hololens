@@ -1,9 +1,8 @@
 // HololensTCPClient.cpp : Defines the entry point for the console application.
 
 
-#include "stdafx.h"
 #include <iostream>
-#include "HoloLens_Coordinator.h"
+#include "HoloLensCoordinator\HoloLens_Coordinator.h"
 
 HoloLens_Coordinator coordinator;
 
@@ -14,14 +13,14 @@ int main(int argc, char* argv[])
 
 	if (argc < 2)
 	{
-		TRM_utils::console("Incorrect usage. An argument is expected.");
-		TRM_utils::console("Please supply the Hololens IP address.");
+		TRM::Output::console("Incorrect usage. An argument is expected.");
+		TRM::Output::console("Please supply the Hololens IP address.");
 		return EXIT_FAILURE;
 	}
 	if (argc > 2)
 	{
-		TRM_utils::console("Incorrect usage. Only one argument is expected.");
-		TRM_utils::console("Please supply only the Hololens IP address.");
+		TRM::Output::console("Incorrect usage. Only one argument is expected.");
+		TRM::Output::console("Please supply only the Hololens IP address.");
 		return EXIT_FAILURE;
 	}
 

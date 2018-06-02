@@ -38,11 +38,11 @@ void Transform_Transition::Update(long long thistime)
 
 		/*
 		std::string deb = "Transition in progress.\n";
-		deb += "Current time = " + TRM_utils::tostring(thistime) + "\n";
-		deb += "Start time   = " + TRM_utils::tostring(start.time) + "\n";
-		deb += "Stop time    = " + TRM_utils::tostring(stop.time) + "\n";
-		deb += "Remaining time = " + TRM_utils::tostring(stop.time-thistime) + "\n"
-		TRM_utils::debug(deb);
+		deb += "Current time = " + TRM::Strings::tostring(thistime) + "\n";
+		deb += "Start time   = " + TRM::Strings::tostring(start.time) + "\n";
+		deb += "Stop time    = " + TRM::Strings::tostring(stop.time) + "\n";
+		deb += "Remaining time = " + TRM::Strings::tostring(stop.time-thistime) + "\n"
+		TRM::Output::debug(deb);
 		*/
 
 		if (transition_finished)
@@ -64,7 +64,7 @@ Transform_Transition::TransformState Transform_Transition::CurrentTransform()
 
 void Transform_Transition::Update_ChangeStartState(long long thistime, long long transitiontime, TransformParameters* transform)
 {
-	//TRM_utils::debug("Transform transition started.");
+	//TRM::Output::debug("Transform transition started.");
 	if (transition_finished)
 	{
 		this->start.transform = this->stop.transform;
@@ -122,13 +122,13 @@ Transform_Transition::TransformState Transform_Transition::TransformInterpolatio
 	else if (along < 0.0f) { along = 0.0f; }
 	else if (start.time == stop.time) { along = 1.0f; }
 
-	//TRM_utils::debug("Along=" + TRM_utils::tostring((float)along));
+	//TRM::Output::debug("Along=" + TRM::Strings::tostring((float)along));
 	along = (float)((sin(along*DXMathHelper::Constants::Universal::PI - DXMathHelper::Constants::Universal::PI / 2.0) + 1.0) / 2.0);
-	//TRM_utils::debug("SinAlong=" + TRM_utils::tostring((float)along));
+	//TRM::Output::debug("SinAlong=" + TRM::Strings::tostring((float)along));
 
-	//TRM_utils::debug("This  =" + TRM_utils::tostring(thistime));
-	//TRM_utils::debug("Stop  =" + TRM_utils::tostring(stop.time));
-	//TRM_utils::debug("Start =" + TRM_utils::tostring(start.time));
+	//TRM::Output::debug("This  =" + TRM::Strings::tostring(thistime));
+	//TRM::Output::debug("Stop  =" + TRM::Strings::tostring(stop.time));
+	//TRM::Output::debug("Start =" + TRM::Strings::tostring(start.time));
 
 
 	retval.transform.position = DXMathHelper::xmfloat3_lerp(start.transform.position, stop.transform.position, along);

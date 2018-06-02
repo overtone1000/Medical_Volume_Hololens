@@ -41,7 +41,7 @@ void Holographic_Cursor::Initialize(ID3D11Device * device, bool devicesupportsVP
 	HRESULT hr = device->CreateBuffer(&Holographic_Cursorcbuff_desc, nullptr, &p_Holographic_Cursor_constantbuffer);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Buffer creation failed.");
+		TRM::Output::debug("Buffer creation failed.");
 	}
 
 	resources_initialized = true;
@@ -58,7 +58,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 	if (!resources_initialized)
 	{
 		return;
-		TRM_utils::debug("Holographic_Cursor initialization isn't complete.");
+		TRM::Output::debug("Holographic_Cursor initialization isn't complete.");
 	}
 
 	ctriangle_shader_hl.PushToContext(deviceContext);
@@ -69,7 +69,7 @@ void Holographic_Cursor::Render(ID3D11DeviceContext * deviceContext)
 	memcpy(mapped.pData, &Holographic_Cursorcbuff, sizeof(Holographic_Cursorcbuff));
 	deviceContext->Unmap(p_Holographic_Cursor_constantbuffer, 0);
 
-	//TRM_utils::debug("Setting context.");
+	//TRM::Output::debug("Setting context.");
 	// Set the viewport for this camera.
 	deviceContext->RSSetViewports(1, view_projection->Viewport());
 

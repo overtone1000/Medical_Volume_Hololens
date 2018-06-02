@@ -4,7 +4,7 @@
 #include <d3dcompiler.h>
 #include <directxmath.h>
 #include <fstream>
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 
 using namespace DirectX;
 //using namespace std;

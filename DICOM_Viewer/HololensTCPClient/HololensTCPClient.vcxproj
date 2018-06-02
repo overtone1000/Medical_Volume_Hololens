@@ -71,7 +71,7 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LinkIncremental>true</LinkIncremental>
-    <IncludePath>..\..\TRM_Medical_Volume\include_hololens;..\..\TRM_Medical_Volume\include;$(IncludePath)</IncludePath>
+    <IncludePath>..\..\TRM_Medical_Volume\Source\Cpp\;$(IncludePath)</IncludePath>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LinkIncremental>true</LinkIncremental>
@@ -146,43 +146,22 @@
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Grabber.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\pch.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream_TCPConstants.h" />
-    <ClInclude Include="stdafx.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Grabber.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
-    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp" />
     <ClCompile Include="HololensTCPClient.cpp" />
-    <ClCompile Include="stdafx.cpp">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Create</PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
-    </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

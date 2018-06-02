@@ -11,7 +11,7 @@
 #include "UserInputInterface.h"
 #include "TreeMenu.h"
 #include "..\Graphics\Spatial\SpatialManipulable.h" //SpatialManipulable.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include "TextureFileOperations.h"
 /*
 To incorporate this class in a sample Hololens project:
@@ -103,7 +103,7 @@ protected:
 
 	bool render_raycast = false;
 
-	TRM_utils::stopwatch pausecase;
+	TRM::Time::stopwatch pausecase;
 	bool pausing = false;
 	std::vector<MarchingCubeCases::FullCase> checkedcases;
 	bool marchingcubestest = false;

@@ -2,10 +2,10 @@
 //
 
 #include "stdafx.h"
-#include "..\Common\TRM_utils.h"
+#include "Common\TRM.h"
 
 #include <string>
-#include "MarchingCubeDictionary.h"
+#include "Graphics\Marching_Cubes\MarchingCubeDictionary.h"
 
 
 int main(int argc, char* argv[])
@@ -33,11 +33,11 @@ int main(int argc, char* argv[])
 	MarchingCubeDictionary::Build();
 	if (MarchingCubeDictionary::Save(filename))
 	{
-		TRM_utils::console("Saved as " + filename);
+		TRM::Output::console("Saved as " + filename);
 	}
 	else
 	{
-		TRM_utils::console("Dictionary save failed.");
+		TRM::Output::console("Dictionary save failed.");
 	}
 
 	MarchingCubeDictionary::Load(filename);

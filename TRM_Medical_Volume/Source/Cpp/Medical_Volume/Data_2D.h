@@ -82,7 +82,7 @@ bool Data_2D<T_pixel>::save_asfile(std::string file_path)
 	ofstream file;
 
 	//Delete the file if it exists
-	if (TRM_utils::fileexists(file_path.c_str()))
+	if (TRM::FileSystem::fileexists(file_path.c_str()))
 	{
 		std::remove(file_path.c_str());
 	}
@@ -115,9 +115,9 @@ bool Data_2D<T_pixel>::load_fromfile(std::string file_path)
 	ifstream file;
 
 	//Delete the file if it exists
-	if (!TRM_utils::fileexists(file_path.c_str()))
+	if (!TRM::FileSystem::fileexists(file_path.c_str()))
 	{
-		TRM_utils::debug("File not found or cannot be accessed.");
+		TRM::Output::debug("File not found or cannot be accessed.");
 	}
 
 	//Open in binary mode (no character type processing such as newline)
@@ -147,18 +147,18 @@ template<typename T_pixel>
 template<typename T_source> void Data_2D<T_pixel>::copy_pixeldata(const void* source, int sourcelength)
 {
 	Release();
-	long start = TRM_utils::millis();
+	long start = TRM::Time::millis();
 	const T_source* cast_source = (const T_source*)source;
 	data = new T_pixel[(sourcelength)];
 	for (int n = 0; n < (sourcelength); n += 1)
 	{
 		data[n] = (T_pixel)(cast_source[n]);
-		//TRM_utils::debug("In value = " + TRM_utils::tostring(cast_source[n]) + ", " + "Out value = " + TRM_utils::tostring(data[n]));
+		//TRM::Output::debug("In value = " + TRM::Strings::tostring(cast_source[n]) + ", " + "Out value = " + TRM::Strings::tostring(data[n]));
 	}
-	long stop = TRM_utils::millis();
-	TRM_utils::debug("Milliseconds required to copy texture buffer from image buffer = " + TRM_utils::tostring(stop - start));
-	TRM_utils::debug("Buffer declared size = " + TRM_utils::tostring(sourcelength));
-	TRM_utils::debug("Sizeof buffer = " + TRM_utils::tostring(sizeof(T_pixel)));
+	long stop = TRM::Time::millis();
+	TRM::Output::debug("Milliseconds required to copy texture buffer from image buffer = " + TRM::Strings::tostring(stop - start));
+	TRM::Output::debug("Buffer declared size = " + TRM::Strings::tostring(sourcelength));
+	TRM::Output::debug("Sizeof buffer = " + TRM::Strings::tostring(sizeof(T_pixel)));
 	//Cleanup of the returned array will need to happen in the calling function
 }
 

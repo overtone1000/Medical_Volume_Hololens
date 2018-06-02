@@ -55,7 +55,7 @@ void ViewProjection::Update(ID3D11DeviceContext * deviceContext, HolographicCame
 {
 	if (!initialized)
 	{
-		TRM_utils::debug("ViewProjection instance not initialized.");
+		TRM::Output::debug("ViewProjection instance not initialized.");
 		return;
 	}
 
@@ -110,7 +110,7 @@ void ViewProjection::Update(ID3D11DeviceContext * deviceContext, HolographicCame
 
 			//cameraPosition = float4(0, 0, 0, 0);
 			//lightPosition = float4(0, 0, 0, 0);
-			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
+			//TRM::debug("Camera Position = " + TRM::Strings::tostring(cameraPosition.x) + "," + TRM::Strings::tostring(cameraPosition.y) + "," + TRM::Strings::tostring(cameraPosition.z));
 			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[0], DirectX::XMLoadFloat4((XMFLOAT4*)&cameraPosition));
 			XMStoreFloat4(&viewProjectionConstantBufferData.lightPosition, DirectX::XMLoadFloat4((XMFLOAT4*)&lightPosition));
 		}
@@ -123,7 +123,7 @@ void ViewProjection::Update(ID3D11DeviceContext * deviceContext, HolographicCame
 
 			//cameraPosition = float4(0, 0, 0, 0);
 			//lightPosition = float4(0, 0, 0, 0);
-			//TRM_utils::debug("Camera Position = " + TRM_utils::tostring(cameraPosition.x) + "," + TRM_utils::tostring(cameraPosition.y) + "," + TRM_utils::tostring(cameraPosition.z));
+			//TRM::debug("Camera Position = " + TRM::Strings::tostring(cameraPosition.x) + "," + TRM::Strings::tostring(cameraPosition.y) + "," + TRM::Strings::tostring(cameraPosition.z));
 			XMStoreFloat4(&viewProjectionConstantBufferData.cameraPositions[1], DirectX::XMLoadFloat4((XMFLOAT4*)&cameraPosition));
 		}
 	}

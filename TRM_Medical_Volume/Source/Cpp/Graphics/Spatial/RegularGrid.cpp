@@ -52,15 +52,15 @@ XMFLOAT3 RegularGrid::modelspace_dimensions(RegularGridSpatialParameters rg_spat
 
 void RegularGrid::ConfigureTransforms(RegularGridSpatialParameters rg_spatial_parameters)
 {
-	TRM_utils::debug("Defining texturespace to modelspace");
+	TRM::Output::debug("Defining texturespace to modelspace");
 	Define_Texturespace_to_Modelspace_Transform(rg_spatial_parameters);
-	TRM_utils::debug("Defining modelspace to texturespace");
+	TRM::Output::debug("Defining modelspace to texturespace");
 	Define_Modelspace_to_Texturespace_Transform(); //has to be defined after Texturespace_to_Modelspace (dependent)
-	//TRM_utils::debug("Defining voxelspace to texturespace");
+	//TRM::Output::debug("Defining voxelspace to texturespace");
 	//Define_Voxelspace_to_Texturespace_Transform();
-	//TRM_utils::debug("Defining voxelspace to modelspace");
+	//TRM::Output::debug("Defining voxelspace to modelspace");
 	//Define_Voxelspace_to_Modelspace_Transform(); //has to be defined after Voxelspace_to_Texturespace (dependent)
-	TRM_utils::debug("Defining modelspace center");
+	TRM::Output::debug("Defining modelspace center");
 }
 
 void RegularGrid::Define_Modelspace_to_Texturespace_Transform()
@@ -141,7 +141,7 @@ XMFLOAT3 RegularGrid::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
 
 XMFLOAT3 RegularGrid::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector)
 {
-	TRM_utils::debug("Transform parameters for Voxelspace_to_Modelspace is defined but not checked.");
+	TRM::Output::debug("Transform parameters for Voxelspace_to_Modelspace is defined but not checked.");
 	XMFLOAT3 texturespace_vector = Voxelspace_to_Texturespace(voxelspace_vector);
 	return Texturespace_to_Modelspace(texturespace_vector);
 }

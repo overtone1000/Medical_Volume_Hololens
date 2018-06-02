@@ -434,7 +434,7 @@ void MedicalVolumeMenu::InitializeVolumeMenu(ID3D11Device * device, bool devices
 
 void MedicalVolumeMenu::Test(long long currenttime)
 {
-	TRM_utils::debug("Intersection test working as of " + TRM_utils::tostring(currenttime));
+	TRM::Output::debug("Intersection test working as of " + TRM::Strings::tostring(currenttime));
 }
 
 void ImageStreamMenu::InitializeImageStreamMenu(ID3D11Device * device, bool devicesupportsVPRT, ViewProjection * view_projection, SpatialObject * anchor, ButtonHandler * ui)

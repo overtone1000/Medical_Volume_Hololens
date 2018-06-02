@@ -39,6 +39,6 @@ float Histogram::Median()
 			return min + (max - min)*((float)n+0.5) / (float)divisions;
 		}
 	}
-	TRM_utils::debug("Histogram median error.");
+	TRM::Output::debug("Histogram median error.");
 	return (max + min) / 2.0;
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include <string>
 
 namespace MarchingCubeCases
@@ -185,7 +185,7 @@ namespace MarchingCubeCases
 		case _13_4: return "13.4";
 		case _13_5_1: return "13.5.1";
 		case _13_5_2: return "13.5.2";
-		default: return "Unanticipated (" + TRM_utils::tostring(c) + ")";
+		default: return "Unanticipated (" + TRM::Strings::tostring(c) + ")";
 		}
 	}
 };

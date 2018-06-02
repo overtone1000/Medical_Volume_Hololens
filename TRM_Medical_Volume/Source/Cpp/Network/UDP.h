@@ -7,7 +7,7 @@
 #include <mutex>
 #include <map>
 #include "..\Network\TCP.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include <unordered_map>
 #include <queue>
 
@@ -178,6 +178,6 @@ private:
 	//child class must implement this method
 	virtual void HandleUDPCommand(int command, const char* data, int data_length)
 	{
-		TRM_utils::debug("HandleUDPCommand function is virtual and should be overloaded, but this placeholder function in the base class has been called. Please overload in the derived class.");
+		TRM::Output::debug("HandleUDPCommand function is virtual and should be overloaded, but this placeholder function in the base class has been called. Please overload in the derived class.");
 	};
 };

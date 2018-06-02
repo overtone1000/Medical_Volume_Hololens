@@ -30,7 +30,7 @@ bool ShaderSet::Initialize(ID3D11Device * device, HWND, ID3D11InputLayout * inpu
 
 void ShaderSet::Shutdown()
 {
-	//TRM_utils::debug("Shutting down shaderset");
+	//TRM::Output::debug("Shutting down shaderset");
 	if (m_vertexShader != nullptr) 
 	{ 
 		//m_vertexShader->Release();

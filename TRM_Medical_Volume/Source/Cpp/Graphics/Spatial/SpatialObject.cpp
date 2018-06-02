@@ -15,7 +15,7 @@ void SpatialObject::InitializeSpatialObject(ID3D11Device * device, XMFLOAT3 cent
 	HRESULT h = device->CreateBuffer(&constantBufferDesc_position, nullptr, &m_modelworldtransformbuffer);
 	if (h != S_OK)
 	{
-		TRM_utils::debug("Model world transform buffer creation error.");
+		TRM::Output::debug("Model world transform buffer creation error.");
 	}
 
 	//Initialize transitioner to whatever it's previous final state was
@@ -39,10 +39,10 @@ ID3D11Buffer ** SpatialObject::ModelWorldTransformBuffer()
 bool SpatialObject::UpdateSpatialBuffer(ID3D11DeviceContext * deviceContext)
 {
 	//Load the current position_transform into the buffer
-	//TRM_utils::debug("Updating spatial buffer.");
+	//TRM::Output::debug("Updating spatial buffer.");
 	if (update_transform_buffer)
 	{
-		//TRM_utils::debug("Updating transform buffer.");
+		//TRM::Output::debug("Updating transform buffer.");
 		deviceContext->UpdateSubresource(m_modelworldtransformbuffer, 0, nullptr, &dtransforms_for_shaders, 0, 0);
 		update_transform_buffer = false;
 	}
@@ -81,21 +81,21 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 		
 		if (!Transform_Transition::ParametersValid(&current_transition_state.transform))
 		{
-			TRM_utils::debug("Invalid transform.");
+			TRM::Output::debug("Invalid transform.");
 			return;
 		}
 
-		//TRM_utils::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
-		//TRM_utils::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
-		//TRM_utils::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-		//TRM_utils::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+		//TRM::Output::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
+		//TRM::Output::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
+		//TRM::Output::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+		//TRM::Output::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
 
 		XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
 
 		const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
 		const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
 
-		//TRM_utils::debug("World translation is " + TRM_utils::tostring(current_state.transform.position.x) + ", " +	TRM_utils::tostring(current_state.transform.position.y) + ", " + TRM_utils::tostring(current_state.transform.position.z));
+		//TRM::Output::debug("World translation is " + TRM::Strings::tostring(current_state.transform.position.x) + ", " +	TRM::Strings::tostring(current_state.transform.position.y) + ", " + TRM::Strings::tostring(current_state.transform.position.z));
 
 		//Would be nice to eventually replace rotation transforms with perspective transforms by substituting model position and inverse position into the perspectivetransforms...
 		XMMATRIX modelTransform;
@@ -214,7 +214,7 @@ void SpatialObject::SetDefaultScaleFactor(float default_scale)
 
 void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 {
-	//TRM_utils::debug("Position set without transition.");
+	//TRM::Output::debug("Position set without transition.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = position;
 	transitioner.Update_NoTransition(&new_state.transform);
@@ -222,13 +222,13 @@ void SpatialObject::SetPosition_NoTransition(DirectX::XMFLOAT3 position)
 
 void SpatialObject::SetPosition_1secTransition(DirectX::XMFLOAT3 position, long long time)
 {
-	//TRM_utils::debug("Position set with 1 second transition transition.");
+	//TRM::Output::debug("Position set with 1 second transition transition.");
 	SpatialObject::SetPosition_WithTransition(position, time, 10000000); //unit of time is 100 ns, so thiis is a 1 s transition
 }
 
 void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, long long  currenttime, long long  transitiontime)
 {
-	//TRM_utils::debug("Position set with custom transition.");
+	//TRM::Output::debug("Position set with custom transition.");
 	Transform_Transition::TransformState new_state = GetCurrentTransform();
 	new_state.transform.position = new_position;
 	transitioner.Update_ChangeStartState(currenttime, transitiontime, &new_state.transform);
@@ -237,21 +237,21 @@ void SpatialObject::SetPosition_WithTransition(DirectX::XMFLOAT3 new_position, l
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters * new_transform)
 {
-	//TRM_utils::debug("Transform set without transition.");
+	//TRM::Output::debug("Transform set without transition.");
 	transitioner.Update_ChangeStartState(0,0,new_transform);
 	//UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform_1secTransition(Transform_Transition::TransformParameters * new_transform, long long  starttime)
 {
-	//TRM_utils::debug("Transform set with 1 second transition.");
+	//TRM::Output::debug("Transform set with 1 second transition.");
 	transitioner.Update_ChangeStartState(starttime, 10000000, new_transform);
 	//UpdateCurrentTime(0);
 }
 
 void SpatialObject::SetTransform(Transform_Transition::TransformParameters* new_transform, long long  currenttime, long long  transitiontime)
 {
-	//TRM_utils::debug("Transform set with custom transition.");
+	//TRM::Output::debug("Transform set with custom transition.");
 	transitioner.Update_ChangeStartState(currenttime, transitiontime, new_transform);
 	//UpdateCurrentTime(currenttime);
 }
@@ -268,7 +268,7 @@ Transform_Transition::TransformState SpatialObject::GetFinalTransform()
 
 void SpatialObject::ChangeTransformFinalState(Transform_Transition::TransformParameters* parameters)
 {
-	//TRM_utils::debug("Final transform set manually.");
+	//TRM::Output::debug("Final transform set manually.");
 	transitioner.Update_ChangeFinalState(parameters);
 
 }

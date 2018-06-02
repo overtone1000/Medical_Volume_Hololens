@@ -1,6 +1,6 @@
 #pragma once
 
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include "d3d11.h"
 #pragma comment(lib, "D3D11.lib")
 #include "Mfidl.h"
@@ -86,18 +86,18 @@ public:
 
 private:
 	/*
-	TRM_utils::stopwatch sw_total;
-	TRM_utils::stopwatch sw_getcurrentimagedata;
-	TRM_utils::stopwatch sw_pixelspaceconversion;
-	TRM_utils::stopwatch sw_pixelformatconversion;
-	TRM_utils::stopwatch sw_waitingforframepickup;
-	TRM_utils::stopwatch sw_colorspace_conversion;
-	TRM_utils::stopwatch sw_encoding;
+	TRM::Time::stopwatch sw_total;
+	TRM::Time::stopwatch sw_getcurrentimagedata;
+	TRM::Time::stopwatch sw_pixelspaceconversion;
+	TRM::Time::stopwatch sw_pixelformatconversion;
+	TRM::Time::stopwatch sw_waitingforframepickup;
+	TRM::Time::stopwatch sw_colorspace_conversion;
+	TRM::Time::stopwatch sw_encoding;
 
-	TRM_utils::stopwatch sw_yv12jpegsample_to_array;
-	TRM_utils::stopwatch sw_yv12jpegother;
+	TRM::Time::stopwatch sw_yv12jpegsample_to_array;
+	TRM::Time::stopwatch sw_yv12jpegother;
 
-	TRM_utils::stopwatch sw_colorspace_conversion_setup;
+	TRM::Time::stopwatch sw_colorspace_conversion_setup;
 	*/
 	ImageStream_OutputFormat output_format = ImageStream_OutputFormat::NV12;
 	bool discard_frames = false;
@@ -154,9 +154,9 @@ public:
 				mediatype = nullptr;
 			}
 		}
-		std::wstring Format() { return TRM_utils::towstring(MF_Grabber::VideoSubtype_to_String(media_subtype)); };
-		std::wstring Size() { return TRM_utils::towstring(output_dimensions[0]) + L"x" + TRM_utils::towstring(output_dimensions[1]); };
-		std::wstring Framerate() { return TRM_utils::towstring(output_max_framerate); };
+		std::wstring Format() { return TRM::Strings::towstring(MF_Grabber::VideoSubtype_to_String(media_subtype)); };
+		std::wstring Size() { return TRM::Strings::towstring(output_dimensions[0]) + L"x" + TRM::Strings::towstring(output_dimensions[1]); };
+		std::wstring Framerate() { return TRM::Strings::towstring(output_max_framerate); };
 	};
 
 private:
@@ -178,7 +178,7 @@ private:
 	std::vector<unsigned char> YV12_buffer;
 	unsigned char* jpeg_buffer = nullptr;
 	const int JPEG_QUALITY = 75;
-	//TRM_utils::stopwatch jpegcompressortestor;
+	//TRM::Time::stopwatch jpegcompressortestor;
 
 	//unsigned int devicecount = 0;
 

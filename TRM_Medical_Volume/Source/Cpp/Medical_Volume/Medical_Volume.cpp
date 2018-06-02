@@ -59,13 +59,13 @@ void Medical_Volume::SetDisplayMode(DisplayMode new_mode)
 	case DisplayMode::Demonstration:
 		break;
 	case DisplayMode::OrientationSlice:
-		TRM_utils::debug("Mode set to orientation slice.");
+		TRM::Output::debug("Mode set to orientation slice.");
 		break;
 	case DisplayMode::LockedSlice:
-		TRM_utils::debug("Mode set to locked slice.");
+		TRM::Output::debug("Mode set to locked slice.");
 		break;
 	case DisplayMode::FloatingSlice:
-		TRM_utils::debug("Mode set to floating slice.");
+		TRM::Output::debug("Mode set to floating slice.");
 		break;
 	}
 	this->mode = new_mode;
@@ -86,7 +86,7 @@ void Medical_Volume::Update(ID3D11Device* device, PerspectiveTransform* pt, long
 	break;
 	case DisplayMode::OrientationSlice:
 	{
-		//TRM_utils::debug("Mode is inherent_model_rotation slice.");
+		//TRM::Output::debug("Mode is inherent_model_rotation slice.");
 		OrientSliceAlongOrientation(device);
 		//UpdateSliceBuffers(device); //This is called by orientslicealongorientation
 	}
@@ -248,11 +248,11 @@ void Medical_Volume::OrientSliceTowardHead()
 	//XMMATRIX cameratransform2 = XMMatrixLookAtRH(head_position, forward, up);
 	//XMMATRIX invertcameratransform2 = XMMatrixInverse(nullptr, cameratransform2);
 
-	//TRM_utils::debug("Reorienting slice by camera view");
-	//TRM_utils::debug("Cam adjustment 1 forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-	//TRM_utils::debug("Cam adjustment 1 up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
-	//TRM_utils::debug("Cam adjustment 2 forward: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.forward));
-	//TRM_utils::debug("Cam adjustment 2 up: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.up));
+	//TRM::Output::debug("Reorienting slice by camera view");
+	//TRM::Output::debug("Cam adjustment 1 forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+	//TRM::Output::debug("Cam adjustment 1 up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+	//TRM::Output::debug("Cam adjustment 2 forward: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.forward));
+	//TRM::Output::debug("Cam adjustment 2 up: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.up));
 
 	XMMATRIX totaltransform = XMMatrixIdentity();
 
@@ -295,7 +295,7 @@ void Medical_Volume::OrientSliceTowardHead()
 				if (distance > max_distance) { max_distance = distance; }
 				if (distance < min_distance) { min_distance = distance; }
 
-				//TRM_utils::debug("Corner " + TRM_utils::tostring((long long)index) + " = " + TRM_utils::tostring(distances[index]));
+				//TRM::Output::debug("Corner " + TRM::Strings::tostring((long long)index) + " = " + TRM::Strings::tostring(distances[index]));
 			}
 		}
 	}
@@ -448,7 +448,7 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device * device, XMFLOAT3 textures
 
 	if (goodpoints < 3)
 	{
-		TRM_utils::debug("Not enough good points.");
+		TRM::Output::debug("Not enough good points.");
 		return false;
 	}
 
@@ -656,23 +656,23 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	float complength;
 	XMStoreFloat(&complength, v_complength);
 	XMVECTOR plane_cross_comparison = XMLoadFloat3(&slice_status.texture_plane_normal);
-	//TRM_utils::debug("Plane cross = " + DXMathHelper::xmfloat3_tostring(slice_status.texture_plane_normal));
+	//TRM::Output::debug("Plane cross = " + DXMathHelper::xmfloat3_tostring(slice_status.texture_plane_normal));
 	for (std::list<intersection>::iterator it = intersections.begin(); it != intersections.end(); it++)
 	{
 		XMVECTOR this_location = XMLoadFloat3(&(it->location));
-		//TRM_utils::debug("Accepted result = " + DXMathHelper::xmfloat3_tostring(result));
+		//TRM::Output::debug("Accepted result = " + DXMathHelper::xmfloat3_tostring(result));
 		XMVECTOR v_result_subtracted = XMVector3Normalize(XMVectorSubtract(this_location, v_center));
 		//XMVECTOR v_angle = XMVector3AngleBetweenVectors(v_result_subtracted, plane_angle_comparison);
 		XMVECTOR v_dot = XMVector3Dot(plane_angle_comparison, v_result_subtracted);
 		float comparison_dot;
 		XMStoreFloat(&comparison_dot, v_dot);
-		//TRM_utils::debug("Comparison dot = " + TRM_utils::tostring(comparison_dot));
+		//TRM::Output::debug("Comparison dot = " + TRM::Strings::tostring(comparison_dot));
 
 		XMVECTOR v_cross = XMVector3Cross(plane_angle_comparison, v_result_subtracted);
 		XMVECTOR v_cross_dot = XMVector3Dot(plane_cross_comparison, v_cross);
 		float comparison_cross_dot;
 		XMStoreFloat(&comparison_cross_dot, v_cross_dot);
-		//TRM_utils::debug("Comparison cross dot = " + TRM_utils::tostring(comparison_cross_dot));
+		//TRM::Output::debug("Comparison cross dot = " + TRM::Strings::tostring(comparison_cross_dot));
 
 		//if (comparison_cross_dot < 0) { comparison_dot *= -1.0f; } //Need to do this to put a sign on the angles.
 		if (comparison_cross_dot < 0) { comparison_dot = -comparison_dot + complength * 2; } //Need to do this to put a sign on the angles.
@@ -688,11 +688,11 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	std::vector<VertexType_tex> vertices;
 	std::vector<unsigned long> indices;
 
-	//TRM_utils::debug(TRM_utils::tostring(intersections.size()) + " intersections:");
+	//TRM::Output::debug(TRM::Strings::tostring(intersections.size()) + " intersections:");
 	int n = 0;
 	for each(intersection i in intersections)
 	{
-		//TRM_utils::debug("Location " + DXMathHelper::xmfloat3_tostring(i.location) + ", Angle " + TRM_utils::tostring(i.angle));
+		//TRM::Output::debug("Location " + DXMathHelper::xmfloat3_tostring(i.location) + ", Angle " + TRM::Strings::tostring(i.angle));
 		VertexType_tex newvert;
 		newvert.texture = i.location;
 		newvert.position = model->Texturespace_to_Modelspace(i.location);
@@ -732,7 +732,7 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	for (int m = 1; m < (int)vertices.size(); m++) //Don't inlcude the first vertex in rimpoints. It's the center.
 	{
 		rimpoints[m - 1] = vertices[m].position;
-		//TRM_utils::debug("Rimpoints: " + DXMathHelper::xmfloat3_tostring(rimpoints[m-1]));
+		//TRM::Output::debug("Rimpoints: " + DXMathHelper::xmfloat3_tostring(rimpoints[m-1]));
 	}
 	if (!UpdateSliceRimBuffers(device, rimpoints, vertices.size() - 1))//Don't inlcude the first vertex in rimpoints. It's the center.
 	{
@@ -754,7 +754,7 @@ void Medical_Volume::TexturespaceDistanceDelta(float texturespacedistance_delta)
 bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 {
 
-	int thismillis = TRM_utils::millis();
+	int thismillis = TRM::Time::millis();
 	float interval = (float)(thismillis - lastmillis);
 	if (lastmillis == 0) { interval = 0.0; }
 	lastmillis = thismillis;
@@ -775,7 +775,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 
 	slice_status.current_texturespacedistance = (float)(1.0 - cos(sectionfraction*DXMathHelper::Constants::Universal::PI / 2));
 
-	//TRM_utils::debug(TRM_utils::tostring(section_sinusoidal));
+	//TRM::Output::debug(TRM::Strings::tostring(section_sinusoidal));
 	std::string debug;
 	//demosection = 0;
 	switch (demosection)
@@ -843,7 +843,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 
 bool Medical_Volume::UpdateSliceRimBuffers(ID3D11Device * device)
 {
-	//TRM_utils::debug("Updating slice rim buffers with 4 points set to 0.");
+	//TRM::Output::debug("Updating slice rim buffers with 4 points set to 0.");
 	XMFLOAT3 points[4];
 	for (int n = 0; n <= 3; n++)
 	{
@@ -854,7 +854,7 @@ bool Medical_Volume::UpdateSliceRimBuffers(ID3D11Device * device)
 
 bool Medical_Volume::UpdateSliceRimBuffers(ID3D11Device * device, XMFLOAT3* points, int point_count)
 {
-	//TRM_utils::debug("Updating slice rim buffers with " + TRM_utils::tostring(point_count) + " points.");
+	//TRM::Output::debug("Updating slice rim buffers with " + TRM::Strings::tostring(point_count) + " points.");
 	VertexType_col* vertices;
 	unsigned long* indices;
 
@@ -921,14 +921,14 @@ bool Medical_Volume::LoadStaticTexture(ID3D11Device* device, std::string texture
 		if(createfromDICOM)
 		{
 		if(!DCMTK_Operations::getdata_DCMTK(filename, &(m_Texture->data)))
-		{ TRM_utils::debug("DICOM file loading failed."); return false; }
+		{ TRM::Output::debug("DICOM file loading failed."); return false; }
 		m_Texture->data.save_asfile(testfile);
 		}
 		else
 		*/
-		if (!t3D->volumedata.load_fromfile(TRM_utils::tostring(textureFilename)))
+		if (!t3D->volumedata.load_fromfile(TRM::Strings::tostring(textureFilename)))
 		{
-			TRM_utils::debug("Custom file loading failed.");
+			TRM::Output::debug("Custom file loading failed.");
 			return false;
 		}
 		float min = FLT_MAX;
@@ -946,13 +946,13 @@ bool Medical_Volume::LoadStaticTexture(ID3D11Device* device, std::string texture
 		}
 		t3D->set_minmax(min, max);
 		if (!t3D->CreateTexture()) {
-			TRM_utils::debug("Texture creation failed.");
+			TRM::Output::debug("Texture creation failed.");
 			return false;
 		}
 	}
 	else
 	{
-		TRM_utils::debug("m_Texture not initialized. Returning.");
+		TRM::Output::debug("m_Texture not initialized. Returning.");
 		return false;
 	}
 
@@ -961,7 +961,7 @@ bool Medical_Volume::LoadStaticTexture(ID3D11Device* device, std::string texture
 
 void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, bool modelspace_is_righthanded)
 {
-	TRM_utils::debug("Configuring spatial model.");
+	TRM::Output::debug("Configuring spatial model.");
 
 	SpatialModel* old_model = this->model;
 
@@ -975,7 +975,7 @@ void Medical_Volume::InitializeSpatialModel(ID3D11Device* device, float scale, b
 		this->model = CreateSectionedPyramidModel(device, scale, modelspace_is_righthanded); //This application was based on a right handed example, but this should probably be a global variable or something.
 		break;
 	default:
-		TRM_utils::debug("Unrecognized model type.");
+		TRM::Output::debug("Unrecognized model type.");
 	}
 
 	if (old_model)
@@ -1158,7 +1158,7 @@ bool Medical_Volume::Update3DcursorBuffers(ID3D11Device * device, int numberofcu
 		for (int n = 0; n <= 5; n++)
 		{
 			vertices[cursoroffset + n].position = points[cursor];
-			//TRM_utils::debug("Vertex position = " + 	TRM_utils::tostring(vertices[cursoroffset + n].position.x) + "," + TRM_utils::tostring(vertices[cursoroffset + n].position.y) + "," +	TRM_utils::tostring(vertices[cursoroffset + n].position.z) + ",");
+			//TRM::Output::debug("Vertex position = " + 	TRM::Strings::tostring(vertices[cursoroffset + n].position.x) + "," + TRM::Strings::tostring(vertices[cursoroffset + n].position.y) + "," +	TRM::Strings::tostring(vertices[cursoroffset + n].position.z) + ",");
 			vertices[cursoroffset + n].color = colors[cursor];
 		}
 
@@ -1408,7 +1408,7 @@ PerspectiveTransform Medical_Volume::GetOrientationView(Anatomic_Orientation ori
 	if (orientation > numberofviews)
 	{
 		PerspectiveTransform blank;
-		TRM_utils::debug("Illegal orientation view request");
+		TRM::Output::debug("Illegal orientation view request");
 		return blank;
 	}
 	else

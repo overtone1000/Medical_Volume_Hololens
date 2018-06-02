@@ -3,7 +3,7 @@
 #include <string>
 //#include "DirectXHelper.h" //not used and conflicts with the project file when this header is used in other projects
 #include <fstream>
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include "..\Medical_Volume\Data_2D.h"
 
 namespace TextureFileOperations

@@ -4,22 +4,22 @@
 
 void HoloLens_Coordinator_GUI::Connect_Button::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Test button clicked.");
+	TRM::Output::debug("Test button clicked.");
 }
 
 void HoloLens_Coordinator_GUI::IP_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("IP Control clicked.");
+	TRM::Output::debug("IP Control clicked.");
 }
 
 void HoloLens_Coordinator_GUI::Static_Control::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Static control clicked.");
+	TRM::Output::debug("Static control clicked.");
 }
 
 void HoloLens_Coordinator_GUI::Compression_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Compression control clicked.");
+	TRM::Output::debug("Compression control clicked.");
 }
 
 
@@ -37,7 +37,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 	if (!default_font)
 	{
-		TRM_utils::debug("Font creation failed.");
+		TRM::Output::debug("Font creation failed.");
 	}
 
 	INITCOMMONCONTROLSEX  ccinit;
@@ -45,7 +45,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
 	if (!InitCommonControlsEx(&ccinit)) //Enable the IP control
 	{
-		TRM_utils::debug("Coulnd't initialize internet commmon controls.");
+		TRM::Output::debug("Coulnd't initialize internet commmon controls.");
 	}
 
 	SendMessage(main_window, WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
@@ -303,15 +303,15 @@ void HoloLens_Coordinator_GUI::Destroy()
 
 void HoloLens_Coordinator_GUI::Framerate_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Framerate combobox");
+	TRM::Output::debug("Framerate combobox");
 }
 
 void HoloLens_Coordinator_GUI::VideoSize_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Video size combobox");
+	TRM::Output::debug("Video size combobox");
 }
 
 void HoloLens_Coordinator_GUI::VideoFormat_Combobox::HandleMessage(WPARAM wParam, LPARAM lParam)
 {
-	TRM_utils::debug("Video format combobox");
+	TRM::Output::debug("Video format combobox");
 }

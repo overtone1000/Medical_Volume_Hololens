@@ -29,7 +29,7 @@ void Medical_Texture2D::ReleaseResources()
 		}
 		catch (int e)
 		{
-			TRM_utils::debug("Release error." + TRM_utils::tostring(e));
+			TRM::Output::debug("Release error." + TRM::Strings::tostring(e));
 		}
 	}
 }
@@ -75,11 +75,11 @@ bool Medical_Texture2D::CreateTexture()
 	pInitialData[0].pSysMem = imagedata.data;
 
 	//Create the Texture2D resource
-	TRM_utils::debug("Creating Texture2D");
+	TRM::Output::debug("Creating Texture2D");
 	HRESULT res = dev->CreateTexture2D(&pDesc, pInitialData, &tex_2D);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 2D creation");
+		TRM::Output::debug("Error: Problem with texture 2D creation");
 		return false;
 	}
 
@@ -91,11 +91,11 @@ bool Medical_Texture2D::CreateTexture()
 	srvDesc.Texture2D.MipLevels = -1;
 
 	// Create the shader resource view for the texture.
-	TRM_utils::debug("Creating Texture2D resource view");
+	TRM::Output::debug("Creating Texture2D resource view");
 	res = dev->CreateShaderResourceView(tex_2D, &srvDesc, &texture_resourceview);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+		TRM::Output::debug("Error: Problem with texture 2D resource view creation");
 		return false;
 	}
 
@@ -105,7 +105,7 @@ bool Medical_Texture2D::CreateTexture()
 	width = 251;
 	update_windows((float)center, (float)width);
 
-	TRM_utils::debug("Texture2D Creation successful");
+	TRM::Output::debug("Texture2D Creation successful");
 	
 	return true;
 }

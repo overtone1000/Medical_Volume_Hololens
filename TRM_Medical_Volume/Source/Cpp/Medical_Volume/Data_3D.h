@@ -158,7 +158,7 @@ inline bool Data_3D<T_pixel>::save_asfile(std::string file_path)
 	ofstream file;
 
 	//Delete the file if it exists
-	if (TRM_utils::fileexists(file_path.c_str()))
+	if (TRM::FileSystem::fileexists(file_path.c_str()))
 	{
 		std::remove(file_path.c_str());
 	}
@@ -195,9 +195,9 @@ inline bool Data_3D<T_pixel>::load_fromfile(std::string file_path)
 	std::ifstream file;
 
 	//Delete the file if it exists
-	if (!TRM_utils::fileexists(file_path.c_str()))
+	if (!TRM::FileSystem::fileexists(file_path.c_str()))
 	{
-		TRM_utils::debug("File not found or cannot be accessed.");
+		TRM::Output::debug("File not found or cannot be accessed.");
 	}
 
 	//Open in binary mode (no character type processing such as newline)
@@ -231,7 +231,7 @@ inline bool Data_3D<T_pixel>::load_fromfile(std::string file_path)
 	}
 	default:
 	{
-		TRM_utils::debug("Unrecoginzed type.");
+		TRM::Output::debug("Unrecoginzed type.");
 		return false;
 	}
 	}
@@ -251,7 +251,7 @@ inline bool Data_3D<T_pixel>::load_fromfile(std::string file_path)
 	//Close when finished
 	file.close();
 
-	TRM_utils::debug("File " + file_path + " loaded as Data_3D with " + TRM_utils::tostring(voxelseriespitch) + " voxels.");
+	TRM::Output::debug("File " + file_path + " loaded as Data_3D with " + TRM::Strings::tostring(voxelseriespitch) + " voxels.");
 
 	return true;
 }

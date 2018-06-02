@@ -3,7 +3,7 @@
 
 #include <directxmath.h>
 #include "DXMathHelper.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 using namespace DirectX;
 
 //could be combined into the graphics class

@@ -11,7 +11,7 @@ bool MF_Functions::sample_to_array_compressedgeneric(std::vector<unsigned char>*
 	hr = pSample->ConvertToContiguousBuffer(&pBuffer);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Contiguous buffer conversion failed.");
+		TRM::Output::console("Contiguous buffer conversion failed.");
 		retval = false;
 	}
 
@@ -21,7 +21,7 @@ bool MF_Functions::sample_to_array_compressedgeneric(std::vector<unsigned char>*
 	hr = pBuffer->Lock(&rawbuffer, &maxsize, &length);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Couldn't lock p2DBuffer");
+		TRM::Output::console("Couldn't lock p2DBuffer");
 		retval = false;
 	}
 
@@ -35,7 +35,7 @@ bool MF_Functions::sample_to_array_compressedgeneric(std::vector<unsigned char>*
 	/*
 	if (size != length)
 	{
-		TRM_utils::console("Size discrepancy");
+		TRM::Output::console("Size discrepancy");
 	}
 	*/
 
@@ -59,7 +59,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 	hr = pSample->ConvertToContiguousBuffer(&pBuffer);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Contiguous buffer conversion failed.");
+		TRM::Output::console("Contiguous buffer conversion failed.");
 		return false;
 	}
 
@@ -67,7 +67,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 	hr = pBuffer->QueryInterface<IMF2DBuffer2>(&p2DBuffer);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Interface query failed.");
+		TRM::Output::console("Interface query failed.");
 		retval = false;
 	}
 	
@@ -80,7 +80,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Couldn't lock p2DBuffer");
+		TRM::Output::console("Couldn't lock p2DBuffer");
 		retval = false;
 	}
 
@@ -106,7 +106,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 	}
 	else
 	{
-		TRM_utils::console("No decoding function defined for this data subtype.");
+		TRM::Output::console("No decoding function defined for this data subtype.");
 		retval = false;
 	}
 

@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include "MarchingCube.h"
 #include "MarchingCubeCases.h"
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include <thread>
 #include <fstream>
 

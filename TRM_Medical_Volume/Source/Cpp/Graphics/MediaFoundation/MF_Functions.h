@@ -1,6 +1,6 @@
 #pragma once
 
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include "Mfapi.h"
 
 namespace MF_Functions

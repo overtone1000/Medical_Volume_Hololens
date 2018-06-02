@@ -6,7 +6,7 @@ std::wstring Button::icon_directory = Windows::ApplicationModel::Package::Curren
 void Button::AcquiredFocus(long long currenttime)
 {
 	state_mutex.lock();
-	TRM_utils::debug("Button focused.");
+	TRM::Output::debug("Button focused.");
 	is_focused = true;
 	UpdateIcon();
 	state_mutex.unlock();
@@ -15,7 +15,7 @@ void Button::AcquiredFocus(long long currenttime)
 void Button::LostFocus(long long currenttime)
 {
 	state_mutex.lock();
-	TRM_utils::debug("Button lost focus.");
+	TRM::Output::debug("Button lost focus.");
 	is_focused = false;
 	is_pressed = false;
 	UpdateIcon();
@@ -27,7 +27,7 @@ void Button::Pressed(long long currenttime)
 	state_mutex.lock();
 	if (is_focused)
 	{
-		TRM_utils::debug("Button pressed.");
+		TRM::Output::debug("Button pressed.");
 		is_pressed = true;
 		UpdateIcon();
 	}
@@ -37,7 +37,7 @@ void Button::Pressed(long long currenttime)
 void Button::Released(long long currenttime)
 {
 	state_mutex.lock();
-	TRM_utils::debug("Button released.");
+	TRM::Output::debug("Button released.");
 	if (is_pressed)
 	{
 		is_pressed = false;
@@ -528,11 +528,11 @@ void Button::CreateTexture(ID3D11Device * device, std::wstring filename, ID3D11T
 	pInitialData[0].pSysMem = init_data;
 
 	//Create the Texture2D resource
-	TRM_utils::debug("Creating Texture2D");
+	TRM::Output::debug("Creating Texture2D");
 	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, texture);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 2D creation");
+		TRM::Output::debug("Error: Problem with texture 2D creation");
 	}
 
 	delete[] init_data;
@@ -545,11 +545,11 @@ void Button::CreateTexture(ID3D11Device * device, std::wstring filename, ID3D11T
 	srvDesc.Texture2D.MipLevels = -1;
 
 	// Create the shader resource view for the texture.
-	TRM_utils::debug("Creating Texture2D resource view");
+	TRM::Output::debug("Creating Texture2D resource view");
 	res = device->CreateShaderResourceView(*texture, &srvDesc, resourceview);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 2D resource view creation");
+		TRM::Output::debug("Error: Problem with texture 2D resource view creation");
 	}
 }
 

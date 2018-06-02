@@ -1,7 +1,8 @@
 #pragma once
 
-#include "..\Common\TRM_Win32_Helper.h"
-#include "HoloLens_Coordinator.h"
+#include "HoloLens_Coordinator.h" //include first because of Winsock2.h
+#include "..\Win32\TRM_Win32_Helper.h" //include after because this will include windows.h which includes winsock.h
+
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
 #include <wingdi.h> //for SetBkMode function

@@ -5,7 +5,7 @@
 #include <bitset>
 #include <algorithm>
 #include "MarchingCubeCases.h"
-#include "..\..\Common\TRM_utils.h"
+#include "..\..\Common\TRM.h"
 #include <fstream>
 
 class MarchingCube

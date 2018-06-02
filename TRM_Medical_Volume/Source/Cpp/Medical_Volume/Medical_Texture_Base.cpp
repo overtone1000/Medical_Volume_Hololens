@@ -5,7 +5,7 @@
 
 Medical_Texture_Base::Medical_Texture_Base(ID3D11Device * dev)
 {
-	TRM_utils::debug("Initializing Medical_Texture.");
+	TRM::Output::debug("Initializing Medical_Texture.");
 	this->dev = dev;
 	texture_resourceview = nullptr;
 	windowbuffer = nullptr;
@@ -49,11 +49,11 @@ bool Medical_Texture_Base::update_buffer()
 
 	ID3D11Buffer* oldbuff = windowbuffer;
 
-	TRM_utils::debug("Creating window buffer. C:" + TRM_utils::tostring(bufferdata.WindowCenter) + ", W:" + TRM_utils::tostring(bufferdata.WindowWidth));
+	TRM::Output::debug("Creating window buffer. C:" + TRM::Strings::tostring(bufferdata.WindowCenter) + ", W:" + TRM::Strings::tostring(bufferdata.WindowWidth));
 	HRESULT res = dev->CreateBuffer(&pDesc, &pInitialData, &windowbuffer);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with buffer creation");
+		TRM::Output::debug("Error: Problem with buffer creation");
 		return false;
 	}
 
@@ -65,7 +65,7 @@ bool Medical_Texture_Base::update_buffer()
 		}
 		catch (int e)
 		{
-			TRM_utils::debug("Release error" + TRM_utils::tostring(e));
+			TRM::Output::debug("Release error" + TRM::Strings::tostring(e));
 		}
 	}
 
@@ -142,7 +142,7 @@ void Medical_Texture_Base::ReleaseResources()
 		}
 		catch (int e)
 		{
-			TRM_utils::debug("Release error." + TRM_utils::tostring(e));
+			TRM::Output::debug("Release error." + TRM::Strings::tostring(e));
 		}
 	}
 
@@ -154,7 +154,7 @@ void Medical_Texture_Base::ReleaseResources()
 		}
 		catch (int e)
 		{
-			TRM_utils::debug("Release error." + TRM_utils::tostring(e));
+			TRM::Output::debug("Release error." + TRM::Strings::tostring(e));
 		}
 	}
 }

@@ -28,7 +28,7 @@ bool MarchingCubeDictionary::Save(std::string filename)
 		std::ofstream file;
 
 		//Delete the file if it exists
-		if (TRM_utils::fileexists(filename.c_str()))
+		if (TRM::FileSystem::fileexists(filename.c_str()))
 		{
 			std::remove(filename.c_str());
 		}
@@ -42,8 +42,8 @@ bool MarchingCubeDictionary::Save(std::string filename)
 		unsigned int dict_full_size = dictionary_full.size();
 		file.write((char*)&dict_base_size, sizeof(dict_base_size));
 		file.write((char*)&dict_full_size, sizeof(dict_full_size));
-		TRM_utils::console("Dictionary base size = " + TRM_utils::tostring(dict_base_size));
-		TRM_utils::console("Dictionary full size = " + TRM_utils::tostring(dict_full_size));
+		TRM::Output::console("Dictionary base size = " + TRM::Strings::tostring(dict_base_size));
+		TRM::Output::console("Dictionary full size = " + TRM::Strings::tostring(dict_full_size));
 		
 		//Now write the base array
 		for (auto it = dictionary_base.begin(); it != dictionary_base.end(); it++)
@@ -63,7 +63,7 @@ bool MarchingCubeDictionary::Save(std::string filename)
 	}
 	catch (int e)
 	{
-		TRM_utils::debug("Marching Cube Dictionary saving failed.");
+		TRM::Output::debug("Marching Cube Dictionary saving failed.");
 		return false;
 	}
 	return true;
@@ -80,12 +80,12 @@ bool MarchingCubeDictionary::Load(std::string filename)
 
 		if (!file)
 		{
-			TRM_utils::debug("Can't open(1) marchingcube dictionary file " + filename);
+			TRM::Output::debug("Can't open(1) marchingcube dictionary file " + filename);
 			return false;
 		}
 		else if (!file.is_open())
 		{
-			TRM_utils::debug("Can't open(2) marchingcube dictionary file " + filename);
+			TRM::Output::debug("Can't open(2) marchingcube dictionary file " + filename);
 			return false;
 		}
 
@@ -94,12 +94,12 @@ bool MarchingCubeDictionary::Load(std::string filename)
 		unsigned int dict_full_size;
 		file.read((char*)&dict_base_size, sizeof(dict_base_size));
 		file.read((char*)&dict_full_size, sizeof(dict_full_size));
-		TRM_utils::debug("Dictionary base size = " + TRM_utils::tostring(dict_base_size));
-		TRM_utils::debug("Dictionary full size = " + TRM_utils::tostring(dict_full_size));
+		TRM::Output::debug("Dictionary base size = " + TRM::Strings::tostring(dict_base_size));
+		TRM::Output::debug("Dictionary full size = " + TRM::Strings::tostring(dict_full_size));
 		//Now write the base array
 		dictionary_base.clear();
 		//dictionary_base.resize(dict_base_size);
-		TRM_utils::debug("Reading dictionary base.");
+		TRM::Output::debug("Reading dictionary base.");
 		for (int n=0;n<dict_base_size;n++)
 		{
 			unsigned char key; //Key type is important! char for base, int for full
@@ -112,15 +112,15 @@ bool MarchingCubeDictionary::Load(std::string filename)
 		//The full array
 		dictionary_full.clear();
 		//dictionary_full.resize(dict_full_size);
-		TRM_utils::debug("Reading dictionary full.");
+		TRM::Output::debug("Reading dictionary full.");
 		for (int n = 0; n<dict_full_size; n++)
 		{
 			unsigned int key; //Key type is important! char for base, int for full
 			file.read((char*)&(key), sizeof(key));
-			//TRM_utils::debug("Read key " + TRM_utils::tostring(key));
+			//TRM::Output::debug("Read key " + TRM::Strings::tostring(key));
 			MarchingCube value;
 			value.ReadFromFile(&file);
-			//TRM_utils::debug("Read value " + TRM_utils::tostring(value.case_base));
+			//TRM::Output::debug("Read value " + TRM::Strings::tostring(value.case_base));
 			dictionary_full[key] = value;
 		}
 
@@ -128,22 +128,22 @@ bool MarchingCubeDictionary::Load(std::string filename)
 	}
 	catch (int e)
 	{
-		TRM_utils::debug("Marching Cube Dictionary loading failed.");
+		TRM::Output::debug("Marching Cube Dictionary loading failed.");
 		return false;
 	}
-	TRM_utils::debug("Marching Cube Dictionary loading finished.");
+	TRM::Output::debug("Marching Cube Dictionary loading finished.");
 	return true;
 }
 
 void MarchingCubeDictionary::Build_Background()
 {
-	TRM_utils::console("Defining base cases");
+	TRM::Output::console("Defining base cases");
 	define_basecases();
-	TRM_utils::console("Defining full cases");
+	TRM::Output::console("Defining full cases");
 	define_fullcases();
-	TRM_utils::console("Filling dictionary");
+	TRM::Output::console("Filling dictionary");
 	fill_dictionary();
-	TRM_utils::console("Marching Cube Dictionary Finished");
+	TRM::Output::console("Marching Cube Dictionary Finished");
 	build_finished = true;
 }
 
@@ -285,12 +285,12 @@ void MarchingCubeDictionary::define_basecases()
 		basis_base[inverted_mc.case_base] = inverted_mc;
 	}
 
-	TRM_utils::debug("Base cases defined.");
+	TRM::Output::debug("Base cases defined.");
 }
 
 void MarchingCubeDictionary::define_fullcases()
 {
-	TRM_utils::debug("Defining full cases.");
+	TRM::Output::debug("Defining full cases.");
 	basis_full.clear();
 	MarchingCube mc;
 
@@ -566,7 +566,7 @@ void MarchingCubeDictionary::fill_dictionary()
 							unsigned long this_stc = thiscube.saddles_to_check.to_ulong();
 							if (stored_stc != this_stc)
 							{
-								TRM_utils::debug("Dictionary building error.");
+								TRM::Output::debug("Dictionary building error.");
 							}
 						}
 						thiscube.FlipThroughZ();
@@ -579,7 +579,7 @@ void MarchingCubeDictionary::fill_dictionary()
 		}
 	}
 
-	TRM_utils::console("Base cases filled.");
+	TRM::Output::console("Base cases filled.");
 
 	int severe_ambiguous_cases = 0;
 	int ambiguous_cases = 0;
@@ -597,7 +597,7 @@ void MarchingCubeDictionary::fill_dictionary()
 						//if the dictionary_base doesn't contain a value for this key, add it
 						if (dictionary_full.count(thiscube.TertiaryFlag()) == 0)
 						{
-							//TRM_utils::console("Adding case " + TRM_utils::tostring(thiscube.TertiaryFlag()));
+							//TRM::Output::console("Adding case " + TRM::Strings::tostring(thiscube.TertiaryFlag()));
 							std::string casestring = MarchingCubeCases::FullCase_ToString(thiscube.case_full);
 							dictionary_full[thiscube.TertiaryFlag()] = thiscube.Clone();
 						}
@@ -641,9 +641,9 @@ void MarchingCubeDictionary::fill_dictionary()
 			thiscube.Rotate90AroundPosX();
 		}
 	}
-	TRM_utils::console("Full cases filled.");
+	TRM::Output::console("Full cases filled.");
 
-	TRM_utils::debug(TRM_utils::tostring(ambiguous_cases+ severe_ambiguous_cases) + " ambiguous cases during dictionary building, " +
-		TRM_utils::tostring(severe_ambiguous_cases) + " of which have different triangle counts."); //These are unavoidable. Probably need improvements to the dictionary building algorithm and may be responsible for troublesome cases.
+	TRM::Output::debug(TRM::Strings::tostring(ambiguous_cases+ severe_ambiguous_cases) + " ambiguous cases during dictionary building, " +
+		TRM::Strings::tostring(severe_ambiguous_cases) + " of which have different triangle counts."); //These are unavoidable. Probably need improvements to the dictionary building algorithm and may be responsible for troublesome cases.
 }
 

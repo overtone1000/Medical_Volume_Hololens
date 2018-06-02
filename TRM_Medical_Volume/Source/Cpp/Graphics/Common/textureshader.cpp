@@ -27,7 +27,7 @@ bool textureshader::Initialize(ID3D11Device* device, HWND hwnd, ID3D11SamplerSta
 		return false;
 	}
 
-	TRM_utils::debug("Shaders initialized");
+	TRM::Output::debug("Shaders initialized");
 
 	return true;
 }
@@ -61,7 +61,7 @@ bool textureshader::PushToContext(ID3D11DeviceContext* deviceContext, const XMMA
 
 bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsFilename, WCHAR* psFilename)
 {
-	TRM_utils::debug("Initializing shaders.");
+	TRM::Output::debug("Initializing shaders.");
 	HRESULT result;
 	ID3D10Blob* errorMessage;
 	ID3D10Blob* vertexShaderBuffer;
@@ -83,14 +83,14 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 		// If the shader failed to compile it should have writen something to the error message.
 		if (errorMessage)
 		{
-			TRM_utils::debug("Check error file.");
+			TRM::Output::debug("Check error file.");
 			OutputShaderErrorMessage(errorMessage, hwnd, vsFilename);
 		}
 		// If there was nothing in the error message then it simply could not find the shader file itself.
 		else
 		{
 			//MessageBox(hwnd, vsFilename, L"Missing Shader File", MB_OK);
-			TRM_utils::debug("Missing shader file.");
+			TRM::Output::debug("Missing shader file.");
 		}
 
 		return false;
@@ -104,14 +104,14 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 		// If the shader failed to compile it should have writen something to the error message.
 		if (errorMessage)
 		{
-			TRM_utils::debug("Check error file.");
+			TRM::Output::debug("Check error file.");
 			OutputShaderErrorMessage(errorMessage, hwnd, psFilename);
 		}
 		// If there was nothing in the error message then it simply could not find the file itself.
 		else
 		{
 			//MessageBox(hwnd, psFilename, L"Missing Shader File", MB_OK);
-			TRM_utils::debug("Missing shader file.");
+			TRM::Output::debug("Missing shader file.");
 		}
 
 		return false;
@@ -121,7 +121,7 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 	result = device->CreateVertexShader(vertexShaderBuffer->GetBufferPointer(), vertexShaderBuffer->GetBufferSize(), NULL, &m_vertexShader);
 	if (FAILED(result))
 	{
-		TRM_utils::debug("VS failed creation.");
+		TRM::Output::debug("VS failed creation.");
 		return false;
 	}
 
@@ -129,7 +129,7 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 	result = device->CreatePixelShader(pixelShaderBuffer->GetBufferPointer(), pixelShaderBuffer->GetBufferSize(), NULL, &m_pixelShader);
 	if (FAILED(result))
 	{
-		TRM_utils::debug("PS failed creation.");
+		TRM::Output::debug("PS failed creation.");
 		return false;
 	}
 	
@@ -146,7 +146,7 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 		vertexShaderBuffer->GetBufferSize(), &m_layout);
 	if (FAILED(result))
 	{
-		TRM_utils::debug("Inputlayout failed creation.");
+		TRM::Output::debug("Inputlayout failed creation.");
 		return false;
 	}
 
@@ -169,7 +169,7 @@ bool textureshader::InitializeShader(ID3D11Device* device, HWND hwnd, WCHAR* vsF
 	result = device->CreateBuffer(&matrixBufferDesc, NULL, &m_matrixBuffer);
 	if (FAILED(result))
 	{
-		TRM_utils::debug("Constant buffer failed creation.");
+		TRM::Output::debug("Constant buffer failed creation.");
 		return false;
 	}
 

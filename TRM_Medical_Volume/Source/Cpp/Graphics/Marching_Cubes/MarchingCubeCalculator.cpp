@@ -53,7 +53,7 @@ std::vector<double> MarchingCubeCalculator::CornerCoordinates(int CornerIndex) /
 	switch (CornerIndex)
 	{
 	
-	default: TRM_utils::debug("Invalid index."); return{ 0 };
+	default: TRM::Output::debug("Invalid index."); return{ 0 };
 	}
 }
 
@@ -67,7 +67,7 @@ std::vector<int> MarchingCubeCalculator::FaceSaddleSetup(int FaceIndex)
 	case 3: return{ 1, 5, 3, 7 };
 	case 4: return{ 2, 3, 6, 7 };
 	case 5: return{ 5, 4, 7, 6 };
-	default: TRM_utils::debug("Invalid face index."); return{ 0 };
+	default: TRM::Output::debug("Invalid face index."); return{ 0 };
 	}
 }
 */
@@ -89,7 +89,7 @@ std::vector<int> MarchingCubeCalculator::EdgeSetup(int EdgeIndex)
 	case 9: return{ 4, 6 };
 	case 10: return{ 5, 7 };
 	case 11: return{ 6, 7 };
-	default: TRM_utils::debug("Invalid edge index."); return{ 0 };
+	default: TRM::Output::debug("Invalid edge index."); return{ 0 };
 	}
 }
 */

@@ -13,69 +13,57 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="TRM_Reusable">
-      <UniqueIdentifier>{79350d79-8f4d-40e2-8c0e-56d1b86d9754}</UniqueIdentifier>
+    <Filter Include="TRM">
+      <UniqueIdentifier>{2f9258e5-3972-40e0-a15d-c7414da92698}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="stdafx.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="targetver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TCP.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\pch.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Grabber.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MF_Functions.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\UDP.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include_hololens\ImageStream_TCPConstants.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h">
+      <Filter>TRM</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="HololensTCPClient.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TCP.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Grabber.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="stdafx.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MF_Functions.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\UDP.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\HoloLens_Coordinator.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

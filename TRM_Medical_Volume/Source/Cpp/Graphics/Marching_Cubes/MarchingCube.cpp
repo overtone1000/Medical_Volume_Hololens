@@ -132,7 +132,7 @@ void MarchingCube::Rotate90AroundPosZ()
 
 	if (triangles.size() > 0)
 	{
-		//TRM_utils::debug("Test");
+		//TRM::Output::debug("Test");
 	}
 	triangles = newtriangles;
 
@@ -167,7 +167,7 @@ void MarchingCube::Rotate90AroundPosY()
 	}
 	if (triangles.size() > 0)
 	{
-		//TRM_utils::debug("Test");
+		//TRM::Output::debug("Test");
 	}
 
 	triangles = newtriangles;
@@ -204,7 +204,7 @@ void MarchingCube::Rotate90AroundPosX()
 	}
 	if (triangles.size() > 0)
 	{
-		//TRM_utils::debug("Test");
+		//TRM::Output::debug("Test");
 	}
 	triangles = newtriangles;
 	corner_values = newcornval;
@@ -239,7 +239,7 @@ void MarchingCube::FlipThroughZ()
 	}
 	if (triangles.size() > 0)
 	{
-		//TRM_utils::debug("Test");
+		//TRM::Output::debug("Test");
 	}
 	triangles = newtriangles;
 
@@ -276,7 +276,7 @@ void MarchingCube::EncodeInternalSaddle(MarchingCubeCases::InternalSaddleCase c)
 
 void MarchingCube::WriteToFile(std::ofstream * file)
 {
-	//TRM_utils::console("Writing case base and case full, total size = " + TRM_utils::tostring(sizeof(case_base)+sizeof(case_full)));
+	//TRM::Output::console("Writing case base and case full, total size = " + TRM::Strings::tostring(sizeof(case_base)+sizeof(case_full)));
 	file->write((char*)&(case_base), sizeof(case_base));
 	file->write((char*)&(case_full), sizeof(case_full));
 
@@ -298,22 +298,22 @@ void MarchingCube::WriteToFile(std::ofstream * file)
 	
 	if (triangle_count > 0)
 	{
-		//TRM_utils::console("Writing " + TRM_utils::tostring(triangle_count) + " triangles.");
+		//TRM::Output::console("Writing " + TRM::Strings::tostring(triangle_count) + " triangles.");
 		file->write((char*)(triangles.data()), triangle_count * sizeof(unsigned int));
 	}
 	else
 	{
-		//TRM_utils::console("No triangles to write.");
+		//TRM::Output::console("No triangles to write.");
 	}
 }
 
 void MarchingCube::ReadFromFile(std::ifstream * file)
 {
-	//TRM_utils::console("Reading case base and case full, total size = " + TRM_utils::tostring(sizeof(case_base) + sizeof(case_full)));
+	//TRM::Output::console("Reading case base and case full, total size = " + TRM::Strings::tostring(sizeof(case_base) + sizeof(case_full)));
 	file->read((char*)&(case_base), sizeof(case_base));
 	file->read((char*)&(case_full), sizeof(case_full));
 
-	//TRM_utils::debug("Reading corner values, saddles to check, and saddle values.");
+	//TRM::Output::debug("Reading corner values, saddles to check, and saddle values.");
 	for (int n = 0; n < 8; n++)
 	{
 		bool b;
@@ -325,18 +325,18 @@ void MarchingCube::ReadFromFile(std::ifstream * file)
 		saddle_values[n] = b;
 	}
 
-	//TRM_utils::debug("Reading is inverse.");
+	//TRM::Output::debug("Reading is inverse.");
 	file->read((char*)&(isinverse), sizeof(isinverse));
 
-	//TRM_utils::debug("Reading triangle count.");
+	//TRM::Output::debug("Reading triangle count.");
 	unsigned int triangle_count;
 	file->read((char*)&(triangle_count), sizeof(triangle_count));
-	//TRM_utils::debug("Triangle count is " + TRM_utils::tostring(triangle_count));
+	//TRM::Output::debug("Triangle count is " + TRM::Strings::tostring(triangle_count));
 	triangles.resize(triangle_count);
 
 	if (triangle_count > 0)
 	{
-		//TRM_utils::debug("Reading triangles");
+		//TRM::Output::debug("Reading triangles");
 		file->read((char*)(triangles.data()), triangle_count * sizeof(unsigned int));
 	}
 }
@@ -352,7 +352,7 @@ int MarchingCube::PosZRotation_Index_Corner(int index)
 	case 5: return 7; 
 	case 7: return 6; 
 	case 6: return 4; 
-	default: TRM_utils::console("Unexpected default PosZRotation_Index_Corner"); return index;
+	default: TRM::Output::console("Unexpected default PosZRotation_Index_Corner"); return index;
 	}
 }
 int MarchingCube::PosZRotation_Index_Face(int index)
@@ -364,7 +364,7 @@ int MarchingCube::PosZRotation_Index_Face(int index)
 	case 3: return 4; 
 	case 4: return 1; 
 	case 1: return 2; 
-	default: TRM_utils::console("Unexpected default PosZRotation_Index_Face"); return index;
+	default: TRM::Output::console("Unexpected default PosZRotation_Index_Face"); return index;
 	}
 }
 int MarchingCube::PosZRotation_Index_Edge(int index)
@@ -382,7 +382,7 @@ int MarchingCube::PosZRotation_Index_Edge(int index)
 	case 10: return 11; 
 	case 11: return 9; 
 	case 9: return 8; 
-	default: TRM_utils::console("Unexpected default PosZRotation_Index_Edge"); return index;
+	default: TRM::Output::console("Unexpected default PosZRotation_Index_Edge"); return index;
 	}
 }
 
@@ -399,7 +399,7 @@ int MarchingCube::PosYRotation_Index_Corner(int index)
 	case 3: return 7; 
 	case 7: return 6; 
 	case 6: return 2; 
-	default: TRM_utils::console("Unexpected default PosYRotation_Index_Corner"); return index;
+	default: TRM::Output::console("Unexpected default PosYRotation_Index_Corner"); return index;
 	}
 }
 int MarchingCube::PosYRotation_Index_Face(int index)
@@ -414,7 +414,7 @@ int MarchingCube::PosYRotation_Index_Face(int index)
 	case 3: return 5; 
 	case 5: return 1; 
 	case 1: return 0; 
-	default: TRM_utils::console("Unexpected default PosYRotation_Index_Face"); return index;
+	default: TRM::Output::console("Unexpected default PosYRotation_Index_Face"); return index;
 	}
 }
 int MarchingCube::PosYRotation_Index_Edge(int index)
@@ -435,7 +435,7 @@ int MarchingCube::PosYRotation_Index_Edge(int index)
 	case 7: return 11; 
 	case 11: return 6; 
 	case 6: return 5; 
-	default: TRM_utils::console("Unexpected default PosYRotation_Index_Edge"); return index;
+	default: TRM::Output::console("Unexpected default PosYRotation_Index_Edge"); return index;
 	}
 }
 
@@ -452,7 +452,7 @@ int MarchingCube::PosXRotation_Index_Corner(int index)
 	case 3: return 7; 
 	case 7: return 5; 
 	case 5: return 1; 
-	default: TRM_utils::console("Unexpected default PosXRotation_Index_Corner"); return index;
+	default: TRM::Output::console("Unexpected default PosXRotation_Index_Corner"); return index;
 	}
 }
 int MarchingCube::PosXRotation_Index_Face(int index)
@@ -467,7 +467,7 @@ int MarchingCube::PosXRotation_Index_Face(int index)
 	case 2: return 0; 
 	case 1: return 1; 
 	case 3: return 3; 
-	default: TRM_utils::console("Unexpected default PosXRotation_Index_Face"); return index;
+	default: TRM::Output::console("Unexpected default PosXRotation_Index_Face"); return index;
 	}
 }
 int MarchingCube::PosXRotation_Index_Edge(int index)
@@ -488,7 +488,7 @@ int MarchingCube::PosXRotation_Index_Edge(int index)
 	case 7: return 10; 
 	case 10: return 4; 
 	case 4: return 3; 
-	default: TRM_utils::console("Unexpected default PosXRotation_Index_Edge"); return index;
+	default: TRM::Output::console("Unexpected default PosXRotation_Index_Edge"); return index;
 	}
 }
 
@@ -503,7 +503,7 @@ int MarchingCube::ZFlip_Index_Corner(int index)
 	case 6: return 2; 
 	case 3: return 7; 
 	case 7: return 3; 
-	default: TRM_utils::console("Unexpected default ZFlip_Index_Corner"); return index;
+	default: TRM::Output::console("Unexpected default ZFlip_Index_Corner"); return index;
 	}
 }
 int MarchingCube::ZFlip_Index_Face(int index)

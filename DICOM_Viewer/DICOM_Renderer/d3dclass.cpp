@@ -107,7 +107,7 @@ bool D3DClass::Initialize(int screenWidth, int screenHeight, bool vsync, HWND hw
 	// Now go through all the display modes and find the one that matches the screen width and height.
 	// When a match is found store the numerator and denominator of the refresh rate for that monitor.
 
-	TRM_utils::debug_print_int("Number of modes=", numModes,10);
+	TRM::Output::debug_print_int("Number of modes=", numModes,10);
 
 	bool displaymodefound = false;
 	for (i = 0; i<numModes; i++)
@@ -268,7 +268,7 @@ bool D3DClass::Initialize(int screenWidth, int screenHeight, bool vsync, HWND hw
 		strcat(tosend, ", bitfield: ");
 		itoa(r, buffer, 2);
 		strcat(tosend, buffer);
-		if (!FAILED(result) && r > 0) { TRM_utils::odprintf(tosend); }
+		if (!FAILED(result) && r > 0) { TRM::odprintf(tosend); }
 	}
 	*/
 

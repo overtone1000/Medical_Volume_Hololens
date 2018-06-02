@@ -105,7 +105,7 @@ bool MF_Grabber::FindDevices()
 	}
 	else
 	{
-		TRM_utils::console("Device request failed.");
+		TRM::Output::console("Device request failed.");
 		retval = false;
 	}
 
@@ -118,7 +118,7 @@ bool MF_Grabber::FindDevices()
 	}
 	else
 	{
-		TRM_utils::console("Device enumeration failed.");
+		TRM::Output::console("Device enumeration failed.");
 		retval = false;
 	}
 
@@ -126,7 +126,7 @@ bool MF_Grabber::FindDevices()
 
 	if (devicecount <= 0 )
 	{
-		TRM_utils::console("No devices found.");
+		TRM::Output::console("No devices found.");
 		retval = false;
 	}
 
@@ -146,7 +146,7 @@ bool MF_Grabber::FindDevices()
 
 		if (SUCCEEDED(hr))
 		{
-			device_list.push_back(TRM_utils::utf8_encode(szFriendlyName));
+			device_list.push_back(TRM::Strings::utf8_encode(szFriendlyName));
 		}
 		CoTaskMemFree(szFriendlyName);
 	}
@@ -164,7 +164,7 @@ void MF_Grabber::EnumerateVideoDevicesToConsole()
 	int index = 0;
 	for (auto it = device_list.begin(); it != device_list.end(); it++)
 	{
-		TRM_utils::console(TRM_utils::tostring(index++) + ". " + *it);
+		TRM::Output::console(TRM::Strings::tostring(index++) + ". " + *it);
 	}
 }
 
@@ -172,31 +172,31 @@ bool MF_Grabber::InitializeDevice(int device_index)
 {	
 	if (device_index<0 || device_index>device_list.size()-1)
 	{
-		TRM_utils::console("Device index provided is invalid. An integer from 0 to " + TRM_utils::tostring(device_list.size()-1) + " was expected.");
+		TRM::Output::console("Device index provided is invalid. An integer from 0 to " + TRM::Strings::tostring(device_list.size()-1) + " was expected.");
 		return false;
 	}
 
 	if (!CreateD3DDevice())
 	{
-		TRM_utils::console("D3D Device creation failed.");
+		TRM::Output::console("D3D Device creation failed.");
 		return false;
 	}
 
 	if (!CreateMediaSource(device_index))
 	{
-		TRM_utils::console("Media source creation failed.");
+		TRM::Output::console("Media source creation failed.");
 		return false;
 	}
 
 	if (!CreateSourceReader())
 	{
-		TRM_utils::console("Source reader creation failed.");
+		TRM::Output::console("Source reader creation failed.");
 		return false;
 	}
 
 	if (!FindDeviceStreams())
 	{
-		TRM_utils::console("No device streams found.");
+		TRM::Output::console("No device streams found.");
 		return false;
 	}
 
@@ -217,13 +217,13 @@ bool MF_Grabber::CreateMediaSource(int device_index)
 	HRESULT hr = ppDevices[device_index]->ActivateObject(IID_PPV_ARGS(&ppSource));
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Could not activate source object.");
+		TRM::Output::console("Could not activate source object.");
 		retval = false;
 	}
 	
 	if (retval)
 	{
-		TRM_utils::console("Media source initialized created.");
+		TRM::Output::console("Media source initialized created.");
 	}
 
 	return retval;
@@ -256,7 +256,7 @@ bool MF_Grabber::CreateSourceReader()
 	}
 	else
 	{
-		TRM_utils::console("Source reader created.");
+		TRM::Output::console("Source reader created.");
 		return true;
 	}
 
@@ -283,18 +283,18 @@ bool MF_Grabber::CreateTransform(IMFTransform** p_transform, IMFActivate** resul
 
 		for (int m = 0; m < inputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
 		{
-			//TRM_utils::console(TRM_utils::tostring(n) + "." + TRM_utils::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
+			//TRM::Output::console(TRM::Strings::tostring(n) + "." + TRM::Strings::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
 			if (castinputtypes[m].guidSubtype == input_streams[preserved_stream_index].media_subtype)
 			{
-				TRM_utils::console("Encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
+				TRM::Output::console("Encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
 				HRESULT hr = results[n]->ActivateObject(IID_PPV_ARGS(p_transform));
 				if (hr != S_OK)
 				{
-					TRM_utils::console("Encoder creation failed.");
+					TRM::Output::console("Encoder creation failed.");
 				}
 				else
 				{
-					TRM_utils::console("Encoder creation successful.");
+					TRM::Output::console("Encoder creation successful.");
 					retval = true;
 					n = results_count;
 					break;
@@ -329,14 +329,14 @@ bool MF_Grabber::InitializeH264Encoder()
 	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_HARDWARE, NULL, &output_encoderInfo, &results, &results_count);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Couldn't enumerate hardware video encoders.");
+		TRM::Output::console("Couldn't enumerate hardware video encoders.");
 	}
 	if (results_count <= 0) {
-		TRM_utils::console("No hardware H.264 encoder found. Trying software.");
+		TRM::Output::console("No hardware H.264 encoder found. Trying software.");
 	}
 	else
 	{
-		TRM_utils::console(TRM_utils::tostring(results_count) + " hardware encoders found.");
+		TRM::Output::console(TRM::Strings::tostring(results_count) + " hardware encoders found.");
 		//encoder_created = CreateH264Transform(results, results_count);//
 		encoder_created = CreateTransform(&p_H264transform, results, results_count);
 	}
@@ -353,15 +353,15 @@ bool MF_Grabber::InitializeH264Encoder()
 		hr = MFTEnumEx(MFT_CATEGORY_VIDEO_ENCODER, MFT_ENUM_FLAG_ALL, NULL, &output_encoderInfo, &results, &results_count);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Couldn't enumerate software video encoders.");
+			TRM::Output::console("Couldn't enumerate software video encoders.");
 		}
 		if (results_count <= 0)
 		{
-			TRM_utils::console("No software H.264 encoder found.");
+			TRM::Output::console("No software H.264 encoder found.");
 		}
 		else
 		{
-			TRM_utils::console(TRM_utils::tostring(results_count) + " software encoders found.");
+			TRM::Output::console(TRM::Strings::tostring(results_count) + " software encoders found.");
 			//encoder_created = CreateH264Transform(results, results_count);
 			encoder_created = CreateTransform(&p_H264transform, results, results_count);
 		}
@@ -385,7 +385,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = MFCreateMediaType(&p_H264_InputType);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error creating media type.");
+		TRM::Output::debug("Error creating media type.");
 		parameters_set_without_error = false;
 	}
 	input_streams[preserved_stream_index].mediatype->CopyAllItems(p_H264_InputType);
@@ -393,13 +393,13 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264_InputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting major type.");
+		TRM::Output::debug("Error setting major type.");
 		parameters_set_without_error = false;
 	}
 	hr = p_H264_InputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting subtype.");
+		TRM::Output::debug("Error setting subtype.");
 		parameters_set_without_error = false;
 	}
 	
@@ -407,7 +407,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = MFCreateMediaType(&p_H264_OutputType);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error creating media type.");
+		TRM::Output::debug("Error creating media type.");
 		parameters_set_without_error = false;
 	}
 	input_streams[preserved_stream_index].mediatype->CopyAllItems(p_H264_OutputType);
@@ -415,13 +415,13 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264_OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting major type.");
+		TRM::Output::debug("Error setting major type.");
 		parameters_set_without_error = false;
 	}
 	hr = p_H264_OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_H264);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting subtype.");
+		TRM::Output::debug("Error setting subtype.");
 		parameters_set_without_error = false;
 	}
 	
@@ -430,7 +430,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264_OutputType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting bitrate.");
+		TRM::Output::debug("Error setting bitrate.");
 		parameters_set_without_error = false;
 	}
 	
@@ -438,13 +438,13 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = input_streams[preserved_stream_index].mediatype->GetUINT64(MF_MT_FRAME_RATE, &frame_rate);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error getting framerate.");
+		TRM::Output::debug("Error getting framerate.");
 		parameters_set_without_error = false;
 	}
 	hr = p_H264_OutputType->SetUINT64(MF_MT_FRAME_RATE, frame_rate);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting framerate.");
+		TRM::Output::debug("Error setting framerate.");
 		parameters_set_without_error = false;
 	}
 
@@ -454,7 +454,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264_OutputType->SetUINT32(MF_MT_INTERLACE_MODE, interlace_mode);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting interlaced mode to progressive.");
+		TRM::Output::debug("Error setting interlaced mode to progressive.");
 		parameters_set_without_error = false;
 	}
 
@@ -462,14 +462,14 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264_OutputType->SetUINT32(MF_MT_MPEG2_PROFILE, mpeg2_profile);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting encoding profile.");
+		TRM::Output::debug("Error setting encoding profile.");
 		parameters_set_without_error = false;
 	}
 
 	hr = p_H264transform->SetOutputType(0, p_H264_OutputType, 0);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting output type.");
+		TRM::Output::debug("Error setting output type.");
 		parameters_set_without_error = false;
 	}
 
@@ -478,7 +478,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264transform->SetInputType(0, p_H264_InputType, 0);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting input type.");
+		TRM::Output::debug("Error setting input type.");
 		parameters_set_without_error = false;
 	}
 
@@ -486,7 +486,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr = p_H264transform->QueryInterface<ICodecAPI>(&p_H264transformCodecAPI);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error getting codec API interface.");
+		TRM::Output::debug("Error getting codec API interface.");
 		parameters_set_without_error = false;
 	}
 	VARIANT latencymode;
@@ -496,7 +496,7 @@ bool MF_Grabber::InitializeH264Encoder()
 	hr=p_H264transformCodecAPI->SetValue(&latguid, &latencymode);
 	if (hr != S_OK)
 	{
-		TRM_utils::debug("Error setting latency mode.");
+		TRM::Output::debug("Error setting latency mode.");
 		parameters_set_without_error = false;
 	}
 
@@ -518,7 +518,7 @@ bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 	//sw_yv12jpegsample_to_array.start();
 	if (!MF_Functions::sample_to_array_uncompressedgeneric(&YV12_buffer, p_sample_YV12, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 	{
-		TRM_utils::console("Contiguous buffer copy failed.");
+		TRM::Output::console("Contiguous buffer copy failed.");
 		return false;
 	}
 	//sw_yv12jpegsample_to_array.stop();
@@ -549,12 +549,12 @@ bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 		TJFLAG_FASTDCT);
 
 	//jpegcompressortestor.stop();
-	//TRM_utils::console("JPEG compression took " + TRM_utils::tostring(jpegcompressortestor.elapsed()) + " ms.");
+	//TRM::Output::console("JPEG compression took " + TRM::Strings::tostring(jpegcompressortestor.elapsed()) + " ms.");
 	//jpegcompressortestor.reset();
 
 	if (result != 0)
 	{
-		TRM_utils::console("TurboJPEG compression error: " + TRM_utils::tostring(tjGetErrorStr()));
+		TRM::Output::console("TurboJPEG compression error: " + TRM::Strings::tostring(tjGetErrorStr()));
 	}
 
 	//sw_yv12jpegother.stop();
@@ -565,7 +565,7 @@ bool MF_Grabber::YV12_to_JPEG(IMFSample * p_sample_YV12)
 	std::string file_path = "C:\\Users\\Tyler\\Desktop\\test.jpg";
 
 	//Delete the file if it exists
-	if (TRM_utils::fileexists(file_path.c_str()))
+	if (TRM::FileSystem::fileexists(file_path.c_str()))
 	{
 		std::remove(file_path.c_str());
 	}
@@ -586,7 +586,7 @@ void MF_Grabber::SampleLoop()
 {
 	while (continue_sampling)
 	{
-		//TRM_utils::console("Sampling source.");
+		//TRM::Output::console("Sampling source.");
 		SampleSource();
 	}
 }
@@ -599,7 +599,7 @@ bool MF_Grabber::SampleSource()
 	HRESULT hr = MFCreateSample(&p_lastsourcesample_backbuffer);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error creating sample.");
+		TRM::Output::console("Error creating sample.");
 		return false;
 	}
 
@@ -619,33 +619,33 @@ bool MF_Grabber::SampleSource()
 
 	if (flags & MF_SOURCE_READERF_ENDOFSTREAM)
 	{
-		TRM_utils::console("Reached end of stream.");
+		TRM::Output::console("Reached end of stream.");
 		return false;
 	}
 	if (flags & MF_SOURCE_READERF_NEWSTREAM)
 	{
-		TRM_utils::console("Reached new stream.");
+		TRM::Output::console("Reached new stream.");
 	}
 	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
 	{
-		TRM_utils::console("Native type changed.");
+		TRM::Output::console("Native type changed.");
 	}
 	if (flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED)
 	{
-		TRM_utils::console("Current type changed.");
+		TRM::Output::console("Current type changed.");
 	}
 	if (flags & MF_SOURCE_READERF_STREAMTICK)
 	{
-		TRM_utils::console("Stream tick..");
+		TRM::Output::console("Stream tick..");
 	}
 
 	if (flags & MF_SOURCE_READERF_NATIVEMEDIATYPECHANGED)
 	{
 		// The format changed. Reconfigure the decoder.
-		TRM_utils::console("Format changed. Reconfiguring decoder.");
+		TRM::Output::console("Format changed. Reconfiguring decoder.");
 		if (!InitializeStream(preserved_stream_index))
 		{
-			TRM_utils::console("Decoder reconfiguration failed.");
+			TRM::Output::console("Decoder reconfiguration failed.");
 			return false;
 		}
 	}
@@ -725,7 +725,7 @@ bool MF_Grabber::FindDeviceStreams()
 		else
 		{
 			keepchecking = false;
-			TRM_utils::console("Loop exited prematurely.");
+			TRM::Output::console("Loop exited prematurely.");
 			return false;
 		}
 	}
@@ -834,7 +834,7 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 				it->media_subtype = mt;
 
 				std::string consolestr;
-				consolestr += TRM_utils::tostring(number) + ". " + "Stream=" + TRM_utils::tostring(it->index) + " ";
+				consolestr += TRM::Strings::tostring(number) + ". " + "Stream=" + TRM::Strings::tostring(it->index) + " ";
 				number++;
 
 				consolestr += VideoSubtype_to_String(mt);
@@ -848,18 +848,18 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 				consolestr += ": ";
 
 				
-				consolestr += TRM_utils::tostring(it->output_dimensions[0]) + "x" + TRM_utils::tostring(it->output_dimensions[1]) + " ";
+				consolestr += TRM::Strings::tostring(it->output_dimensions[0]) + "x" + TRM::Strings::tostring(it->output_dimensions[1]) + " ";
 				
-				consolestr += TRM_utils::tostring(it->output_max_framerate) + "(fps)";
+				consolestr += TRM::Strings::tostring(it->output_max_framerate) + "(fps)";
 
 				UINT32 bitrate;
 				hr = it->mediatype->GetUINT32(MF_MT_AVG_BITRATE, &bitrate);
 				if (hr == S_OK)
 				{
-					consolestr += TRM_utils::tostring(bitrate) + "(bps) ";
+					consolestr += TRM::Strings::tostring(bitrate) + "(bps) ";
 				}				
 
-				TRM_utils::console(consolestr);
+				TRM::Output::console(consolestr);
 			}
 		}
 	}	
@@ -875,7 +875,7 @@ bool MF_Grabber::InitializeStream(int stream_index)
 
 	if (stream_index<0 || stream_index>input_streams.size() - 1)
 	{
-		TRM_utils::console("Stream index provided in invalid. An integer from 0 to " + TRM_utils::tostring(stream_index > input_streams.size() - 1) + " was expected.");
+		TRM::Output::console("Stream index provided in invalid. An integer from 0 to " + TRM::Strings::tostring(stream_index > input_streams.size() - 1) + " was expected.");
 		retval = false;
 	}
 
@@ -936,21 +936,21 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 	HRESULT hr = MFCreateSample(&pconvertedsample);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error creating sample.");
+		TRM::Output::console("Error creating sample.");
 		return nullptr;
 	}
 
 	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufoutput);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error creating 2D media buffer.");
+		TRM::Output::console("Error creating 2D media buffer.");
 		return nullptr;
 	}
 
 	hr = pconvertedsample->AddBuffer(pmedbufoutput);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error adding buffer.");
+		TRM::Output::console("Error adding buffer.");
 		return nullptr;
 	}
 
@@ -965,7 +965,7 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 	hr = p_colorspace_transform->GetInputStreamInfo(0, &info);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error getting input stream info.");
+		TRM::Output::console("Error getting input stream info.");
 		return nullptr;
 	}
 
@@ -974,14 +974,14 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 	hr = p_colorspace_transform->ProcessInput(0, sample, 0); //Will provide only one sample, every next call will result in MF_E_NOTACCEPTING
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error processing input.");
+		TRM::Output::console("Error processing input.");
 		return nullptr;
 	}
 
 	hr = p_colorspace_transform->ProcessOutput(0, 1, &poutputdata, &dwDSPStatus); // Always returns MF_E_TRANSFORM_NEED_MORE_INPUT
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error processing output.");
+		TRM::Output::console("Error processing output.");
 		return nullptr;
 	}
 
@@ -1002,7 +1002,7 @@ int MF_Grabber::Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform)
 	HRESULT hr = ptransform->GetOutputStreamInfo(0, &StreamInfo);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error getting output stream info."); return -1;
+		TRM::Output::console("Error getting output stream info."); return -1;
 	}
 	return StreamInfo.cbSize;
 }
@@ -1017,19 +1017,19 @@ IMFSample* MF_Grabber::Transform_NV12Sample(IMFTransform* ptransform, IMFSample 
 	HRESULT hr = MFCreateSample(&p_sample_out);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error creating sample."); return nullptr;
+		TRM::Output::console("Error creating sample."); return nullptr;
 	}
 
 	hr = MFCreateMemoryBuffer(streamsize, &p_buffer_out);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error creating memory buffer."); return nullptr;
+		TRM::Output::console("Error creating memory buffer."); return nullptr;
 	}
 
 	hr = p_sample_out->AddBuffer(p_buffer_out);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error adding buffer."); return nullptr;
+		TRM::Output::console("Error adding buffer."); return nullptr;
 	}
 
 	p_data_out.dwStreamID = 0;
@@ -1043,13 +1043,13 @@ IMFSample* MF_Grabber::Transform_NV12Sample(IMFTransform* ptransform, IMFSample 
 	hr = ptransform->GetInputStreamInfo(0, &info);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error getting input stream info."); return nullptr;
+		TRM::Output::console("Error getting input stream info."); return nullptr;
 	}
 
 	hr = ptransform->ProcessInput(0, sample, 0);
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Error processing input."); return nullptr;
+		TRM::Output::console("Error processing input."); return nullptr;
 	}
 
 	bool outputavailable = true;
@@ -1058,12 +1058,12 @@ IMFSample* MF_Grabber::Transform_NV12Sample(IMFTransform* ptransform, IMFSample 
 		hr = ptransform->ProcessOutput(0, 1, &p_data_out, &dwDSPStatus);
 		if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
 		{
-			TRM_utils::console("Building H.264 buffer.");
+			TRM::Output::console("Building H.264 buffer.");
 			return nullptr;
 		}
 		else if (hr != S_OK)
 		{
-			TRM_utils::console("Error processing output.");
+			TRM::Output::console("Error processing output.");
 			return nullptr;
 		}
 
@@ -1072,7 +1072,7 @@ IMFSample* MF_Grabber::Transform_NV12Sample(IMFTransform* ptransform, IMFSample 
 		hr = ptransform->GetOutputStatus(&dwFlags);
 		if (hr != S_OK)
 		{
-			TRM_utils::console("Couldn't get output status.");
+			TRM::Output::console("Couldn't get output status.");
 			return nullptr;
 		}
 		else
@@ -1103,11 +1103,11 @@ bool MF_Grabber::CompressedSample_To_Array(IMFTransform * ptransform, IMFSample 
 		//asynchronous_data_backbuffer.resize(streamsize);
 		if (!MF_Functions::sample_to_array_compressedgeneric(&asynchronous_data_backbuffer, p_outputsample, &current_backbuffer_size))
 		{
-			TRM_utils::console("Error converting sample to array.");
+			TRM::Output::console("Error converting sample to array.");
 			return false;
 		}
 		data_mutex.unlock();
-		//TRM_utils::console("Successfully output. Now...do something with it!");
+		//TRM::Output::console("Successfully output. Now...do something with it!");
 	}
 
 	if (p_outputsample)
@@ -1153,15 +1153,15 @@ bool MF_Grabber::CreateD3DDevice()
 		&devcontext);
 	if (hr!=S_OK)
 	{
-		TRM_utils::console("Device creation failed.");
+		TRM::Output::console("Device creation failed.");
 		return false;
 	}
 
-	TRM_utils::console("D3D feature level is " + m.at(dev->GetFeatureLevel()));
+	TRM::Output::console("D3D feature level is " + m.at(dev->GetFeatureLevel()));
 
 	if (dev->GetFeatureLevel() < D3D_FEATURE_LEVEL_10_1)
 	{
-		TRM_utils::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing. Streaming will likely fail.");
+		TRM::Output::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing. Streaming will likely fail.");
 	}
 	else
 	{
@@ -1172,7 +1172,7 @@ bool MF_Grabber::CreateD3DDevice()
 	//hr = DXVA2CreateVideoService(dev, IID_PPV_ARGS(&p_DXvp));
 	if (hr != S_OK)
 	{
-		TRM_utils::console("Video service creation failed.");
+		TRM::Output::console("Video service creation failed.");
 		return false;
 	}
 
@@ -1330,7 +1330,7 @@ bool MF_Grabber::ProcessSampleEncoding()
 			data_mutex.lock();
 			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_inputsample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
 			{
-				TRM_utils::console("Contiguous buffer copy failed.");
+				TRM::Output::console("Contiguous buffer copy failed.");
 				return false;
 			}
 			current_backbuffer_size = Get_Frame_Size();

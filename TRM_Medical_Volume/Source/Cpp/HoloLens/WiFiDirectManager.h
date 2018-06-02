@@ -1,6 +1,6 @@
 #pragma once
 
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include <collection.h>
 
 using namespace Windows::Devices::WiFiDirect;

@@ -342,7 +342,7 @@ HolographicFrame^ HolographicSpatialMappingMain::Update()
     });
 
 	long long currenttime = prediction->Timestamp->TargetTime.UniversalTime;
-	//TRM_utils::debug("Current time is " + TRM_utils::tostring(currenttime));
+	//TRM::Output::debug("Current time is " + TRM::Strings::tostring(currenttime));
 
 
 	SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(view_projection->ReferenceFrame()->CoordinateSystem, prediction->Timestamp);

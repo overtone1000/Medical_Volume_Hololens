@@ -18,7 +18,7 @@ kdtree::Node::Node(Node * parent, NodeType type)
 	this->Generation = parent->Generation + 1;
 
 	/*
-	this->Name = "Generation " + TRM_utils::tostring(this->Generation);
+	this->Name = "Generation " + TRM::Strings::tostring(this->Generation);
 	switch (type)
 	{
 	case NodeType::Min:
@@ -31,7 +31,7 @@ kdtree::Node::Node(Node * parent, NodeType type)
 		this->Name += ", Terminal";
 		break;
 	}
-	TRM_utils::console("Node created: " + this->Name);
+	TRM::Output::console("Node created: " + this->Name);
 	*/
 }
 
@@ -56,12 +56,12 @@ void kdtree::Node::WriteNodeToFile(std::ofstream * file)
 
 	if (LeafCount == 0 && this->Type != NodeType::Terminal)
 	{
-		TRM_utils::console("Writing erroneous empty generation " + TRM_utils::tostring(Generation) + " node.");
+		TRM::Output::console("Writing erroneous empty generation " + TRM::Strings::tostring(Generation) + " node.");
 	}
 
 	std::string debugstring;
 
-	debugstring += "Writing Generation " + TRM_utils::tostring(Generation) + " node,";
+	debugstring += "Writing Generation " + TRM::Strings::tostring(Generation) + " node,";
 	debugstring += "Type ";
 	switch (Type)
 	{
@@ -75,20 +75,20 @@ void kdtree::Node::WriteNodeToFile(std::ofstream * file)
 		debugstring += " Terminal";
 		break;
 	default:
-		debugstring += " Not a real type. Value " + TRM_utils::tostring(Type);
+		debugstring += " Not a real type. Value " + TRM::Strings::tostring(Type);
 		break;
 	}
-	//debugstring += "(" + TRM_utils::tostring(Threshold);
-	//debugstring += "/" + TRM_utils::tostring(Min);
-	//debugstring += "/" + TRM_utils::tostring(Max) + ") ";
+	//debugstring += "(" + TRM::Strings::tostring(Threshold);
+	//debugstring += "/" + TRM::Strings::tostring(Min);
+	//debugstring += "/" + TRM::Strings::tostring(Max) + ") ";
 
-	debugstring += ". " + TRM_utils::tostring(this->LeafCount) + " leaves.";
+	debugstring += ". " + TRM::Strings::tostring(this->LeafCount) + " leaves.";
 
 	
 
 	if (this->Type != NodeType::Terminal)
 	{
-		TRM_utils::console(debugstring);
+		TRM::Output::console(debugstring);
 		BoxesContainingThreshold->WriteNodeToFile(file);
 		BoxesNotContainingThreshold->WriteNodeToFile(file);
 	}
@@ -120,9 +120,9 @@ void kdtree::Node::ReadNodeFromFile(std::ifstream * file)
 	/*
 	std::string debugstring;
 
-	debugstring += "File position = " + TRM_utils::tostring(filepos);
+	debugstring += "File position = " + TRM::Strings::tostring(filepos);
 	debugstring += "\n";
-	debugstring += "Reading Generation " + TRM_utils::tostring(Generation);
+	debugstring += "Reading Generation " + TRM::Strings::tostring(Generation);
 	debugstring += ", Type ";
 	switch (Type)
 	{
@@ -136,16 +136,16 @@ void kdtree::Node::ReadNodeFromFile(std::ifstream * file)
 		debugstring += " Terminal";
 		break;
 	default:
-		debugstring += " Not a real type. Value " + TRM_utils::tostring(Type);
+		debugstring += " Not a real type. Value " + TRM::Strings::tostring(Type);
 		break;
 	}
-	debugstring += "(" + TRM_utils::tostring(Threshold);
-	debugstring += "/" + TRM_utils::tostring(Min);
-	debugstring += "/" + TRM_utils::tostring(Max) + ")";
+	debugstring += "(" + TRM::Strings::tostring(Threshold);
+	debugstring += "/" + TRM::Strings::tostring(Min);
+	debugstring += "/" + TRM::Strings::tostring(Max) + ")";
 
-	debugstring += TRM_utils::tostring(this->LeafCount) + " leaves.";
+	debugstring += TRM::Strings::tostring(this->LeafCount) + " leaves.";
 	*/
-	//TRM_utils::console(debugstring);
+	//TRM::Output::console(debugstring);
 
 	if (BoxesContainingThreshold != nullptr)
 	{
@@ -314,14 +314,14 @@ void kdtree::Node::WriteQueue(std::ofstream* file, unsigned int LeafDataStart)
 void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 {
 	if (!lfa->continuefindingleaves) { 
-		TRM_utils::debug("Contine finding flag is false. Leaving.");
+		TRM::Output::debug("Contine finding flag is false. Leaving.");
 		return;
 	}
 
 	switch (this->Type)
 	{
 	case NodeType::Min:
-		//TRM_utils::debug("Passing through minimum node.");
+		//TRM::Output::debug("Passing through minimum node.");
 		//'The "NotContaining" node contains marching cubes whose minimum is greater than the
 		//'node threshold; therefore, if the testthreshold is less than or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
@@ -333,7 +333,7 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 		BoxesContainingThreshold->FindLeaves(lfa);
 		break;
 	case NodeType::Max:
-		//TRM_utils::debug("Passing through maximum node.");
+		//TRM::Output::debug("Passing through maximum node.");
 		//'The "NotContaining" node contains marching cubes whose maximum is less than the
 		//'node threshold; therefore, if the testthreshold is greater than or equal to this node's
 		//'threshold, the "NotContaining" node does not need to proceed. If this is not the case,
@@ -346,13 +346,13 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 
 		break;
 	case NodeType::Terminal:
-		//TRM_utils::debug("Arrived at terminal node.");
+		//TRM::Output::debug("Arrived at terminal node.");
 		if (LeafCount > 0) 
 		{
-			//TRM_utils::debug("Terminal leaf found.");
-			//TRM_utils::debug("Leaf data start = " + TRM_utils::tostring(lfa->LeafDataStart));
-			//TRM_utils::debug("Terminal Node Read Start = " + TRM_utils::tostring(Terminal_Node_Read_Start));
-			//TRM_utils::debug("LeafCount = " + TRM_utils::tostring(LeafCount));
+			//TRM::Output::debug("Terminal leaf found.");
+			//TRM::Output::debug("Leaf data start = " + TRM::Strings::tostring(lfa->LeafDataStart));
+			//TRM::Output::debug("Terminal Node Read Start = " + TRM::Strings::tostring(Terminal_Node_Read_Start));
+			//TRM::Output::debug("LeafCount = " + TRM::Strings::tostring(LeafCount));
 			lfa->file.seekg(lfa->LeafDataStart + Terminal_Node_Read_Start);
 
 			//If LeafCount is too big, a vector this size can't be created.
@@ -361,29 +361,29 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 			std::vector<unsigned int> result(read_size);
 			while (read_count < LeafCount)
 			{
-				//TRM_utils::debug("Clearing results.");
+				//TRM::Output::debug("Clearing results.");
 				//result.clear(); //Can't do this. Changes size of vector? It must.
 				if (LeafCount - read_count < read_size)
 				{
 					read_size = LeafCount - read_count;
 					if (read_size <= 0) { return; }
-					//TRM_utils::debug("Resizing read count to " + TRM_utils::tostring(read_size));
+					//TRM::Output::debug("Resizing read count to " + TRM::Strings::tostring(read_size));
 					result.resize(read_size);
 				}
 				while (lfa->foundleaves.size() > read_size)
 				{
-					//TRM_utils::debug("Too many leaves found. Yielding.");
+					//TRM::Output::debug("Too many leaves found. Yielding.");
 					using namespace std::chrono_literals;
 					std::this_thread::sleep_for(200ms);
 				}
-				//TRM_utils::debug("Reading.");
+				//TRM::Output::debug("Reading.");
 				if (result.data() == nullptr)
 				{
-					TRM_utils::debug("Pointer error.");
+					TRM::Output::debug("Pointer error.");
 				}
 				if (result.size() != read_size)
 				{
-					TRM_utils::debug("Size is wrong.");
+					TRM::Output::debug("Size is wrong.");
 				}
 				try
 				{
@@ -391,21 +391,21 @@ void kdtree::Node::FindLeaves(LeafFindingArgs* lfa)
 				}
 				catch (int e)
 				{
-					TRM_utils::debug("Exception thrown by read attempt.");
+					TRM::Output::debug("Exception thrown by read attempt.");
 				}
 				lfa->foundleavesmutex.lock();
-				//TRM_utils::debug("Pushing leaves.");
+				//TRM::Output::debug("Pushing leaves.");
 				for (auto it = result.begin(); it != result.end(); it++)
 				{
-					//TRM_utils::debug("Pushing leaf " + TRM_utils::tostring(*it));
+					//TRM::Output::debug("Pushing leaf " + TRM::Strings::tostring(*it));
 					lfa->foundleaves.push(*it);
 				}
 				lfa->foundleavesmutex.unlock();
 				read_count += read_size;
-				//TRM_utils::debug("Loop done.");
+				//TRM::Output::debug("Loop done.");
 			}
 		}
-		//TRM_utils::debug("Terminal node read finished.");
+		//TRM::Output::debug("Terminal node read finished.");
 		break;
 	}
 }
@@ -414,7 +414,7 @@ std::vector<kdtree::Leaf> kdtree::Node::TerminalLeaves()
 {
 	std::vector<Leaf> retval;
 	if (Type != NodeType::Terminal) {
-		TRM_utils::console("Non-terminal nodes do not contain terminal leaf lists. kdtree is behaving abnormally.");
+		TRM::Output::console("Non-terminal nodes do not contain terminal leaf lists. kdtree is behaving abnormally.");
 		return retval;
 	}
 	return TerminalLeafList;
@@ -443,7 +443,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 	if (maxmin - minmin <= TerminalNodeRange && maxmax - minmax <= TerminalNodeRange)
 	{
 		this->Type = NodeType::Terminal;
-		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " having hit threshold different target.");
+		TRM::Output::console("Stopped at terminal generation " + TRM::Strings::tostring(this->Generation) + " node with " + TRM::Strings::tostring(InitializationLeaves.size()) + " having hit threshold different target.");
 	}
 	else
 	{
@@ -470,13 +470,13 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 	if (InitializationLeaves.size() <= 1) //if there is only one leaf
 	{
 		this->Type = NodeType::Terminal;
-		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " due to lack of leaves.");
+		TRM::Output::console("Stopped at terminal generation " + TRM::Strings::tostring(this->Generation) + " node with " + TRM::Strings::tostring(InitializationLeaves.size()) + " due to lack of leaves.");
 	}
 
 	if (this->Generation >= MaxGeneration) //too many generations
 	{
 		this->Type = NodeType::Terminal;
-		TRM_utils::console("Stopped at terminal generation " + TRM_utils::tostring(this->Generation) + " node with " + TRM_utils::tostring(InitializationLeaves.size()) + " due to generation limit.");
+		TRM::Output::console("Stopped at terminal generation " + TRM::Strings::tostring(this->Generation) + " node with " + TRM::Strings::tostring(InitializationLeaves.size()) + " due to generation limit.");
 	}
 
 	float split;
@@ -489,7 +489,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 		switch (this->Type)
 		{
 		case NodeType::Max:
-			//TRM_utils::console("Sorting on max generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
+			//TRM::Output::console("Sorting on max generation " + TRM::Strings::tostring(this->Generation) + " node using " + TRM::Strings::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->max);
@@ -498,7 +498,7 @@ void kdtree::Node::Sketch(std::vector<Leaf> InitializationLeaves)
 			split = h.Median();
 			break;
 		case NodeType::Min:
-			//TRM_utils::console("Sorting on min generation " + TRM_utils::tostring(this->Generation) + " node using " + TRM_utils::tostring(InitializationLeaves.size()) + " initialization leaves.");
+			//TRM::Output::console("Sorting on min generation " + TRM::Strings::tostring(this->Generation) + " node using " + TRM::Strings::tostring(InitializationLeaves.size()) + " initialization leaves.");
 			for (auto it = InitializationLeaves.begin(); it != InitializationLeaves.end(); it++)
 			{
 				l.push_back(it->min);
@@ -611,7 +611,7 @@ void kdtree::Write_Leaves_To_File(std::ofstream* file, Data_3D<float> * sourceda
 {
 	std::vector<Leaf> LeavesVector;
 	const unsigned int bitesize = 10000;
-	TRM_utils::console("Building kd_tree: Writing kdtree leaves");
+	TRM::Output::console("Building kd_tree: Writing kdtree leaves");
 	Leaf newleaf;
 	newleaf.ID = 0;
 
@@ -630,7 +630,7 @@ void kdtree::Write_Leaves_To_File(std::ofstream* file, Data_3D<float> * sourceda
 			Trunk->WriteQueue(file, LeafDataStart);
 			LeavesVector.clear();
 			float progress = (float)(newleaf.ID) / (float)(sourcedata->CubeStudyPitch() - 1)*100.0;
-			TRM_utils::console("Writing through " + TRM_utils::tostring(newleaf.ID) + " of " + TRM_utils::tostring(sourcedata->CubeStudyPitch() - 1) + ". " + TRM_utils::tostring(progress) + " percent.");
+			TRM::Output::console("Writing through " + TRM::Strings::tostring(newleaf.ID) + " of " + TRM::Strings::tostring(sourcedata->CubeStudyPitch() - 1) + ". " + TRM::Strings::tostring(progress) + " percent.");
 		}
 	}
 }
@@ -642,7 +642,7 @@ void kdtree::Create_Tree_Structure(Data_3D<float> * sourcedata)
 	const unsigned int samples = 10000;
 	unsigned int bitesize = sourcedata->CubeStudyPitch() / samples;
 	if (bitesize == 0) { bitesize = 1; }
-	TRM_utils::console("Building kd_tree: Sketching Tree from Sample");
+	TRM::Output::console("Building kd_tree: Sketching Tree from Sample");
 	Leaf newleaf;
 	newleaf.ID = 0;
 	for (newleaf.ID = 0; newleaf.ID < sourcedata->CubeStudyPitch(); newleaf.ID += bitesize)
@@ -652,11 +652,11 @@ void kdtree::Create_Tree_Structure(Data_3D<float> * sourcedata)
 		newleaf.min = cube.minimum();
 		LeavesVector.push_back(newleaf);
 	}
-	TRM_utils::console("Building kd_tree: Sketching Tree from Sample, " + TRM_utils::tostring(LeavesVector.size()) + " samples.");
+	TRM::Output::console("Building kd_tree: Sketching Tree from Sample, " + TRM::Strings::tostring(LeavesVector.size()) + " samples.");
 	Sketch_Tree_From_Sample(LeavesVector);
 
 
-	TRM_utils::console("Building kd_tree: Counting All Leaves");
+	TRM::Output::console("Building kd_tree: Counting All Leaves");
 
 	LeavesVector.clear();
 
@@ -672,7 +672,7 @@ void kdtree::Create_Tree_Structure(Data_3D<float> * sourcedata)
 		if (counted > samples || newleaf.ID == sourcedata->CubeStudyPitch() - 1)
 		{
 			float progress = 100.0*(float)newleaf.ID / (float)(sourcedata->CubeStudyPitch() - 1);
-			TRM_utils::console("Counting through " + TRM_utils::tostring(newleaf.ID) + " of " + TRM_utils::tostring(sourcedata->CubeStudyPitch() - 1) + ". " + TRM_utils::tostring(progress) + " percent.");
+			TRM::Output::console("Counting through " + TRM::Strings::tostring(newleaf.ID) + " of " + TRM::Strings::tostring(sourcedata->CubeStudyPitch() - 1) + ". " + TRM::Strings::tostring(progress) + " percent.");
 			counted = 0;
 		}
 	}
@@ -684,13 +684,13 @@ void kdtree::FindLeavesThread()
 	while (!this->initialized)
 	{
 		using namespace std::chrono_literals;
-		TRM_utils::debug("kdtree not initialized. Waiting.");
+		TRM::Output::debug("kdtree not initialized. Waiting.");
 		std::chrono::duration<double, std::milli> sleeptime;
 		std::this_thread::sleep_for(1s);
 	}
 
 	lfa.file.open(storagefilename, std::ios::binary); //Open the file
-	TRM_utils::debug("Finding leaves thread starting.");
+	TRM::Output::debug("Finding leaves thread starting.");
 
 	Trunk->FindLeaves(&lfa); //Fill the queue
 	
@@ -708,7 +708,7 @@ void kdtree::WriteToFile(std::string filename, Data_3D<float>* sourcedata)
 	std::ofstream file;
 
 	//Delete the file if it exists
-	if (TRM_utils::fileexists(storagefilename.c_str()))
+	if (TRM::FileSystem::fileexists(storagefilename.c_str()))
 	{
 		std::remove(storagefilename.c_str());
 	}
@@ -742,9 +742,9 @@ void kdtree::ReadFromFile(std::string filename)
 
 	std::ifstream file;
 
-	if (!TRM_utils::fileexists(storagefilename.c_str()))
+	if (!TRM::FileSystem::fileexists(storagefilename.c_str()))
 	{
-		TRM_utils::console("File not found or cannot be accessed.");
+		TRM::Output::console("File not found or cannot be accessed.");
 		return;
 	}
 
@@ -772,7 +772,7 @@ void kdtree::ReadFromFile(std::string filename)
 void kdtree::StartLeafFind(float TestThreshold)
 {
 	if (!initialized) {
-		TRM_utils::debug("kdtree not initialized.");
+		TRM::Output::debug("kdtree not initialized.");
 		return;
 	}
 

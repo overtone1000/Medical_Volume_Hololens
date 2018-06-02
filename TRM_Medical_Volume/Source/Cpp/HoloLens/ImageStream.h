@@ -1,7 +1,7 @@
 #pragma once
 
 #include "d3d11_1.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include "..\Medical_Volume\Medical_Texture2D.h"
 #include "..\Graphics\Spatial\transform_transition.h" //Transform_Transition.h"
 #include "ShaderSet_Hololens.h"

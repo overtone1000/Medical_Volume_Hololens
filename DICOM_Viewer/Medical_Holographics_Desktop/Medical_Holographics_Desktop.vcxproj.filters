@@ -45,16 +45,16 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
   </ItemGroup>
@@ -77,16 +77,16 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp">
       <Filter>TRM_Includes</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_utils.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM_Win32_Helper.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
       <Filter>TRM_Includes</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
       <Filter>TRM_Includes</Filter>
     </ClCompile>
   </ItemGroup>

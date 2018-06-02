@@ -1,15 +1,14 @@
-#include "..\Common\TRM_utils.h"
-#include <sstream>
+#include "..\Common\TRM.h"
 
-void TRM_utils::debug(std::string s)
+void TRM::Output::debug(std::string s)
 {
-	TRM_utils::odprintf(s.c_str(), false);
+	TRM::Output::odprintf(s.c_str(), false);
 }
-void TRM_utils::console(std::string s)
+void TRM::Output::console(std::string s)
 {
-	TRM_utils::odprintf(s.c_str(), true);
+	TRM::Output::odprintf(s.c_str(), true);
 }
-void TRM_utils::odprintf(const char *format, bool output_to_console)
+void TRM::Output::odprintf(const char *format, bool output_to_console)
 {
 	char    buf[4096], *p = buf;
 	va_list args;
@@ -34,7 +33,7 @@ void TRM_utils::odprintf(const char *format, bool output_to_console)
 }
 
 /*
-void TRM_utils::debug_print_int(char* message, int val, int base=10)
+void TRM::Output::debug_print_int(char* message, int val, int base=10)
 {
 	char buffer[33];
 	char tosend[255];
@@ -42,19 +41,19 @@ void TRM_utils::debug_print_int(char* message, int val, int base=10)
 	strcat_s(tosend, message);
 	_itoa_s(val, buffer, base);
 	strcat_s(tosend, buffer);
-	TRM_utils::debug(tosend);
+	TRM::Output::debug(tosend);
 }
 */
 
 /*
-std::string TRM_utils::tostring(float val)
+std::string TRM::Strings::tostring(float val)
 {
 	std::ostringstream buff;
 	buff << val;
 	return buff.str();
 }
 
-std::string TRM_utils::tostring(long long val)
+std::string TRM::Strings::tostring(long long val)
 {
 	std::ostringstream buff;
 	buff << val;
@@ -62,7 +61,7 @@ std::string TRM_utils::tostring(long long val)
 }
 */
 
-std::string TRM_utils::fullpath(char* relative_filename)
+std::string TRM::FileSystem::fullpath(char* relative_filename)
 {
 	std::string retval="";
 
@@ -73,7 +72,7 @@ std::string TRM_utils::fullpath(char* relative_filename)
 
 
 
-bool TRM_utils::fileexists(const char* path)
+bool TRM::FileSystem::fileexists(const char* path)
 {
 	std::ifstream infile(path);
 	//bool retval = infile.is_open();
@@ -82,26 +81,26 @@ bool TRM_utils::fileexists(const char* path)
 	return retval;
 }
 
-void TRM_utils::currentdirectory()
+void TRM::FileSystem::currentdirectory()
 {
 	char cCurrentPath[FILENAME_MAX];
 	if (_getcwd(cCurrentPath, sizeof(cCurrentPath)))
 	{
 		cCurrentPath[sizeof(cCurrentPath) - 1] = '\0'; /* not really required */
-		console("The current working directory is %s" + tostring(cCurrentPath));
+		TRM::Output::console("The current working directory is %s" + TRM::Strings::tostring(cCurrentPath));
 	}
 }
 
-long TRM_utils::millis()
+long TRM::Time::millis()
 {
 	std::chrono::milliseconds ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch());
 	return static_cast<long>(ms.count());
 }
 
 
-std::vector<std::string> TRM_utils::files_in_directory(std::string directory)
+std::vector<std::string> TRM::FileSystem::files_in_directory(std::string directory)
 {
-	TRM_utils::debug("Finding files in directory.");
+	TRM::Output::debug("Finding files in directory.");
 	std::vector<std::string> retval;
 	
 	
@@ -159,7 +158,7 @@ std::vector<std::string> TRM_utils::files_in_directory(std::string directory)
 	return retval;
 }
 
-std::string TRM_utils::utf8_encode(const std::wstring & wstr)
+std::string TRM::Strings::utf8_encode(const std::wstring & wstr)
 {
 	if (wstr.empty()) return std::string();
 	int size_needed = WideCharToMultiByte(CP_UTF8, 0, &wstr[0], (int)wstr.size(), NULL, 0, NULL, NULL);
@@ -168,39 +167,39 @@ std::string TRM_utils::utf8_encode(const std::wstring & wstr)
 	return strTo;
 }
 
-std::wstring TRM_utils::towstring(std::string o)
+std::wstring TRM::Strings::towstring(std::string o)
 {
 	std::wstring retval(o.length(), L' ');
 	std::copy(o.begin(), o.end(), retval.begin());
 	return retval;
 }
 
-void TRM_utils::stopwatch::update()
+void TRM::Time::stopwatch::update()
 {
-	long thistime= TRM_utils::millis();
+	long thistime= TRM::Time::millis();
 	if (running) { elapsed_time += thistime - last_update; }
 	last_update = thistime;
 }
 
-void TRM_utils::stopwatch::start()
+void TRM::Time::stopwatch::start()
 {
 	update();
 	running = true;
 }
 
-void TRM_utils::stopwatch::stop()
+void TRM::Time::stopwatch::stop()
 {
 	update();
 	running = false;
 }
 
-void TRM_utils::stopwatch::reset()
+void TRM::Time::stopwatch::reset()
 {
 	update();
 	elapsed_time = 0;
 }
 
-long TRM_utils::stopwatch::elapsed()
+long TRM::Time::stopwatch::elapsed()
 {
 	update();
 	return elapsed_time;

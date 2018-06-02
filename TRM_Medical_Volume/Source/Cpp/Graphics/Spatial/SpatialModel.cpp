@@ -90,7 +90,7 @@ void SpatialModel::InitializeSpatialModel(ID3D11Device * device, ModelParameters
 	h = device->CreateBuffer(&constantBufferDesc_transformbuffer, &transformbufferinit, &m_modeltexturetransformbuffer);
 	if (h != S_OK)
 	{
-		TRM_utils::debug("Model texture transform buffer creation error.");
+		TRM::Output::debug("Model texture transform buffer creation error.");
 	}
 
 	XMVECTOR model_center=XMLoadFloat4(&texturespace_center);
@@ -131,7 +131,7 @@ void SpatialModel::InitializeSpatialModel(ID3D11Device * device, ModelParameters
 
 XMFLOAT3 SpatialModel::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
 {
-	//TRM_utils::debug("Transform parameters for Voxelspace_To_Texturespace is defined but not checked.");
+	//TRM::Output::debug("Transform parameters for Voxelspace_To_Texturespace is defined but not checked.");
 
 	//return DXMathHelper::Transform(voxelspace_vector, &Voxelspace_to_Texturespace_Transform);
 
@@ -202,6 +202,6 @@ DirectX::XMMATRIX SpatialModel::CreateLinearTransform(XMFLOAT3 from_origin,
 	retval.m[3][3] = 1.0; //This is necessary to allow inversion of the matrix.
 
 	XMMATRIX m_retval = XMLoadFloat4x4(&retval);
-	TRM_utils::debug("Transform created.");
+	TRM::Output::debug("Transform created.");
 	return m_retval;
 }

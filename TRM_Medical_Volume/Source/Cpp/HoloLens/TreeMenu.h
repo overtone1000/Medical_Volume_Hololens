@@ -1,7 +1,7 @@
 #pragma once
 
 #include "d3d11.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include "ViewProjection.h"
 #include "Button.h"
 #include "..\Graphics\Spatial\SpatialObject.h"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "d3d11_1.h"
-#include "..\Common\TRM_utils.h"
+#include "..\Common\TRM.h"
 #include "ShaderSet_Hololens.h"
 #include "..\Graphics\Common\Mesh.h"
 #include "math.h"
@@ -29,8 +29,8 @@ public:
 
 private:
 	std::mutex cursor_mutex;
-	TRM_utils::TimeTransition<long long> click=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
-	TRM_utils::TimeTransition<long long> show=TRM_utils::TimeTransition<long long>(1E6); //this is 100 ms
+	TRM::Time::TimeTransition<long long> click=TRM::Time::TimeTransition<long long>(1E6); //this is 100 ms
+	TRM::Time::TimeTransition<long long> show=TRM::Time::TimeTransition<long long>(1E6); //this is 100 ms
 
 	void BuildCursor(ID3D11Device * device);
 

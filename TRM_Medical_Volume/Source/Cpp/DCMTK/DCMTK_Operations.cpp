@@ -4,11 +4,11 @@ using namespace DirectX;
 
 bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* imagedata)
 {
-	long start = TRM_utils::millis();
+	long start = TRM::Time::millis();
 
-	if (!TRM_utils::fileexists(dicom_path.c_str()))
+	if (!TRM::FileSystem::fileexists(dicom_path.c_str()))
 	{
-		TRM_utils::debug("Error: file does not exist or is inaccessible");
+		TRM::Output::debug("Error: file does not exist or is inaccessible");
 		return false;
 	}
 	
@@ -25,11 +25,11 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 		{
 			OFString sopClassUID, xferUID;
 			if (fileformat.getMetaInfo()->findAndGetOFString(DCM_MediaStorageSOPClassUID, sopClassUID).good())
-				TRM_utils::debug("SOP Class UID: ");
-				TRM_utils::debug(sopClassUID.c_str());
+				TRM::Output::debug("SOP Class UID: ");
+				TRM::Output::debug(sopClassUID.c_str());
 			if (fileformat.getMetaInfo()->findAndGetOFString(DCM_TransferSyntaxUID, xferUID).good())
-				TRM_utils::debug("Transfer Syntax UID: ");
-				TRM_utils::debug(xferUID.c_str());
+				TRM::Output::debug("Transfer Syntax UID: ");
+				TRM::Output::debug(xferUID.c_str());
 			/* then read dataset if certain criteria are met */
 			
 			OFString imageorientation;
@@ -89,17 +89,17 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 	
 	if (image == NULL)
 	{
-		TRM_utils::debug("Error: cannot load DICOM image");
+		TRM::Output::debug("Error: cannot load DICOM image");
 		return false;
 	}
 	if (image->getStatus() != EIS_Normal)
 	{
-		TRM_utils::debug("Error: DICOM image status is abnormal");
+		TRM::Output::debug("Error: DICOM image status is abnormal");
 		return false;
 	}
 	if (!image->isMonochrome())
 	{
-		TRM_utils::debug("Error: Expected monochrome image");
+		TRM::Output::debug("Error: Expected monochrome image");
 		return false;
 	}
 
@@ -107,13 +107,13 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 	imagedata->height = (uint)image->getHeight();
 
 	//Get the data out of the image
-	TRM_utils::debug("Getting data from image");
+	TRM::Output::debug("Getting data from image");
 	const DiPixel* dp = image->getInterData();
 	//image->getOutputData();
 
 	if (imagedata->pixelcount() != dp->getCount())
 	{
-		TRM_utils::debug("Pixel count error.");
+		TRM::Output::debug("Pixel count error.");
 		return false;
 	}
 	EP_Representation rep = dp->getRepresentation();
@@ -121,7 +121,7 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 
 	if (cpixeldata == NULL)
 	{
-		TRM_utils::debug("Error: Output data failed");
+		TRM::Output::debug("Error: Output data failed");
 		return false;
 	}
 
@@ -146,7 +146,7 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 		imagedata->copy_pixeldata<UINT32>(cpixeldata, imagedata->pixelcount());
 		break;
 	default:
-		TRM_utils::debug("Unanticipated EP_Representation = " + TRM_utils::tostring(rep));
+		TRM::Output::debug("Unanticipated EP_Representation = " + TRM::Strings::tostring(rep));
 		break;
 	}
 
@@ -156,8 +156,8 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 	/*
 	if (imagedata->rescaleSlope != 1.0f || imagedata->rescaleIntercept != 0.0f)
 	{
-		TRM_utils::debug("Rescale slope = " + TRM_utils::tostring(imagedata->rescaleSlope) +
-			", Rescale intercept = " + TRM_utils::tostring(imagedata->rescaleIntercept));
+		TRM::Output::debug("Rescale slope = " + TRM::Strings::tostring(imagedata->rescaleSlope) +
+			", Rescale intercept = " + TRM::Strings::tostring(imagedata->rescaleIntercept));
 		for (int n = 0; n < imagedata->pixelcount(); n++)
 		{
 			imagedata->data[n] = imagedata->data[n] * imagedata->rescaleSlope + imagedata->rescaleIntercept;
@@ -165,19 +165,19 @@ bool DCMTK_Operations::getimagedata_DCMTK(string dicom_path, Data_2D<float>* ima
 	}
 	else
 	{
-		TRM_utils::debug("No rescale required.");
+		TRM::Output::debug("No rescale required.");
 	}
 	*/
 
-	long stop = TRM_utils::millis();
-	TRM_utils::debug("Milliseconds required to read image = " + TRM_utils::tostring(stop - start));
+	long stop = TRM::Time::millis();
+	TRM::Output::debug("Milliseconds required to read image = " + TRM::Strings::tostring(stop - start));
 	
 	return true;
 }
 
 bool DCMTK_Operations::getvolumedata_DCMTK(string dicom_path, Data_2D<float>* imagedata)
 {
-	//vector<string> files = TRM_utils::files_in_directory(dicom_path);
+	//vector<string> files = TRM::files_in_directory(dicom_path);
 	return false;
 }
 
@@ -187,9 +187,9 @@ DCMTK_3DFileData DCMTK_Operations::getdata_DCMTK(string dicom_path)
 	retval.validdicom = false;
 	retval.filename = dicom_path;
 
-	if (!TRM_utils::fileexists(dicom_path.c_str()))
+	if (!TRM::FileSystem::fileexists(dicom_path.c_str()))
 	{
-		TRM_utils::debug("Error: file does not exist or is inaccessible");
+		TRM::Output::debug("Error: file does not exist or is inaccessible");
 		return retval;
 	}
 
@@ -202,7 +202,7 @@ DCMTK_3DFileData DCMTK_Operations::getdata_DCMTK(string dicom_path)
 	file.read((char*)&readword, 4);
 	if (strcmp(magicword,readword)!=0)
 	{
-		TRM_utils::debug("Error: file does not have DICOM magic word.");
+		TRM::Output::debug("Error: file does not have DICOM magic word.");
 		return retval;
 	}
 

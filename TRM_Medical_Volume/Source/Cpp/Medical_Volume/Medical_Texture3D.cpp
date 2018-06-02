@@ -31,7 +31,7 @@ void Medical_Texture3D::ReleaseResources()
 		}
 		catch (int e)
 		{
-			TRM_utils::debug("Release error." + TRM_utils::tostring(e));
+			TRM::Output::debug("Release error." + TRM::Strings::tostring(e));
 		}
 	}
 	if (texture_resourceview != nullptr)
@@ -169,8 +169,8 @@ bool Medical_Texture3D::CreateTexture()
 	//This is a good idea but takes too long on big studies. 37 seconds in one attempt. Maybe try
 	//doing this when the vol file is created.
 	/*
-	TRM_utils::debug("Calculating study mean and standard deviation.");
-	int start_time = TRM_utils::millis();
+	TRM::Output::debug("Calculating study mean and standard deviation.");
+	int start_time = TRM::Time::millis();
 
 	double mean=0;
 	double std_dev=0;
@@ -189,24 +189,24 @@ bool Medical_Texture3D::CreateTexture()
 	this->default_window_center = (float)mean;
 	this->default_window_width = (float)std_dev * 4.0f;
 
-	int stop_time = TRM_utils::millis();
-	TRM_utils::debug("Calculation took " + TRM_utils::tostring(stop_time - start_time) + " ms.");
-	TRM_utils::debug("Default window center " + TRM_utils::tostring(default_window_center) + " width " + TRM_utils::tostring(default_window_width));
+	int stop_time = TRM::Time::millis();
+	TRM::Output::debug("Calculation took " + TRM::Strings::tostring(stop_time - start_time) + " ms.");
+	TRM::Output::debug("Default window center " + TRM::Strings::tostring(default_window_center) + " width " + TRM::Strings::tostring(default_window_width));
 	*/
 
 	/*
 	for (int n = 0; n < volumedata.height*volumedata.width*volumedata.depth; n++)
 	{
-	TRM_utils::debug("Pixel " + TRM_utils::tostring(n) + " = " + TRM_utils::tostring(volumedata.data[n]));
+	TRM::Output::debug("Pixel " + TRM::Strings::tostring(n) + " = " + TRM::Strings::tostring(volumedata.data[n]));
 	}
 	*/
 
 	//Create the Texture3D resource
-	TRM_utils::debug("Creating Texture3D");
+	TRM::Output::debug("Creating Texture3D");
 	HRESULT res = dev->CreateTexture3D(&pDesc, pInitialData, &tex_3D);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 3D creation");
+		TRM::Output::debug("Error: Problem with texture 3D creation");
 		return false;
 	}
 
@@ -218,11 +218,11 @@ bool Medical_Texture3D::CreateTexture()
 	srvDesc.Texture3D.MipLevels = -1;
 
 	// Create the shader resource view for the texture.
-	TRM_utils::debug("Creating Texture3D resource view");
+	TRM::Output::debug("Creating Texture3D resource view");
 	res = dev->CreateShaderResourceView(tex_3D, &srvDesc, &texture_resourceview);
 	if (res != 0)
 	{
-		TRM_utils::debug("Error: Problem with texture 3D resource view creation");
+		TRM::Output::debug("Error: Problem with texture 3D resource view creation");
 		return false;
 	}
 
@@ -242,7 +242,7 @@ bool Medical_Texture3D::CreateTexture()
 	//update_buffer((float)center, (float)width);
 	default_windows();
 
-	TRM_utils::debug("Texture3D Creation successful");
+	TRM::Output::debug("Texture3D Creation successful");
 
 	return true;
 }

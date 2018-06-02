@@ -97,12 +97,12 @@ MV_UI::MV_UI(Holographic_Cursor* const hcursor, Medical_Volume_Hololens* const m
 	{
 		if (compilationResult->Status == SpeechRecognitionResultStatus::Success)
 		{
-			TRM_utils::debug("Starting speech recognizer.");
+			TRM::Output::debug("Starting speech recognizer.");
 			m_speechRecognizer->ContinuousRecognitionSession->StartAsync();
 		}
 		else
 		{
-			TRM_utils::debug("Speech recognizer did not compile.");
+			TRM::Output::debug("Speech recognizer did not compile.");
 		}
 	});
 
@@ -155,7 +155,7 @@ void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
 		SpatialPointerPose^ spp = pointerState->TryGetPointerPose(coordinateSystem);
 		if (spp != nullptr)
 		{
-			TRM_utils::debug("User input received.");
+			TRM::Output::debug("User input received.");
 			//handler->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 			//handler->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 		}
@@ -166,7 +166,7 @@ void MV_UI::CheckForUserInput(SpatialInteractionSourceState^ pointerState)
 	if (spp_d != nullptr)
 	{
 		//handler->SetOrientation(two_HolographicSpaceCalculations::meters_ahead(spp_d), Medical_Structs::Anatomic_Orientation::Default, spp_d->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
-		//TRM_utils::debug("Debug reorientation");
+		//TRM::Output::debug("Debug reorientation");
 		//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp_d->Head);
 	}
 		
@@ -176,33 +176,33 @@ void MV_UI::VerbalInputStateChange(SpeechRecognizer ^sender, SpeechRecognizerSta
 {
 	if (args->State==SpeechRecognizerState::SoundStarted)
 	{
-		TRM_utils::debug("Speech Recognition: Sound Started.");
+		TRM::Output::debug("Speech Recognition: Sound Started.");
 	}
 	else if (args->State == SpeechRecognizerState::SoundEnded)
 	{
-		TRM_utils::debug("Speech Recognition: Sound Ended.");
+		TRM::Output::debug("Speech Recognition: Sound Ended.");
 	}
 	else if (args->State==SpeechRecognizerState::SpeechDetected)
 	{
-		TRM_utils::debug("Speech Recognition: Speech Detected.");
+		TRM::Output::debug("Speech Recognition: Speech Detected.");
 	}
 	else if (args->State==SpeechRecognizerState::Capturing)
 	{
-		TRM_utils::debug("Speech Recognition: Capturing.");
+		TRM::Output::debug("Speech Recognition: Capturing.");
 	}
 	else if (args->State==SpeechRecognizerState::Processing)
 	{
-		TRM_utils::debug("Speech Recognition: Processing.");
+		TRM::Output::debug("Speech Recognition: Processing.");
 	}
 	else
 	{
-		TRM_utils::debug("Speech Recognition: " + TRM_utils::tostring((long long)args->State));
+		TRM::Output::debug("Speech Recognition: " + TRM::Strings::tostring((long long)args->State));
 	}
 }
 
 void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, SpeechContinuousRecognitionResultGeneratedEventArgs ^args)
 {
-	TRM_utils::debug("Interpreting speech recognition. Confidence of a match is " + TRM_utils::tostring((float)args->Result->RawConfidence));
+	TRM::Output::debug("Interpreting speech recognition. Confidence of a match is " + TRM::Strings::tostring((float)args->Result->RawConfidence));
 	if (args->Result->RawConfidence > 0.5f)
 	{
 		unsigned int i;
@@ -211,71 +211,71 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			switch (i)
 			{
 			case 0: //Reposition
-			{TRM_utils::debug("Verbal reposition requested.");
+			{TRM::Output::debug("Verbal reposition requested.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->model->SetPosition_1secTransition(HolographicSpaceCalculations::meters_ahead(spp,2.0f), holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); //provided in 100 nanosecond intervals
 			}
 			break;
 			case 1: //Test
-			{TRM_utils::debug("Verbal request test functional if this output is visible."); }
+			{TRM::Output::debug("Verbal request test functional if this output is visible."); }
 			break;
 			case 2: //Axial inherent_model_rotation
-			{TRM_utils::debug("Verbal request for axial orientation received.");
+			{TRM::Output::debug("Verbal request for axial orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Axial, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 3: //Sagittal inherent_model_rotation
-			{TRM_utils::debug("Verbal request for sagittal orientation received.");
+			{TRM::Output::debug("Verbal request for sagittal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Sagittal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 4: //Coronal inherent_model_rotation
-			{TRM_utils::debug("Verbal request for coronal orientation received.");
+			{TRM::Output::debug("Verbal request for coronal orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Coronal, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 5: //Default inherent_model_rotation
-			{TRM_utils::debug("Verbal request for default orientation received.");
+			{TRM::Output::debug("Verbal request for default orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Default, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 6: //Bottom inherent_model_rotation
-			{TRM_utils::debug("Verbal request for bottom orientation received.");
+			{TRM::Output::debug("Verbal request for bottom orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Bottom, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 7: //Side inherent_model_rotation
-			{TRM_utils::debug("Verbal request for side orientation received.");
+			{TRM::Output::debug("Verbal request for side orientation received.");
 			SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 			med_vol->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), Anatomic_Orientation::Side, spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime); }
 			break;
 			case 8: //Meshdisplaymodenone
 			{
-				TRM_utils::debug("Verbal request for no mesh received.");
+				TRM::Output::debug("Verbal request for no mesh received.");
 				this->meshdisplaymode=MV_UI::MeshDisplayMode::None;
 			}
 			break;
 			case 9: //Meshdisplaymodedepth
 			{
-				TRM_utils::debug("Verbal request for depth mesh received.");
+				TRM::Output::debug("Verbal request for depth mesh received.");
 				this->meshdisplaymode=MV_UI::MeshDisplayMode::DepthOnly;
 			}
 			break;
 			case 10: //Meshdisplaymodewire
 			{
-				TRM_utils::debug("Verbal request for wire mesh received.");
+				TRM::Output::debug("Verbal request for wire mesh received.");
 				this->meshdisplaymode=MV_UI::MeshDisplayMode::Wire;
 			}
 			break;
 			case 11: //Meshdisplaymodesolid
 			{
-				TRM_utils::debug("Verbal request for solid mesh received.");
+				TRM::Output::debug("Verbal request for solid mesh received.");
 				this->meshdisplaymode=MV_UI::MeshDisplayMode::Solid;
 			}
 			break;
 			case 12: //FloatingSlice
 			{
-				TRM_utils::debug("Verbal request for floating slice received.");
+				TRM::Output::debug("Verbal request for floating slice received.");
 				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 				med_vol->SetDisplayMode(Medical_Structs::DisplayMode::FloatingSlice);
 				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
@@ -283,7 +283,7 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			break;
 			case 13: //LockSlice
 			{
-				TRM_utils::debug("Verbal request for locked slice received.");
+				TRM::Output::debug("Verbal request for locked slice received.");
 				//SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 				med_vol->SetDisplayMode(Medical_Structs::DisplayMode::LockedSlice);
 				//handler->ReorientSlice(this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime, spp->Head);
@@ -291,120 +291,120 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 			break;
 			case 14: //Default windows
 			{
-				TRM_utils::debug("Verbal request for default windows received.");
+				TRM::Output::debug("Verbal request for default windows received.");
 				med_vol->SetDefaultWindows();
 			}
 			break;
 			case 15: //Soft tissue windows
 			{
-				TRM_utils::debug("Verbal request for soft tissue windows received.");
+				TRM::Output::debug("Verbal request for soft tissue windows received.");
 				med_vol->SetWindows(50, 250);
 			}
 			break;
 			case 16: //Bone windows
 			{
-				TRM_utils::debug("Verbal request for bone windows received.");
+				TRM::Output::debug("Verbal request for bone windows received.");
 				med_vol->SetWindows(400, 1800);
 			}
 			break;
 			case 17: //Lung windows
 			{
-				TRM_utils::debug("Verbal request for lung windows received.");
+				TRM::Output::debug("Verbal request for lung windows received.");
 				med_vol->SetWindows(-550, 1600);
 			}
 			break;
 			case 18://Show slice
 			{
-				TRM_utils::debug("Verbal request to show slice received.");
+				TRM::Output::debug("Verbal request to show slice received.");
 				med_vol->SetSliceDisplay(true);
 			}
 			break;
 			case 19://Hide slice
 			{
-				TRM_utils::debug("Verbal request to hide slice received.");
+				TRM::Output::debug("Verbal request to hide slice received.");
 				med_vol->SetSliceDisplay(false);
 			}
 			break;
 			case 20://Show threshold
 			{
-				TRM_utils::debug("Verbal request to show threshold received.");
+				TRM::Output::debug("Verbal request to show threshold received.");
 				med_vol->SetSliceDisplay(true);
 				med_vol->SetOverlay(true);
 			}
 			break;
 			case 21://Hide threshold
 			{
-				TRM_utils::debug("Verbal request to hide threshold received.");
+				TRM::Output::debug("Verbal request to hide threshold received.");
 				//handler->SetSliceDisplay(false);
 				med_vol->SetOverlay(false);
 			}
 			break;
 			case 22://interaction mode slice position
 			{
-				TRM_utils::debug("Verbal request for slice position mode recieved.");
+				TRM::Output::debug("Verbal request for slice position mode recieved.");
 				//imode = InteractionMode::SlicePosition;
 			}
 			break;
 			case 23://interaction mode threshold
 			{
-				TRM_utils::debug("Verbal request for threshold mode recieved.");
+				TRM::Output::debug("Verbal request for threshold mode recieved.");
 				//imode = InteractionMode::Threshold;
 				med_vol->SetOverlay(true);
 			}
 			break;
 			case 24://interaction mode windowing
 			{
-				TRM_utils::debug("Verbal request for windowing mode recieved.");
+				TRM::Output::debug("Verbal request for windowing mode recieved.");
 				//imode = InteractionMode::Windowing;
 				med_vol->SetOverlay(true);
 			}
 			break;
 			case 25://interaction mode rotation
 			{
-				TRM_utils::debug("Verbal request for rotation mode recieved.");
+				TRM::Output::debug("Verbal request for rotation mode recieved.");
 				//imode = InteractionMode::Rotation;
 			}
 			break;
 			case 26://build marchingcubes
 			{
-				TRM_utils::debug("Verbal request to build marching cubes recieved.");
+				TRM::Output::debug("Verbal request to build marching cubes recieved.");
 				med_vol->RunMC();
 			}
 			break;
 			case 27://Show volume
 			{
-				TRM_utils::debug("Show volume request recieved.");
+				TRM::Output::debug("Show volume request recieved.");
 				med_vol->EnableRendering();
 			}
 			break;
 			case 28://Hide volume
 			{
-				TRM_utils::debug("Hide volume request recieved.");
+				TRM::Output::debug("Hide volume request recieved.");
 				med_vol->DisableRendering();
 			}
 			break;
 			case 29://Show stream
 			{
-				TRM_utils::debug("Show stream request recieved.");
+				TRM::Output::debug("Show stream request recieved.");
 				//image_stream->EnableRendering();
 			}
 			break;
 			case 30://Hide stream
 			{
-				TRM_utils::debug("Hide volume request recieved.");
+				TRM::Output::debug("Hide volume request recieved.");
 				//image_stream->DisableRendering();
 			}
 			break;
 			case 31://Reposition stream
 			{
-				TRM_utils::debug("Reposition stream request receied.");
+				TRM::Output::debug("Reposition stream request receied.");
 				SpatialPointerPose^ spp = SpatialPointerPose::TryGetAtTimestamp(this->coordinateSystem, this->holographicFrame->CurrentPrediction->Timestamp);
 				//image_stream->SetOrientation(HolographicSpaceCalculations::meters_ahead(spp,2.0f), spp->Head, this->holographicFrame->CurrentPrediction->Timestamp->TargetTime.UniversalTime);
 			}
 			break;
 			default:
 			{
-				TRM_utils::debug("Recognized verbal request, but no corresponding defined action.");
+				TRM::Output::debug("Recognized verbal request, but no corresponding defined action.");
 			}
 			break;
 			}
@@ -415,13 +415,13 @@ void MV_UI::VerbalInputReceived(SpeechContinuousRecognitionSession ^sender, Spee
 
 void MV_UI::SpatialInteractionDetected(SpatialInteractionManager ^ sender, SpatialInteractionDetectedEventArgs ^ args)
 {
-	TRM_utils::debug("Interaction detected");
+	TRM::Output::debug("Interaction detected");
 	m_spatialgesturerecognizer->CaptureInteraction(args->Interaction);
 }
 
 void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ args)
 {
-	TRM_utils::debug(TRM_utils::tostring(args->TapCount) + " tap detected");
+	TRM::Output::debug(TRM::Strings::tostring(args->TapCount) + " tap detected");
 
 	if (args->TapCount == 2)
 	{
@@ -443,7 +443,7 @@ void MV_UI::Tapped(SpatialGestureRecognizer ^ sender, SpatialTappedEventArgs	 ^ 
 void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
 	UserInputInterface::interaction_mutex.lock();
-	TRM_utils::debug("Source detected");
+	TRM::Output::debug("Source detected");
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
 		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
@@ -461,7 +461,7 @@ void MV_UI::SourceDetected(SpatialInteractionManager ^ sender, SpatialInteractio
 void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
 	UserInputInterface::interaction_mutex.lock();
-	TRM_utils::debug("Source pressed");
+	TRM::Output::debug("Source pressed");
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
 		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
@@ -485,7 +485,7 @@ void MV_UI::SourcePressed(SpatialInteractionManager ^ sender, SpatialInteraction
 void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
 	UserInputInterface::interaction_mutex.lock();
-	TRM_utils::debug("Source released");
+	TRM::Output::debug("Source released");
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
 		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
@@ -509,7 +509,7 @@ void MV_UI::SourceReleased(SpatialInteractionManager ^ sender, SpatialInteractio
 void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSourceEventArgs ^ args)
 {
 	UserInputInterface::interaction_mutex.lock();
-	TRM_utils::debug("Source lost");
+	TRM::Output::debug("Source lost");
 	if (args->State->Source->Kind == Windows::UI::Input::Spatial::SpatialInteractionSourceKind::Hand)
 	{
 		long long currenttime = args->State->Timestamp->TargetTime.UniversalTime;
@@ -526,7 +526,7 @@ void MV_UI::SourceLost(SpatialInteractionManager ^ sender, SpatialInteractionSou
 
 void MV_UI::NavigationStarted(SpatialGestureRecognizer ^ sender, SpatialNavigationStartedEventArgs ^ args)
 {
-	TRM_utils::debug("Navigation started");
+	TRM::Output::debug("Navigation started");
 	UserInputInterface* uir = UserInputInterface::current_input_recipient;
 	if (uir)
 	{
@@ -546,7 +546,7 @@ void MV_UI::NavigationUpdated(SpatialGestureRecognizer ^ sender, SpatialNavigati
 
 void MV_UI::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNavigationCompletedEventArgs ^ args)
 {
-	TRM_utils::debug("Navigation completed");
+	TRM::Output::debug("Navigation completed");
 	UserInputInterface* uir = UserInputInterface::current_input_recipient;
 	if (uir)
 	{
@@ -556,7 +556,7 @@ void MV_UI::NavigationCompleted(SpatialGestureRecognizer ^ sender, SpatialNaviga
 
 void MV_UI::NavigationCanceled(SpatialGestureRecognizer ^ sender, SpatialNavigationCanceledEventArgs ^ args)
 {
-	TRM_utils::debug("Navigation cancelled");
+	TRM::Output::debug("Navigation cancelled");
 	UserInputInterface* uir = UserInputInterface::current_input_recipient;
 	if (uir)
 	{

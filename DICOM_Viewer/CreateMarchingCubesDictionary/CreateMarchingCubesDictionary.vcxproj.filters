@@ -13,11 +13,8 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
-    <Filter Include="TRM_Reusable">
-      <UniqueIdentifier>{b171ea35-506c-4664-b646-ef63d0e963a7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="TRM_Reusable\MarchingCubes">
-      <UniqueIdentifier>{f2a4f7c9-d1d3-4eea-ba10-121905e098ef}</UniqueIdentifier>
+    <Filter Include="TRM">
+      <UniqueIdentifier>{82c250f1-456e-41fe-b470-30309671e46a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -30,20 +27,17 @@
     <ClInclude Include="targetver.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\pch.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\TRM_utils.h">
-      <Filter>TRM_Reusable</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCube.h">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeCases.h">
+      <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.h">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.h">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeDictionary.h">
+      <Filter>TRM</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -53,17 +47,17 @@
     <ClCompile Include="CreateMarchingCubesDictionary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp">
-      <Filter>TRM_Reusable</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeCases.cpp">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeCases.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCubeDictionary.cpp">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeDictionary.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\MarchingCube.cpp">
-      <Filter>TRM_Reusable\MarchingCubes</Filter>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.cpp">
+      <Filter>TRM</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

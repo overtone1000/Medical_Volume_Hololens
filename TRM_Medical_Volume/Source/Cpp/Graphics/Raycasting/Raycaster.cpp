@@ -53,7 +53,7 @@ void Raycaster::UpdateRaycastingBuffers(ID3D11Device* dev)
 
 	if (!bufferscreated_flag)
 	{
-		TRM_utils::console("Raycasting buffers not yet created. Waiting to create resource views.");
+		TRM::Output::console("Raycasting buffers not yet created. Waiting to create resource views.");
 		readytorender_flag = false;
 		return;
 	}
@@ -70,7 +70,7 @@ void Raycaster::UpdateRaycastingBuffers(ID3D11Device* dev)
 
 	if (d4 != S_OK || d5 != S_OK || d6 != S_OK)
 	{
-		TRM_utils::console("Error in raycasting optimization buffer resourceview creation.");
+		TRM::Output::console("Error in raycasting optimization buffer resourceview creation.");
 		readytorender_flag = false;
 	}
 	else
@@ -81,7 +81,7 @@ void Raycaster::UpdateRaycastingBuffers(ID3D11Device* dev)
 
 void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned int cube_voxel_width)
 {
-	TRM_utils::console("Filling base minmaxlevel");
+	TRM::Output::console("Filling base minmaxlevel");
 	address current_address;
 	minmax current_minmax;
 	std::vector<skip> current_skips;
@@ -143,7 +143,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 
 	for (unsigned int z = 0; z < current_address.counts[2]; z++)
 	{
-		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.counts[2]));
+		TRM::Output::console("     Slice " + TRM::Strings::tostring(z + 1) + " of " + TRM::Strings::tostring(current_address.counts[2]));
 		base_daughter_voxel[2] = current_skips[(current_address.counts[0] + 1) + (current_address.counts[1] + 1) + z].relative;
 		if (base_daughter_voxel[2] >= data->depth - (cube_voxel_width - 1))
 		{
@@ -202,7 +202,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 
 void Raycaster::addminmaxlevel_from_minmaxlevel()
 {
-	TRM_utils::console("Filling minmaxlevel " + TRM_utils::tostring(addresses_data.size()));
+	TRM::Output::console("Filling minmaxlevel " + TRM::Strings::tostring(addresses_data.size()));
 	address current_address;
 	minmax current_minmax;
 	std::vector<skip> current_skips;
@@ -264,7 +264,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 	}
 
 	//Okay, need to fill the minmax_data appropriately here
-	TRM_utils::console("Filling minmax data.");
+	TRM::Output::console("Filling minmax data.");
 
 	minmax_data.reserve(minmax_data.size() + current_address.counts[0]*current_address.counts[1]*current_address.counts[2]);
 
@@ -277,7 +277,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 
 	for (unsigned int z = 0; z < current_address.counts[2]; z++)
 	{
-		TRM_utils::console("     Slice " + TRM_utils::tostring(z + 1) + " of " + TRM_utils::tostring(current_address.counts[2]));
+		TRM::Output::console("     Slice " + TRM::Strings::tostring(z + 1) + " of " + TRM::Strings::tostring(current_address.counts[2]));
 		base_daughter_voxel[2] = current_skips[(current_address.counts[0] + 1) + (current_address.counts[1] + 1) + z].relative;
 		if (base_daughter_voxel[2] == last_address.counts[2] - 1)
 		{
@@ -324,7 +324,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 							int index = last_address.volume_minmax_start + current_daughter_n;
 							if (index >= minmax_data.size())
 							{
-								TRM_utils::console("Incorrect index.");
+								TRM::Output::console("Incorrect index.");
 							}
 
 							minmax current_daughter_minmax = minmax_data[index];
@@ -357,7 +357,7 @@ Raycaster::skip Raycaster::get_skip(unsigned int level, unsigned int dimension, 
 		skips_index += index;
 		break;
 	default:
-		TRM_utils::debug("Illegal dimension.");
+		TRM::Output::debug("Illegal dimension.");
 		index = 0;
 		break;
 	}
@@ -366,12 +366,12 @@ Raycaster::skip Raycaster::get_skip(unsigned int level, unsigned int dimension, 
 
 bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 {
-	TRM_utils::console("Creating Raycasting Buffers");
+	TRM::Output::console("Creating Raycasting Buffers");
 
 	//Clear the buffers
 	this->ReleaseResources();
 
-	TRM_utils::console("Creating buffer descriptions.");
+	TRM::Output::console("Creating buffer descriptions.");
 	D3D11_BUFFER_DESC addresses_description;
 	ZeroMemory(&addresses_description, sizeof(addresses_description));
 	addresses_description.ByteWidth = addresses_data.size() * sizeof(address);
@@ -413,7 +413,7 @@ bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 	ID3D11Buffer** minmax_buffer_pp = &(volume_minmax);
 	ID3D11Buffer** skips_buffer_pp = &(skips);
 
-	TRM_utils::console("Creating buffers.");
+	TRM::Output::console("Creating buffers.");
 	HRESULT d1 = dev->CreateBuffer(
 		&addresses_description,
 		&address_sr_data,
@@ -434,11 +434,11 @@ bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 
 	if (d1 != S_OK || d2 != S_OK || d3 != S_OK)
 	{
-		TRM_utils::console("Error in raycasting optimization buffer creation.");
+		TRM::Output::console("Error in raycasting optimization buffer creation.");
 		return false;
 	}
 
-	TRM_utils::console("Creating resource view descriptions.");
+	TRM::Output::console("Creating resource view descriptions.");
 
 	ZeroMemory(&address_view_desc, sizeof(address_view_desc));
 	address_view_desc.Format = DXGI_FORMAT_UNKNOWN;
@@ -495,7 +495,7 @@ bool Raycaster::LoadRaycastingData_empty()
 	minmax_data.clear();
 	skips_data.clear();
 
-	TRM_utils::console("Skipping raycasting data loading.");
+	TRM::Output::console("Skipping raycasting data loading.");
 	addresses_data.push_back(address());
 	minmax_data.push_back(minmax());
 	skips_data.push_back(skip());
@@ -505,7 +505,7 @@ bool Raycaster::LoadRaycastingData_empty()
 
 bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 {
-	TRM_utils::console("Loading raycasting data from file.");
+	TRM::Output::console("Loading raycasting data from file.");
 
 	addresses_data.clear();
 	minmax_data.clear();
@@ -516,13 +516,13 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	//Open in binary mode (no character type processing such as newline)
 	file.open(storagefilename, std::ios::binary);
 
-	TRM_utils::console("Reading level count.");
+	TRM::Output::console("Reading level count.");
 	file.read((char*)&maxmin_level_count, sizeof(maxmin_level_count));
 
-	TRM_utils::console(TRM_utils::tostring(maxmin_level_count) + " levels.");
-	TRM_utils::console("Resizing address_data vector.");
+	TRM::Output::console(TRM::Strings::tostring(maxmin_level_count) + " levels.");
+	TRM::Output::console("Resizing address_data vector.");
 	addresses_data.resize(maxmin_level_count);
-	TRM_utils::console("Reading address data.");
+	TRM::Output::console("Reading address data.");
 	file.read((char*)addresses_data.data(), addresses_data.size() * sizeof(address));
 
 	unsigned int minmax_size;
@@ -531,34 +531,34 @@ bool Raycaster::LoadRaycastingData_fromfile(std::string storagefilename)
 	address last_ad = addresses_data.back();
 	minmax_size = last_ad.volume_minmax_start  + last_ad.counts[0]*last_ad.counts[1]*last_ad.counts[2];
 	skips_size = last_ad.skips_start + (last_ad.counts[0] + 1) + (last_ad.counts[1] + 1) + (last_ad.counts[2] + 1);
-	TRM_utils::console(TRM_utils::tostring(minmax_size) + " minmax elements.");
-	TRM_utils::console(TRM_utils::tostring(skips_size) + " skips elements.");
+	TRM::Output::console(TRM::Strings::tostring(minmax_size) + " minmax elements.");
+	TRM::Output::console(TRM::Strings::tostring(skips_size) + " skips elements.");
 
-	TRM_utils::console("Resizing minmax_data vector.");
+	TRM::Output::console("Resizing minmax_data vector.");
 	minmax_data.resize(minmax_size);
-	TRM_utils::console("Resizing skips_data vector.");
+	TRM::Output::console("Resizing skips_data vector.");
 	skips_data.resize(skips_size);
 
-	TRM_utils::console("Reading minmax data.");
+	TRM::Output::console("Reading minmax data.");
 	file.read((char*)minmax_data.data(), minmax_size*sizeof(minmax));
-	TRM_utils::console("Reading skips data.");
+	TRM::Output::console("Reading skips data.");
 	file.read((char*)skips_data.data(), skips_size*sizeof(skip));
 
 	file.close();
 
-	TRM_utils::console("Finished loading raycasting data from file.");
+	TRM::Output::console("Finished loading raycasting data from file.");
 
 	return true;
 }
 
 bool Raycaster::SaveRaycastingData_tofile(std::string storagefilename)
 {
-	TRM_utils::console("Saving raycasting data to file.");
+	TRM::Output::console("Saving raycasting data to file.");
 
 	std::ofstream file;
 
 	//Delete the file if it exists
-	if (TRM_utils::fileexists(storagefilename.c_str()))
+	if (TRM::FileSystem::fileexists(storagefilename.c_str()))
 	{
 		std::remove(storagefilename.c_str());
 	}
@@ -567,16 +567,16 @@ bool Raycaster::SaveRaycastingData_tofile(std::string storagefilename)
 	file.open(storagefilename, std::ios::binary);
 
 	file.write((char*)&maxmin_level_count, sizeof(maxmin_level_count));
-	TRM_utils::console("Writing address data, " + TRM_utils::tostring(addresses_data.size()) + " address elements.");
+	TRM::Output::console("Writing address data, " + TRM::Strings::tostring(addresses_data.size()) + " address elements.");
 	file.write((char*)addresses_data.data(), addresses_data.size() * sizeof(address));
-	TRM_utils::console("Writing minmax data, " + TRM_utils::tostring(minmax_data.size()) + " minmax elements.");
+	TRM::Output::console("Writing minmax data, " + TRM::Strings::tostring(minmax_data.size()) + " minmax elements.");
 	file.write((char*)minmax_data.data(), minmax_data.size() * sizeof(minmax));
-	TRM_utils::console("Writing skips data, " + TRM_utils::tostring(skips_data.size()) + " skips elements.");
+	TRM::Output::console("Writing skips data, " + TRM::Strings::tostring(skips_data.size()) + " skips elements.");
 	file.write((char*)skips_data.data(), skips_data.size() * sizeof(skip));
 	
 	file.close();
 
-	TRM_utils::console("Finished saving raycasting data to file.");
+	TRM::Output::console("Finished saving raycasting data to file.");
 
 	return true;
 }

@@ -65,7 +65,7 @@ void SpatialManipulable::Update(PerspectiveTransform* head_perspective, long lon
 
 		if (attachment_initialized)
 		{
-			//TRM_utils::debug("Attached to head. Updating final state.");
+			//TRM::Output::debug("Attached to head. Updating final state.");
 			
 			tp.head_view_when_positioned = *head_perspective;
 			
@@ -74,7 +74,7 @@ void SpatialManipulable::Update(PerspectiveTransform* head_perspective, long lon
 		}
 		else
 		{
-			TRM_utils::debug("Attached to head. Initializing.");
+			TRM::Output::debug("Attached to head. Initializing.");
 			
 			distance_from_head = DXMathHelper::xmfloat3_length(DXMathHelper::xmfloat3_component_subtract(tp.position, head_perspective->GetOrigin()));
 			

@@ -14,7 +14,7 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 {
 	if (created)
 	{
-		TRM_utils::debug("Already created.");
+		TRM::Output::debug("Already created.");
 		return false;
 	}
 	this->c_params = c_init_params;

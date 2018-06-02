@@ -6,26 +6,26 @@ namespace TextureFileOperations
 	bool checkread(std::string fileName_str)
 	{
 		const char* fileName = fileName_str.c_str();
-		TRM_utils::debug(fileName);
+		TRM::Output::debug(fileName);
 		std::ifstream in(fileName);
 		bool retval = true;
 		if (in.is_open())
 		{
-			TRM_utils::debug("Is open returned true.");
+			TRM::Output::debug("Is open returned true.");
 		}
 		else
 		{
-			TRM_utils::debug("Is open returned false.");
+			TRM::Output::debug("Is open returned false.");
 			retval = false;
 		}
 		if (in)
 		{
-			TRM_utils::debug("In object is defined.");
+			TRM::Output::debug("In object is defined.");
 			in.close();
 		}
 		else
 		{
-			TRM_utils::debug("In object is undefined."); 
+			TRM::Output::debug("In object is undefined."); 
 			retval = false;
 		}
 		return retval;
@@ -33,28 +33,28 @@ namespace TextureFileOperations
 	bool checkwrite(std::string fileName_str)
 	{
 		const char* fileName = fileName_str.c_str();
-		TRM_utils::debug(fileName);
+		TRM::Output::debug(fileName);
 		//write file
 		bool retval = true;
 		std::ofstream out(fileName, std::ios::out);
 		if (out.is_open())
 		{
-			TRM_utils::debug("Is open returned true.");
+			TRM::Output::debug("Is open returned true.");
 		}
 		else
 		{
-			TRM_utils::debug("Is open returned false.");
+			TRM::Output::debug("Is open returned false.");
 			retval = false;
 		}
 		if (out)
 		{
-			TRM_utils::debug("Out object is defined.");
+			TRM::Output::debug("Out object is defined.");
 			out << "haha";
 			out.close();
 		}
 		else
 		{
-			TRM_utils::debug("Out object is undefined.");
+			TRM::Output::debug("Out object is undefined.");
 			retval = false;
 		}
 		return retval;

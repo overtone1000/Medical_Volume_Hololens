@@ -11,14 +11,14 @@ TCP::~TCP()
 
 void TCP::StartTCPServer(int port)
 {
-	TRM_utils::debug("Starting TCP server.");
+	TRM::Output::debug("Starting TCP server.");
 	continue_server_thread = false;
 
 	if (tcp_server_thread.joinable())
 	{
-		TRM_utils::debug("Joining previous server thread.");
+		TRM::Output::debug("Joining previous server thread.");
 		tcp_server_thread.join();
-		TRM_utils::debug("Previous thread joined.");
+		TRM::Output::debug("Previous thread joined.");
 	}
 
 	WSADATA wsaData;
@@ -28,7 +28,7 @@ void TCP::StartTCPServer(int port)
 	// Initialize Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
-		TRM_utils::console("WSAStartup failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));
 		return;
 	}
 
@@ -41,12 +41,12 @@ void TCP::StartTCPServer(int port)
 	hints.ai_flags = AI_PASSIVE;
 
 	// Resolve the local address and TCP_Port to be used by the server
-	std::string port_str = TRM_utils::tostring(port);
+	std::string port_str = TRM::Strings::tostring(port);
 	PCSTR port_pcstr = port_str.c_str();
 
 	iResult = getaddrinfo(NULL, port_pcstr, &hints, &result);
 	if (iResult != 0) {
-		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("getaddrinfo failed with error " + TRM::Strings::tostring(iResult));
 		WSACleanup();
 		return;
 	}
@@ -57,7 +57,7 @@ void TCP::StartTCPServer(int port)
 	ListenSocket = socket(result->ai_family, result->ai_socktype, result->ai_protocol);
 
 	if (ListenSocket == INVALID_SOCKET) {
-		TRM_utils::console("Error at socket(): %ld\n" + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("Error at socket(): %ld\n" + TRM::Strings::tostring(WSAGetLastError()));
 		freeaddrinfo(result);
 		WSACleanup();
 		return;
@@ -66,7 +66,7 @@ void TCP::StartTCPServer(int port)
 	// Setup the TCP listening socket
 	iResult = bind(ListenSocket, result->ai_addr, (int)result->ai_addrlen);
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("bind failed with error with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("bind failed with error with error " + TRM::Strings::tostring(WSAGetLastError()));
 		freeaddrinfo(result);
 		closesocket(ListenSocket);
 		WSACleanup();
@@ -76,7 +76,7 @@ void TCP::StartTCPServer(int port)
 	freeaddrinfo(result);
 
 	if (listen(ListenSocket, SOMAXCONN) == SOCKET_ERROR) {
-		TRM_utils::console("Listen failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("Listen failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		closesocket(ListenSocket);
 		WSACleanup();
 		return;
@@ -89,7 +89,7 @@ void TCP::StartTCPServer(int port)
 	tcp_server_thread = std::thread(&TCP::ServerLoop, this, ListenSocket, &continue_server_thread); //This is how a non-static member function of an instance must be called
 	if (!SetThreadPriority(tcp_server_thread.native_handle(), THREAD_PRIORITY_ABOVE_NORMAL))
 	{
-		TRM_utils::debug("Could not set thread priority.");
+		TRM::Output::debug("Could not set thread priority.");
 	}
 }
 
@@ -99,7 +99,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 
 	if (tcp_client_thread.joinable())
 	{
-		TRM_utils::console("Closing previous TCP thread.");
+		TRM::Output::console("Closing previous TCP thread.");
 		tcp_client_thread.join();
 	}
 
@@ -110,7 +110,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	// Initialize Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
-		TRM_utils::console("WSAStartup failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));
 		return;
 	}
 
@@ -123,14 +123,14 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	hints.ai_socktype = SOCK_STREAM;
 	hints.ai_protocol = IPPROTO_TCP;
 
-	std::string port_str = TRM_utils::tostring(port);
+	std::string port_str = TRM::Strings::tostring(port);
 	PCSTR port_cstr = port_str.c_str();
 
 	// Resolve the server address and TCP_Port
-	TRM_utils::console("Resolving server address " + IP_address + " and TCP port " + port_cstr);
+	TRM::Output::console("Resolving server address " + IP_address + " and TCP port " + port_cstr);
 	iResult = getaddrinfo(IP_address.c_str(), port_cstr, &hints, &result);
 	if (iResult != 0) {
-		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(iResult));
+		TRM::Output::console("getaddrinfo failed with error " + TRM::Strings::tostring(iResult));
 		WSACleanup();
 		return;
 	}
@@ -142,12 +142,12 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	ptr = result;
 
 	// Create a SOCKET for connecting to server
-	TRM_utils::console("Creating socket.");
+	TRM::Output::console("Creating socket.");
 	ConnectSocket = socket(ptr->ai_family, ptr->ai_socktype,
 		ptr->ai_protocol);
 
 	if (ConnectSocket == INVALID_SOCKET) {
-		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("getaddrinfo failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		freeaddrinfo(result);
 		WSACleanup();
 		return;
@@ -158,8 +158,8 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	ioctlsocket(ConnectSocket, FIONBIO, &nonblocking);
 
 	// Connect to server.
-	TRM_utils::console("Connecting to server.");
-	TRM_utils::stopwatch connection_timeout;
+	TRM::Output::console("Connecting to server.");
+	TRM::Time::stopwatch connection_timeout;
 	connect(ConnectSocket, ptr->ai_addr, (int)ptr->ai_addrlen);
 	connection_timeout.start();
 	while (connection_timeout.elapsed() <= 5000)//5 second timeout
@@ -174,13 +174,13 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 
 	if (retval != 0)
 	{
-		TRM_utils::console("Couldn't get socket status: " + TRM_utils::tostring(retval));
+		TRM::Output::console("Couldn't get socket status: " + TRM::Strings::tostring(retval));
 		WSACleanup();
 		return;
 	}
 	if (error != 0)
 	{
-		TRM_utils::console("Socket error. Couldn't connect. Error: " + TRM_utils::tostring(retval));
+		TRM::Output::console("Socket error. Couldn't connect. Error: " + TRM::Strings::tostring(retval));
 		WSACleanup();
 		return;
 	}
@@ -197,7 +197,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 	freeaddrinfo(result);
 
 	if (ConnectSocket == INVALID_SOCKET) {
-		TRM_utils::console("getaddrinfo failed with error " + TRM_utils::tostring("Unable to connect to server!\n"));
+		TRM::Output::console("getaddrinfo failed with error " + TRM::Strings::tostring("Unable to connect to server!\n"));
 		WSACleanup();
 		return;
 	}
@@ -206,7 +206,7 @@ void TCP::StartTCPClient(std::string IP_address, int port)
 
 	server_socket = ConnectSocket;
 
-	TRM_utils::console("Starting TCP thread.");
+	TRM::Output::console("Starting TCP thread.");
 	tcp_client_thread = std::thread(&TCP::ClientLoop, this, ConnectSocket, &continue_client_thread); //This is how a non-static member function of an instance must be called
 }
 
@@ -219,7 +219,7 @@ bool TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 
 	iSendResult = send(socket_to_send, (char*)&c, sizeof(c), 0);
 	if (iSendResult == SOCKET_ERROR) {
-		TRM_utils::console("Command header send failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("Command header send failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 		closesocket(socket_to_send);
 		WSACleanup();
 		return false;
@@ -230,7 +230,7 @@ bool TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 	{
 		iSendResult = send(socket_to_send, command_data, c.command_length, 0);
 		if (iSendResult == SOCKET_ERROR) {
-			TRM_utils::console("Command data send failed with error " + TRM_utils::tostring(WSAGetLastError()));
+			TRM::Output::console("Command data send failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 			closesocket(socket_to_send);
 			WSACleanup();
 			return false;
@@ -238,7 +238,7 @@ bool TCP::Send(SOCKET socket_to_send, CommandHeader c, const char* command_data)
 	}
 	total += iSendResult;
 
-	//TRM_utils::debug("Command " + TRM_utils::tostring(c.command) + " of length " + TRM_utils::tostring(c.command_length) + " sent. Total data length sent = " + TRM_utils::tostring(total));
+	//TRM::Output::debug("Command " + TRM::Strings::tostring(c.command) + " of length " + TRM::Strings::tostring(c.command_length) + " sent. Total data length sent = " + TRM::Strings::tostring(total));
 	return true;
 }
 
@@ -274,20 +274,20 @@ void TCP::ServerLoop(SOCKET Socket_To_Loop, bool* breakbool)
 
 	int iResult;
 
-	TRM_utils::console("Exiting TCP loop.");
+	TRM::Output::console("Exiting TCP loop.");
 	iResult = shutdown(Socket_To_Loop, SD_SEND);
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("shutdown failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("shutdown failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 	}
 	closesocket(Socket_To_Loop);
 	WSACleanup();
 
-	TRM_utils::console("Restarting server.");
+	TRM::Output::console("Restarting server.");
 	if (restart_thread.joinable())
 	{
-		TRM_utils::debug("Joining restart thread.");
+		TRM::Output::debug("Joining restart thread.");
 		restart_thread.join();
-		TRM_utils::debug("Restart thread joined.");
+		TRM::Output::debug("Restart thread joined.");
 	}
 	restart_thread = std::thread(&TCP::StartTCPServer, this, server_port); //This is how a non-static member function of an instance must be called
 }
@@ -299,10 +299,10 @@ void TCP::ClientLoop(SOCKET Socket_To_Loop, bool* breakbool)
 
 	int iResult;
 
-	TRM_utils::console("Exiting TCP loop.");
+	TRM::Output::console("Exiting TCP loop.");
 	iResult = shutdown(Socket_To_Loop, SD_SEND);
 	if (iResult == SOCKET_ERROR) {
-		TRM_utils::console("shutdown failed with error " + TRM_utils::tostring(WSAGetLastError()));
+		TRM::Output::console("shutdown failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 	}
 	closesocket(Socket_To_Loop);
 	WSACleanup();
@@ -310,7 +310,7 @@ void TCP::ClientLoop(SOCKET Socket_To_Loop, bool* breakbool)
 
 void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 {
-	TRM_utils::console("Starting TCP poll loop.");
+	TRM::Output::console("Starting TCP poll loop.");
 
 	bool continue_loop = true;
 	
@@ -324,10 +324,10 @@ void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 			ClientSocket = INVALID_SOCKET;
 
 			// Accept a client socket
-			TRM_utils::console("Awaiting client TCP connection.");
+			TRM::Output::console("Awaiting client TCP connection.");
 			ClientSocket = accept(Socket_To_Loop, NULL, NULL);
 			if (ClientSocket == INVALID_SOCKET) {
-				TRM_utils::console("accept failed with error " + TRM_utils::tostring(WSAGetLastError()));
+				TRM::Output::console("accept failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 				closesocket(Socket_To_Loop);
 				WSACleanup();
 				continue_loop = false;
@@ -339,14 +339,14 @@ void TCP::PollSocket(SOCKET Socket_To_Loop, bool* breakbool)
 		}
 	}
 
-	TRM_utils::debug("Poll loop finished.");
+	TRM::Output::debug("Poll loop finished.");
 }
 
 void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 {
 	//If here, the connection has been made
 
-	TRM_utils::debug("Starting connected socket loop.");
+	TRM::Output::debug("Starting connected socket loop.");
 
 	CommandHeader command_header;
 	char* current_pointer = (char*)&command_header;
@@ -355,7 +355,7 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 
 	bool command_header_received = false;
 
-	TRM_utils::console("Client socket is " + TRM_utils::tostring(Socket_To_Loop));
+	TRM::Output::console("Client socket is " + TRM::Strings::tostring(Socket_To_Loop));
 
 	int iResult;
 
@@ -377,12 +377,12 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 		selectres = select(0, &fds, nullptr, nullptr, &timeout);
 		if (selectres == SOCKET_ERROR)
 		{
-			TRM_utils::console("Select failed with error " + TRM_utils::tostring(WSAGetLastError()));
+			TRM::Output::console("Select failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 			keep_connection = false;
 		}
 		//else if (selectres == 0)
 		//{
-			//TRM_utils::console("No sockets requiring debuffering.");
+			//TRM::Output::console("No sockets requiring debuffering.");
 		//}
 		else if (selectres >= 0)
 		{
@@ -397,8 +397,8 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 					command_header_received = !command_header_received;
 					if (command_header_received)
 					{
-						//TRM_utils::console("Received command " + TRM_utils::tostring(command_header.command));
-						//TRM_utils::console("Expected length " + TRM_utils::tostring(command_header.command_length));
+						//TRM::Output::console("Received command " + TRM::Strings::tostring(command_header.command));
+						//TRM::Output::console("Expected length " + TRM::Strings::tostring(command_header.command_length));
 
 						//Clear command_data
 						command_data.clear();
@@ -429,7 +429,7 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 					}
 					else
 					{
-						//TRM_utils::console("Received all expected command data.");
+						//TRM::Output::console("Received all expected command data.");
 						HandleTCPCommand(Socket_To_Loop, command_header.command, command_data);
 						//Prepare for a new command header
 						current_pointer = (char*)&command_header;
@@ -443,16 +443,16 @@ void TCP::LoopConnectedSocket(SOCKET Socket_To_Loop, bool* breakbool)
 				keep_connection = false;
 				if (iResult == 0) 
 				{ 
-					TRM_utils::debug("Client closed connection."); 
+					TRM::Output::debug("Client closed connection."); 
 				}
 				else
 				{
-					TRM_utils::console("recv failed with error " + TRM_utils::tostring(WSAGetLastError()));
+					TRM::Output::console("recv failed with error " + TRM::Strings::tostring(WSAGetLastError()));
 				}
 			}
 		}
 	}
-	TRM_utils::debug("Leaving connected socket loop.");
+	TRM::Output::debug("Leaving connected socket loop.");
 
 }
 

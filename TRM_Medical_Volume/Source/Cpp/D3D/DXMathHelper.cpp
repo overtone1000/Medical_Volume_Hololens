@@ -77,11 +77,11 @@ float DXMathHelper::xmfloat3_length(XMFLOAT3 v)
 std::string DXMathHelper::xmfloat3_tostring(XMFLOAT3 v)
 {
 	std::string retval = "";
-	retval+=TRM_utils::tostring(v.x);
+	retval+=TRM::Strings::tostring(v.x);
 	retval += ",";
-	retval += TRM_utils::tostring(v.y);
+	retval += TRM::Strings::tostring(v.y);
 	retval += ",";
-	retval += TRM_utils::tostring(v.z);
+	retval += TRM::Strings::tostring(v.z);
 	return retval;
 
 }
@@ -258,7 +258,7 @@ bool DXMathHelper::LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane_p[3]
 
 	if (det.m128_f32[0] == 0)
 	{
-		//TRM_utils::debug("Determinant is zero.");
+		//TRM::Output::debug("Determinant is zero.");
 		result->x = NAN;
 		result->y = NAN;
 		result->z = NAN;
