@@ -3,7 +3,7 @@
 #include "MarchingCubeCases.h"
 //#include "Medical_Volume.h"
 #include <complex>
-#include "..\..\D3D\DXMathHelper.h"
+#include "..\D3D\DXMathHelper.h"
 #include "..\..\Medical_Volume\Data_3D.h"
 #include "MarchingCubeDictionary.h"
 

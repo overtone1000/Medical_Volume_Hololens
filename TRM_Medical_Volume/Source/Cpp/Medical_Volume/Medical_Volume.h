@@ -5,7 +5,7 @@
 
 #include "Medical_Texture3D.h"
 #include "..\Graphics\Raycasting\Raycaster.h"
-#include "..\D3D\DXMathHelper.h"
+#include "..\Graphics\D3D\DXMathHelper.h"
 
 #include <d3d11.h>
 //#include "DCMTK_Operations.h"

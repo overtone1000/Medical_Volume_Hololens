@@ -7,7 +7,7 @@
 #include "Medical_Volume\Data_2D.h"
 #include "DCMTK\DCMTK_Operations.h"
 #include "DCMTK\DCMTK_3DFileData.h"
-#include "D3D\DXMathHelper.h"
+#include "Graphics\D3D\DXMathHelper.h"
 #include "Medical_Volume\Data_3D.h"
 #include "Graphics\Common\kdtree.h"
 #include "Graphics\Spatial\SpatialConfiguration.h"

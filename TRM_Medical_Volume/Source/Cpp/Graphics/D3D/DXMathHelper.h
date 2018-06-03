@@ -2,7 +2,7 @@
 
 #include <DirectXMath.h>
 #include <cmath>
-#include "..\Common\TRM.h"
+#include "..\..\Common\TRM.h"
 
 using namespace DirectX;
 
