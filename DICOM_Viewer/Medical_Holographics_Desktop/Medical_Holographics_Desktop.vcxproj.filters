@@ -16,6 +16,9 @@
     <Filter Include="TRM_Includes">
       <UniqueIdentifier>{1ec167ac-037a-4c48-8c36-d70f0055cd2f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM_Includes\D3D">
+      <UniqueIdentifier>{b56ed163-1d54-4861-9515-1c627192fb74}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -57,6 +60,15 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.h">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.h">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -88,6 +100,15 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
       <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
