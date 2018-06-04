@@ -29,7 +29,7 @@ bool graphics_manager::Initialize(int screenWidth, int screenHeight, HWND hwnd)
 		return false;
 	}
 
-	// Initialize the Direct3D object.
+	// Initialize_Components the Direct3D object.
 	result = m_Direct3D->Initialize(screenWidth, screenHeight, VSYNC_ENABLED, hwnd, FULL_SCREEN, SCREEN_DEPTH, SCREEN_NEAR);
 	if (!result)
 	{
@@ -51,10 +51,10 @@ bool graphics_manager::Initialize(int screenWidth, int screenHeight, HWND hwnd)
 		return false;
 	}
 
-	// Initialize the model object.
+	// Initialize_Components the model object.
 	TRM_utils::currentdirectory();
-	//result = m_Model->Initialize(m_Direct3D->GetDevice(), m_Direct3D->GetDeviceContext(), "C:\\Users\\Tyler Moore\\Desktop\\TestDICOM_CT\\00002348"); // "..\\DICOM_Renderer\\stone01.tga");
-	//result = m_medvol->Initialize(m_Direct3D->GetDevice(), m_Direct3D->GetDeviceContext(), "C:\\Users\\Tyler Moore\\Desktop\\TestDICOM_CT\\wholeseries\\00000024");// ..\\DICOM_Renderer\\stone01.tga");
+	//result = m_Model->Initialize_Components(m_Direct3D->GetDevice(), m_Direct3D->GetDeviceContext(), "C:\\Users\\Tyler Moore\\Desktop\\TestDICOM_CT\\00002348"); // "..\\DICOM_Renderer\\stone01.tga");
+	//result = m_medvol->Initialize_Components(m_Direct3D->GetDevice(), m_Direct3D->GetDeviceContext(), "C:\\Users\\Tyler Moore\\Desktop\\TestDICOM_CT\\wholeseries\\00000024");// ..\\DICOM_Renderer\\stone01.tga");
 	char* filename = "C:\Users\Tyler Moore\Desktop\TestDICOM_CT\CT1_partial\\consolidated.vol";
 	result = m_medvol->Initialize(m_Direct3D->GetDevice(), m_Direct3D->GetDeviceContext(), hwnd, filename);
 

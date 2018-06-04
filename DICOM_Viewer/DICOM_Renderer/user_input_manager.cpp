@@ -20,7 +20,7 @@ void user_input_manager::Initialize()
 	int i;
 
 
-	// Initialize all the keys to being released and not pressed.
+	// Initialize_Components all the keys to being released and not pressed.
 	for (i = 0; i<256; i++)
 	{
 		m_keys[i] = false;

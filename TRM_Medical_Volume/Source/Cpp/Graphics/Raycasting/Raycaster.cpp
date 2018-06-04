@@ -475,7 +475,7 @@ bool Raycaster::BuildRaycastingData(Data_3D<float>* data)
 	minmax_data.clear();
 	skips_data.clear();
 
-	//Initialize from the volume_data
+	//Initialize_Components from the volume_data
 	addminmaxlevel_from_volumedata(data,2);
 
 	//Drill all the way down to the 1x1x1 maxmin level

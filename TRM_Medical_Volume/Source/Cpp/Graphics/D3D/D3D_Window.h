@@ -19,4 +19,6 @@ public:
 	~D3D_Window();
 
 	bool Initialize(HWND hwnd);
+
+	void Resize();
 };

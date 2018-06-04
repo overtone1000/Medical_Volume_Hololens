@@ -19,11 +19,11 @@ bool core::Initialize()
 	int screenWidth, screenHeight;
 	bool result;
 
-	// Initialize the width and height of the screen to zero before sending the variables into the function.
+	// Initialize_Components the width and height of the screen to zero before sending the variables into the function.
 	screenWidth = 0;
 	screenHeight = 0;
 
-	// Initialize the windows api.
+	// Initialize_Components the windows api.
 	InitializeWindows(screenWidth, screenHeight);
 
 	// Create the input object.  This object will be used to handle reading the keyboard input from the user.
@@ -33,7 +33,7 @@ bool core::Initialize()
 		return false;
 	}
 
-	// Initialize the input object.
+	// Initialize_Components the input object.
 	m_Input->Initialize();
 
 	// Create the graphics object.  This object will handle rendering all the graphics for this application.
@@ -43,7 +43,7 @@ bool core::Initialize()
 		return false;
 	}
 
-	// Initialize the graphics object.
+	// Initialize_Components the graphics object.
 	result = m_Graphics->Initialize(screenWidth, screenHeight, m_hwnd);
 	if (!result)
 	{
@@ -82,7 +82,7 @@ void core::Run()
 	bool done, result;
 
 
-	// Initialize the message structure.
+	// Initialize_Components the message structure.
 	ZeroMemory(&msg, sizeof(MSG));
 
 	// Loop until there is a quit message from the window or the user.

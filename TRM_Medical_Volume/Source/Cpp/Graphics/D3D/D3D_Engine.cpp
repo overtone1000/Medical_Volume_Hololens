@@ -188,19 +188,19 @@ bool D3D_Engine::Initialize_Components()
 
 	// Release the display mode list.
 	delete[] displayModeList;
-	displayModeList = 0;
+	displayModeList = nullptr;
 
 	// Release the adapter output.
 	adapterOutput->Release();
-	adapterOutput = 0;
+	adapterOutput = nullptr;
 
 	// Release the adapter.
 	adapter->Release();
-	adapter = 0;
+	adapter = nullptr;
 
 	// Release the factory.
 	factory->Release();
-	factory = 0;
+	factory = nullptr;
 
 	// Initialize_Components the swap chain description.
 	DXGI_SWAP_CHAIN_DESC swapChainDesc;
@@ -328,7 +328,7 @@ bool D3D_Engine::Initialize_Components()
 
 	// Release pointer to the back buffer as we no longer need it.
 	backBufferPtr->Release();
-	backBufferPtr = 0;
+	backBufferPtr = nullptr;
 
 	// Initialize_Components the description of the depth buffer.
 	D3D11_TEXTURE2D_DESC depthBufferDesc;
@@ -448,6 +448,11 @@ bool D3D_Engine::Initialize_Components()
 	components.m_deviceContext->RSSetViewports(1, &viewport);
 
 	return true;
+}
+
+void D3D_Engine::Resize()
+{
+	TRM::Output::debug("Resize called but doesn't work yet.");
 }
 
 void D3D_Engine::BeginScene(XMFLOAT4 background_color)

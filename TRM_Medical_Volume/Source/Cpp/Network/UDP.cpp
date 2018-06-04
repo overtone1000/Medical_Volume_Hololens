@@ -43,7 +43,7 @@ void UDP::StartUDPListener(int port)
 
 	int iResult;
 
-	// Initialize Winsock
+	// Initialize_Components Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
 		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));
@@ -128,7 +128,7 @@ void UDP::StartUDPSender(std::string IP_address, int port)
 
 	int iResult;
 
-	// Initialize Winsock
+	// Initialize_Components Winsock
 	iResult = WSAStartup(MAKEWORD(2, 2), &wsaData);
 	if (iResult != 0) {
 		TRM::Output::console("WSAStartup failed with error " + TRM::Strings::tostring(iResult));

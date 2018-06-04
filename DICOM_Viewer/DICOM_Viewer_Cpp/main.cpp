@@ -18,7 +18,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PSTR pScmdline,
 		return 0;
 	}
 
-	// Initialize and run the system object.
+	// Initialize_Components and run the system object.
 	result = programcore->Initialize();
 	if (result)
 	{

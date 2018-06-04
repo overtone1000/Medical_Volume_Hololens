@@ -32,7 +32,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     // TODO: Place code here.
 
-    // Initialize global strings
+    // Initialize_Components global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
     LoadStringW(hInstance, IDC_MEDICAL_HOLOGRAPHICS_DESKTOP, szWindowClass, MAX_LOADSTRING);
     MyRegisterClass(hInstance);
@@ -48,14 +48,23 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     MSG msg;
 
     // Main message loop:
-    while (GetMessage(&msg, nullptr, 0, 0))
-    {
-        if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
-        {
-            TranslateMessage(&msg);
-            DispatchMessage(&msg);
-        }
-    }
+	bool continue_loop = true;
+	while (continue_loop)
+	{
+		gui.Update();
+		if (GetMessage(&msg, nullptr, 0, 0))
+		{
+			if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+			{
+				TranslateMessage(&msg);
+				DispatchMessage(&msg);
+			}
+		}
+		else
+		{
+			continue_loop = false;
+		}
+	}
 
     return (int) msg.wParam;
 }
@@ -175,7 +184,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			gui.Resize(width, height);
 		}
 		break;
-		case WM_DESTROY:
+		case WM_DESTROY: //vs WM_CLOSE or WM_DESTROY?
 			PostQuitMessage(0);
 			gui.Destroy();
 			break;

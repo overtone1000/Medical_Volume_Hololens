@@ -232,13 +232,13 @@ bool MF_Grabber::CreateMediaSource(int device_index)
 bool MF_Grabber::CreateSourceReader()
 {
 
-	// Initialize the COM runtime.
+	// Initialize_Components the COM runtime.
 	HRESULT hr;
 	
 	//hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 	//if (SUCCEEDED(hr))
 	//{
-		// Initialize the Media Foundation platform.
+		// Initialize_Components the Media Foundation platform.
 		hr = MFStartup(MF_VERSION);
 		if (SUCCEEDED(hr))
 		{

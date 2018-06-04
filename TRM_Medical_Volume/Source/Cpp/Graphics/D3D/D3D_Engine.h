@@ -45,6 +45,7 @@ public:
 	~D3D_Engine();
 
 	bool Initialize_Components();
+	void Resize();
 
 	void BeginScene(XMFLOAT4 background_color);
 	void EndScene();

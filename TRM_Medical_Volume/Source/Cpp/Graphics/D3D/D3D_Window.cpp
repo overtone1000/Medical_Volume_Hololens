@@ -57,3 +57,9 @@ bool D3D_Window::Initialize(HWND hwnd)
 
 	return D3D_Engine::Initialize_Components();
 }
+
+void D3D_Window::Resize()
+{
+	TRM::Output::debug("Resize function called but doesn't do anything yet.");
+	D3D_Engine::Resize();
+}
