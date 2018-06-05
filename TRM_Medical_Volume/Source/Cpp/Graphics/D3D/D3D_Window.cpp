@@ -22,8 +22,8 @@ bool D3D_Window::Initialize(HWND hwnd)
 	int result;
 	
 	//Get the current window size.
-	LPRECT window_size;
-	result = GetWindowRect(hwnd, window_size);
+	RECT window_size;
+	result = GetWindowRect(hwnd, &window_size);
 
 	if (result == 0)
 	{
@@ -31,8 +31,8 @@ bool D3D_Window::Initialize(HWND hwnd)
 		return false;
 	}
 
-	config.width = window_size->right-window_size->left; //the "right" is the next rightward pixel outside the window, "left" is the first inside
-	config.height = window_size->bottom - window_size->top; //the bottom is the next lower pixel outside the window, top is the first inside
+	config.width = window_size.right-window_size.left; //the "right" is the next rightward pixel outside the window, "left" is the first inside
+	config.height = window_size.bottom - window_size.top; //the bottom is the next lower pixel outside the window, top is the first inside
 
 	config.screenDepth = 10000.0f;
 	config.screenNear = 0.1f;

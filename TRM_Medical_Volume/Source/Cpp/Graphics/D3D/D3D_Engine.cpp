@@ -1,15 +1,15 @@
 #include "D3D_Engine.h"
 
-D3D_Engine_Components::D3D_Engine_Components()
+D3D_Engine::D3D_Engine_Components::D3D_Engine_Components()
 {
 }
 
-D3D_Engine_Components::~D3D_Engine_Components()
+D3D_Engine::D3D_Engine_Components::~D3D_Engine_Components()
 {
 	ReleaseResources();
 }
 
-void D3D_Engine_Components::ReleaseResources()
+void D3D_Engine::D3D_Engine_Components::ReleaseResources()
 {
 	// Before shutting down set to windowed mode or when you release the swap chain it will throw an exception.
 	if (m_swapChain)
@@ -72,6 +72,7 @@ D3D_Engine::D3D_Engine()
 
 D3D_Engine::~D3D_Engine()
 {
+	initialized = false;
 }
 
 bool D3D_Engine::Initialize_Components()
@@ -112,6 +113,10 @@ bool D3D_Engine::Initialize_Components()
 											  //desiredmode = DXGI_FORMAT_R32_FLOAT; //Doesn't work
 											  //desiredmode = DXGI_FORMAT_D16_UNORM; //Doesn't work
 
+	unsigned int frame_rate_numerator = 0;
+	unsigned int frame_rate_denominator = 1;
+	//Allow the swap chain to choose its own mode.
+	/*
 											  // Get the number of modes that fit the desiredmode display format for the adapter output (monitor).
 	result = adapterOutput->GetDisplayModeList(desiredmode, DXGI_ENUM_MODES_INTERLACED, &numModes, NULL);
 	if (FAILED(result))
@@ -139,7 +144,7 @@ bool D3D_Engine::Initialize_Components()
 
 	// Now go through all the display modes and find the one that matches the screen width and height.
 	// When a match is found store the numerator and denominator of the refresh rate for that monitor.
-	unsigned int i, numerator, denominator;
+	unsigned int i;
 	TRM::Output::debug("Number of modes=" + TRM::Strings::tostring(numModes));
 
 	bool displaymodefound = false;
@@ -163,6 +168,11 @@ bool D3D_Engine::Initialize_Components()
 		return false;
 	}
 
+	// Release the display mode list.
+	delete[] displayModeList;
+	displayModeList = nullptr;
+	*/
+
 	// Get the adapter (video card) description.
 	DXGI_ADAPTER_DESC adapterDesc;
 	result = adapter->GetDesc(&adapterDesc);
@@ -185,10 +195,6 @@ bool D3D_Engine::Initialize_Components()
 	}
 	TRM::Output::debug("Video card description: ");
 	TRM::Output::debug(config.m_videoCardDescription);
-
-	// Release the display mode list.
-	delete[] displayModeList;
-	displayModeList = nullptr;
 
 	// Release the adapter output.
 	adapterOutput->Release();
@@ -219,8 +225,8 @@ bool D3D_Engine::Initialize_Components()
 	// Set the refresh rate of the back buffer.
 	if (config.m_vsync_enabled)
 	{
-		swapChainDesc.BufferDesc.RefreshRate.Numerator = numerator;
-		swapChainDesc.BufferDesc.RefreshRate.Denominator = denominator;
+		swapChainDesc.BufferDesc.RefreshRate.Numerator = frame_rate_numerator;
+		swapChainDesc.BufferDesc.RefreshRate.Denominator = frame_rate_denominator;
 	}
 	else
 	{
@@ -447,7 +453,13 @@ bool D3D_Engine::Initialize_Components()
 	// Create the viewport.
 	components.m_deviceContext->RSSetViewports(1, &viewport);
 
+	initialized = true;
 	return true;
+}
+
+bool D3D_Engine::Initialized()
+{
+	return initialized;
 }
 
 void D3D_Engine::Resize()
@@ -457,6 +469,10 @@ void D3D_Engine::Resize()
 
 void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 {
+	if (!initialized)
+	{
+		return;
+	}
 
 	// Clear the back buffer.
 	components.m_deviceContext->ClearRenderTargetView(components.m_renderTargetView, (float*)&background_color);
@@ -469,6 +485,11 @@ void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 
 void D3D_Engine::EndScene()
 {
+	if (!initialized)
+	{
+		return;
+	}
+
 	// Present the back buffer to the screen since rendering is complete.
 	if (config.m_vsync_enabled)
 	{

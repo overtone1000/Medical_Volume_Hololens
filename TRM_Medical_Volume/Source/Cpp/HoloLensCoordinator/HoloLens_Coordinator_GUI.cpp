@@ -266,9 +266,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		SendMessage(static_control.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 	}
 
-	raw_image_stream.Initialize(static_control.Handle());
-	
-	return true;
+	return raw_image_stream.Initialize(static_control.Handle());
 }
 
 void HoloLens_Coordinator_GUI::Update()
