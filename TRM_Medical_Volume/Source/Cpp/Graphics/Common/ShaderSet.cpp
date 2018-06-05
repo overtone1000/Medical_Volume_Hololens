@@ -17,6 +17,8 @@ bool ShaderSet::Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayou
 	m_vertexShader = vertexshader;
 	m_pixelShader = pixelshader;
 	m_layout = inputlayout;
+
+	return true;
 }
 
 bool ShaderSet::Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11GeometryShader * geometryshader, ID3D11VertexShader * vertexshader)

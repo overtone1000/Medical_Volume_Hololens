@@ -19,6 +19,18 @@
     <Filter Include="TRM_Includes\D3D">
       <UniqueIdentifier>{b56ed163-1d54-4861-9515-1c627192fb74}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM_Includes\Network">
+      <UniqueIdentifier>{b7ce7987-add0-4278-8656-b850717e4ab4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM_Includes\MF">
+      <UniqueIdentifier>{dc484dfc-f43f-4e78-a05b-9e49c26d4773}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM_Includes\Graphics">
+      <UniqueIdentifier>{950f2317-f405-4444-b916-f2eda9d206d1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="TRM_Includes\Shaders">
+      <UniqueIdentifier>{23076a3b-00f0-43b1-9d80-a5824ad54d33}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -42,22 +54,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator_GUI.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.h">
-      <Filter>TRM_Includes</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.h">
@@ -71,6 +68,24 @@
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_ImageStream.h">
       <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.h">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h">
+      <Filter>TRM_Includes\MF</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h">
+      <Filter>TRM_Includes\MF</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.h">
+      <Filter>TRM_Includes\Graphics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -86,22 +101,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator_GUI.cpp">
       <Filter>TRM_Includes</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.cpp">
-      <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
       <Filter>TRM_Includes</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.cpp">
@@ -116,6 +116,24 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_ImageStream.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.cpp">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\UDP.cpp">
+      <Filter>TRM_Includes\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
+      <Filter>TRM_Includes\MF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
+      <Filter>TRM_Includes\MF</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Medical_Holographics_Desktop.rc">
@@ -129,5 +147,13 @@
     <Image Include="Medical_Holographics_Desktop.ico">
       <Filter>Resource Files</Filter>
     </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\Common\VertexShader.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\Common\PixelShader.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

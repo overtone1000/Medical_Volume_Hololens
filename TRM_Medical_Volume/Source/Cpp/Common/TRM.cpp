@@ -81,6 +81,30 @@ bool TRM::FileSystem::fileexists(const char* path)
 	return retval;
 }
 
+unsigned int TRM::FileSystem::filelength(std::string path)
+{
+	unsigned int retval;
+	std::ifstream in(path, std::ifstream::ate | std::ifstream::binary);
+	retval = in.tellg();
+	in.close();
+	return retval;
+}
+
+std::vector<char> TRM::FileSystem::file_to_array(std::string path)
+{
+	std::ifstream in(path, std::ifstream::ate | std::ifstream::binary);
+	int length = in.tellg();
+
+	std::vector<char> retval(length);
+
+	in.seekg(0);
+	in.read((char*)retval[0], length);
+
+	in.close();
+
+	return retval;
+}
+
 void TRM::FileSystem::currentdirectory()
 {
 	char cCurrentPath[FILENAME_MAX];

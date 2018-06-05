@@ -50,6 +50,8 @@ namespace TRM
 	{
 		std::string fullpath(char* relative_filename);
 		bool fileexists(const char * path);
+		unsigned int filelength(std::string path);
+		std::vector<char> file_to_array(std::string path);
 		void currentdirectory();
 		std::vector<std::string> files_in_directory(std::string directory);
 	}
