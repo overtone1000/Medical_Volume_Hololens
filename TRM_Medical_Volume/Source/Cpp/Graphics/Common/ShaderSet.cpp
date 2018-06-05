@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "ShaderSet.h"
 
 
@@ -11,20 +10,30 @@ ShaderSet::~ShaderSet()
 	Shutdown();
 }
 
-bool ShaderSet::Initialize(ID3D11Device * device, HWND, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11GeometryShader * geometryshader, ID3D11VertexShader * vertexshader)
+bool ShaderSet::Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11VertexShader * vertexshader)
 {
+	usegeometryshader = false;
+	m_geometryShader = nullptr;
 	m_vertexShader = vertexshader;
-	if(m_geometryShader!=nullptr)
+	m_pixelShader = pixelshader;
+	m_layout = inputlayout;
+}
+
+bool ShaderSet::Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11GeometryShader * geometryshader, ID3D11VertexShader * vertexshader)
+{
+	if (m_geometryShader == nullptr)
 	{
-		m_geometryShader = geometryshader;
-		usegeometryshader = true;
+		return Initialize(device, inputlayout, pixelshader, vertexshader);
 	}
 	else
 	{
-		usegeometryshader = false;
-	}	
-	m_pixelShader = pixelshader;
-	m_layout = inputlayout;
+		usegeometryshader = true;
+		m_vertexShader = vertexshader;
+		m_geometryShader = geometryshader;
+		m_pixelShader = pixelshader;
+		m_layout = inputlayout;
+	}
+	
 	return true;
 }
 

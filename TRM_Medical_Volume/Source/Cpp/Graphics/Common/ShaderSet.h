@@ -6,7 +6,8 @@ class ShaderSet
 public:
 	ShaderSet();
 	~ShaderSet();
-	bool Initialize(ID3D11Device*, HWND, ID3D11InputLayout*, ID3D11PixelShader*, ID3D11GeometryShader*, ID3D11VertexShader*);
+	bool Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11VertexShader * vertexshader);
+	bool Initialize(ID3D11Device * device, ID3D11InputLayout * inputlayout, ID3D11PixelShader * pixelshader, ID3D11GeometryShader * geometryshader, ID3D11VertexShader * vertexshader);
 	void Shutdown();
 	void PushToContext(ID3D11DeviceContext*);
 
