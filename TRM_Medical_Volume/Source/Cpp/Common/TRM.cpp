@@ -61,7 +61,7 @@ std::string TRM::Strings::tostring(long long val)
 }
 */
 
-std::string TRM::FileSystem::fullpath(char* relative_filename)
+std::string TRM::FileSystem::fullpath(WCHAR* relative_filename)
 {
 	std::string retval="";
 
@@ -72,7 +72,7 @@ std::string TRM::FileSystem::fullpath(char* relative_filename)
 
 
 
-bool TRM::FileSystem::fileexists(const char* path)
+bool TRM::FileSystem::fileexists(const WCHAR* path)
 {
 	std::ifstream infile(path);
 	//bool retval = infile.is_open();
@@ -81,7 +81,7 @@ bool TRM::FileSystem::fileexists(const char* path)
 	return retval;
 }
 
-unsigned int TRM::FileSystem::filelength(std::string path)
+unsigned int TRM::FileSystem::filelength(std::wstring path)
 {
 	unsigned int retval;
 	std::ifstream in(path, std::ifstream::ate | std::ifstream::binary);
@@ -90,7 +90,7 @@ unsigned int TRM::FileSystem::filelength(std::string path)
 	return retval;
 }
 
-std::vector<char> TRM::FileSystem::file_to_array(std::string path)
+std::vector<char> TRM::FileSystem::file_to_array(std::wstring path)
 {
 	std::ifstream in(path, std::ifstream::ate | std::ifstream::binary);
 	int length = in.tellg();
@@ -98,7 +98,7 @@ std::vector<char> TRM::FileSystem::file_to_array(std::string path)
 	std::vector<char> retval(length);
 
 	in.seekg(0);
-	in.read((char*)retval[0], length);
+	in.read((char*)retval.data(), length);
 
 	in.close();
 
@@ -180,6 +180,17 @@ std::vector<std::string> TRM::FileSystem::files_in_directory(std::string directo
 	}
 
 	return retval;
+}
+
+std::wstring TRM::FileSystem::Exe_Dir()
+{
+	TCHAR dest[MAX_PATH];
+	HMODULE hModule = GetModuleHandle(NULL);
+	GetModuleFileName(hModule, dest, sizeof(dest));
+	PathCchRemoveFileSpec(dest, sizeof(dest));
+	std::wstring exe_dir(dest);
+	exe_dir += L"\\";
+	return exe_dir;
 }
 
 std::string TRM::Strings::utf8_encode(const std::wstring & wstr)

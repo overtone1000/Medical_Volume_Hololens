@@ -12,6 +12,9 @@
 #include <iostream>
 #include <sstream>
 
+#include "Pathcch.h"
+#pragma comment(lib,"Pathcch.lib")
+
 namespace TRM
 {
 	namespace Output
@@ -48,12 +51,13 @@ namespace TRM
 
 	namespace FileSystem
 	{
-		std::string fullpath(char* relative_filename);
-		bool fileexists(const char * path);
-		unsigned int filelength(std::string path);
-		std::vector<char> file_to_array(std::string path);
+		std::string fullpath(WCHAR* relative_filename);
+		bool fileexists(const WCHAR * path);
+		unsigned int filelength(std::wstring path);
+		std::vector<char> file_to_array(std::wstring path);
 		void currentdirectory();
 		std::vector<std::string> files_in_directory(std::string directory);
+		std::wstring Exe_Dir();
 	}
 
 	namespace Time
