@@ -87,6 +87,15 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.h">
       <Filter>TRM_Includes\Graphics</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32.h">
+      <Filter>TRM_Includes</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.h">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.h">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -132,6 +141,15 @@
       <Filter>TRM_Includes\MF</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32.cpp">
+      <Filter>TRM_Includes</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.cpp">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.cpp">
       <Filter>TRM_Includes\Graphics</Filter>
     </ClCompile>
   </ItemGroup>

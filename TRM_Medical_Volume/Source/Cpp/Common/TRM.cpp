@@ -70,6 +70,15 @@ std::string TRM::FileSystem::fullpath(WCHAR* relative_filename)
 	return retval;
 }
 
+bool TRM::FileSystem::fileexists(const CHAR * path)
+{
+	std::ifstream infile(path);
+	//bool retval = infile.is_open();
+	bool retval = infile.good() && infile.is_open();
+	infile.close();
+	return retval;
+}
+
 
 
 bool TRM::FileSystem::fileexists(const WCHAR* path)
@@ -180,17 +189,6 @@ std::vector<std::string> TRM::FileSystem::files_in_directory(std::string directo
 	}
 
 	return retval;
-}
-
-std::wstring TRM::FileSystem::Exe_Dir()
-{
-	TCHAR dest[MAX_PATH];
-	HMODULE hModule = GetModuleHandle(NULL);
-	GetModuleFileName(hModule, dest, sizeof(dest));
-	PathCchRemoveFileSpec(dest, sizeof(dest));
-	std::wstring exe_dir(dest);
-	exe_dir += L"\\";
-	return exe_dir;
 }
 
 std::string TRM::Strings::utf8_encode(const std::wstring & wstr)

@@ -4,6 +4,8 @@
 #include "..\Common\ShaderSet.h"
 #include "..\Common\Mesh.h"
 
+#include "..\Win32\TRM_Win32.h"
+
 class D3D_ImageStream : public D3D_Window
 {
 public: 

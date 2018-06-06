@@ -52,12 +52,12 @@ namespace TRM
 	namespace FileSystem
 	{
 		std::string fullpath(WCHAR* relative_filename);
+		bool fileexists(const CHAR * path);
 		bool fileexists(const WCHAR * path);
 		unsigned int filelength(std::wstring path);
 		std::vector<char> file_to_array(std::wstring path);
 		void currentdirectory();
 		std::vector<std::string> files_in_directory(std::string directory);
-		std::wstring Exe_Dir();
 	}
 
 	namespace Time
