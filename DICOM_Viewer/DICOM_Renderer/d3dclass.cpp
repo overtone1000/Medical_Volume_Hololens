@@ -258,7 +258,7 @@ bool D3DClass::Initialize(int screenWidth, int screenHeight, bool vsync, HWND hw
 	for (int d = 0; d <= DXGI_FORMAT_YUY2; d++)
 	{
 		UINT r;
-		result=m_device->CheckFormatSupport((DXGI_FORMAT)d, &r);
+		result=device->CheckFormatSupport((DXGI_FORMAT)d, &r);
 		char buffer[33];
 		itoa(d, buffer, 10);
 		char tosend[255];

@@ -147,11 +147,11 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_ImageStream.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HLC_ImageStream.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator_GUI.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Network\TCP.h" />
@@ -169,7 +169,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_ImageStream.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
@@ -178,6 +177,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HLC_ImageStream.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HoloLens_Coordinator.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>

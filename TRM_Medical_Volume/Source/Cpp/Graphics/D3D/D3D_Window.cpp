@@ -6,7 +6,6 @@ D3D_Window::D3D_Window()
 
 D3D_Window::~D3D_Window()
 {
-	D3D_Engine::~D3D_Engine();
 }
 
 bool D3D_Window::Initialize(HWND hwnd)
@@ -37,23 +36,14 @@ bool D3D_Window::Initialize(HWND hwnd)
 	config.screenDepth = 10000.0f;
 	config.screenNear = 0.1f;
 	config.fullscreen = false; //This should probably always be falw for a window.
-	config.m_vsync_enabled = false; //This should probably always be false for a window.
-	config.m_videoCardMemory;
-	config.m_videoCardDescription[128];
+	config.vsync_enabled = false; //This should probably always be false for a window.
+	config.videoCardMemory;
+	config.videoCardDescription[128];
 
 	// Setup the projection matrix.
 	float fieldOfView, screenAspect;
 	fieldOfView = 3.141592654f / 4.0f;
 	screenAspect = (float)config.width / (float)config.height;
-
-	// Create the projection matrix for 3D rendering.
-	m_projectionMatrix = XMMatrixPerspectiveFovLH(fieldOfView, screenAspect, config.screenNear, config.screenDepth);
-
-	// Initialize_Components the world matrix to the identity matrix.
-	m_worldMatrix = XMMatrixIdentity();
-
-	// Create an orthographic projection matrix for 2D rendering.
-	m_orthoMatrix = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
 
 	return D3D_Engine::Initialize_Components();
 }

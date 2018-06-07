@@ -12,57 +12,57 @@ D3D_Engine::D3D_Engine_Components::~D3D_Engine_Components()
 void D3D_Engine::D3D_Engine_Components::ReleaseResources()
 {
 	// Before shutting down set to windowed mode or when you release the swap chain it will throw an exception.
-	if (m_swapChain)
+	if (swapChain)
 	{
-		m_swapChain->SetFullscreenState(false, NULL);
+		swapChain->SetFullscreenState(false, NULL);
 	}
 
-	if (m_rasterState)
+	if (rasterState)
 	{
-		m_rasterState->Release();
-		m_rasterState = nullptr;
+		rasterState->Release();
+		rasterState = nullptr;
 	}
 
-	if (m_depthStencilView)
+	if (depthStencilView)
 	{
-		m_depthStencilView->Release();
-		m_depthStencilView = nullptr;
+		depthStencilView->Release();
+		depthStencilView = nullptr;
 	}
 
-	if (m_depthStencilState)
+	if (depthStencilState)
 	{
-		m_depthStencilState->Release();
-		m_depthStencilState = nullptr;
+		depthStencilState->Release();
+		depthStencilState = nullptr;
 	}
 
-	if (m_depthStencilBuffer)
+	if (depthStencilBuffer)
 	{
-		m_depthStencilBuffer->Release();
-		m_depthStencilBuffer = nullptr;
+		depthStencilBuffer->Release();
+		depthStencilBuffer = nullptr;
 	}
 
-	if (m_renderTargetView)
+	if (renderTargetView)
 	{
-		m_renderTargetView->Release();
-		m_renderTargetView = nullptr;
+		renderTargetView->Release();
+		renderTargetView = nullptr;
 	}
 
-	if (m_deviceContext)
+	if (deviceContext)
 	{
-		m_deviceContext->Release();
-		m_deviceContext = nullptr;
+		deviceContext->Release();
+		deviceContext = nullptr;
 	}
 
-	if (m_device)
+	if (device)
 	{
-		m_device->Release();
-		m_device = nullptr;
+		device->Release();
+		device = nullptr;
 	}
 
-	if (m_swapChain)
+	if (swapChain)
 	{
-		m_swapChain->Release();
-		m_swapChain = nullptr;
+		swapChain->Release();
+		swapChain = nullptr;
 	}
 }
 
@@ -183,18 +183,18 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Store the dedicated video card memory in megabytes.
-	config.m_videoCardMemory = (int)(adapterDesc.DedicatedVideoMemory / 1024 / 1024);
+	config.videoCardMemory = (int)(adapterDesc.DedicatedVideoMemory / 1024 / 1024);
 	unsigned long long stringLength;
 	int error;
 	// Convert the name of the video card to a character array and store it.
-	//error = wcstombs_s(&stringLength, m_videoCardDescription, 128, adapterDesc.Description, 128);
-	error = wcstombs_s((size_t*)&stringLength, config.m_videoCardDescription, adapterDesc.Description, (size_t)128);
+	//error = wcstombs_s(&stringLength, videoCardDescription, 128, adapterDesc.Description, 128);
+	error = wcstombs_s((size_t*)&stringLength, config.videoCardDescription, adapterDesc.Description, (size_t)128);
 	if (error != 0)
 	{
 		return false;
 	}
 	TRM::Output::debug("Video card description: ");
-	TRM::Output::debug(config.m_videoCardDescription);
+	TRM::Output::debug(config.videoCardDescription);
 
 	// Release the adapter output.
 	adapterOutput->Release();
@@ -223,7 +223,7 @@ bool D3D_Engine::Initialize_Components()
 	swapChainDesc.BufferDesc.Format = desiredmode;
 
 	// Set the refresh rate of the back buffer.
-	if (config.m_vsync_enabled)
+	if (config.vsync_enabled)
 	{
 		swapChainDesc.BufferDesc.RefreshRate.Numerator = frame_rate_numerator;
 		swapChainDesc.BufferDesc.RefreshRate.Denominator = frame_rate_denominator;
@@ -287,21 +287,21 @@ bool D3D_Engine::Initialize_Components()
 
 	// Create the swap chain, Direct3D device, and Direct3D device context.
 	result = D3D11CreateDeviceAndSwapChain(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, FeatureLevels, ARRAYSIZE(FeatureLevels),
-		D3D11_SDK_VERSION, &swapChainDesc, &(components.m_swapChain), &(components.m_device), &MaxSupportedFeatureLevel, &(components.m_deviceContext));
+		D3D11_SDK_VERSION, &swapChainDesc, &(components.swapChain), &(components.device), &MaxSupportedFeatureLevel, &(components.deviceContext));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Device and swap chain creation failed");
 		return false;
 	}
 
-	TRM::Output::debug("Feature level is " + m.at(components.m_device->GetFeatureLevel()));
+	TRM::Output::debug("Feature level is " + m.at(components.device->GetFeatureLevel()));
 	TRM::Output::debug("Max feature level is " + m.at(MaxSupportedFeatureLevel));
 
 	/*
 	for (int d = 0; d <= DXGI_FORMAT_YUY2; d++)
 	{
 	UINT r;
-	result=m_device->CheckFormatSupport((DXGI_FORMAT)d, &r);
+	result=device->CheckFormatSupport((DXGI_FORMAT)d, &r);
 	char buffer[33];
 	itoa(d, buffer, 10);
 	char tosend[255];
@@ -317,7 +317,7 @@ bool D3D_Engine::Initialize_Components()
 
 	// Get the pointer to the back buffer.
 	ID3D11Texture2D* backBufferPtr;
-	result = components.m_swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBufferPtr);
+	result = components.swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBufferPtr);
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Swapchain getbuffer failed");
@@ -325,7 +325,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Create the render target view with the back buffer pointer.
-	result = components.m_device->CreateRenderTargetView(backBufferPtr, NULL, &(components.m_renderTargetView));
+	result = components.device->CreateRenderTargetView(backBufferPtr, NULL, &(components.renderTargetView));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Rendertarget view creation failed");
@@ -354,7 +354,7 @@ bool D3D_Engine::Initialize_Components()
 	depthBufferDesc.MiscFlags = 0;
 
 	// Create the texture for the depth buffer using the filled out description.
-	result = components.m_device->CreateTexture2D(&depthBufferDesc, NULL, &(components.m_depthStencilBuffer));
+	result = components.device->CreateTexture2D(&depthBufferDesc, NULL, &(components.depthStencilBuffer));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Texture2D creation failed");
@@ -387,7 +387,7 @@ bool D3D_Engine::Initialize_Components()
 	depthStencilDesc.BackFace.StencilFunc = D3D11_COMPARISON_ALWAYS;
 
 	// Create the depth stencil state.
-	result = components.m_device->CreateDepthStencilState(&depthStencilDesc, &(components.m_depthStencilState));
+	result = components.device->CreateDepthStencilState(&depthStencilDesc, &(components.depthStencilState));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Depth Stencil State creation failed");
@@ -395,7 +395,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Set the depth stencil state.
-	components.m_deviceContext->OMSetDepthStencilState(components.m_depthStencilState, 1);
+	components.deviceContext->OMSetDepthStencilState(components.depthStencilState, 1);
 
 	// Initialize_Components the depth stencil view.
 	D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc;
@@ -407,7 +407,7 @@ bool D3D_Engine::Initialize_Components()
 	depthStencilViewDesc.Texture2D.MipSlice = 0;
 
 	// Create the depth stencil view.
-	result = components.m_device->CreateDepthStencilView(components.m_depthStencilBuffer, &depthStencilViewDesc, &(components.m_depthStencilView));
+	result = components.device->CreateDepthStencilView(components.depthStencilBuffer, &depthStencilViewDesc, &(components.depthStencilView));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Depth stencil view creation failed");
@@ -415,7 +415,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Bind the render target view and depth stencil buffer to the output render pipeline.
-	components.m_deviceContext->OMSetRenderTargets(1, &(components.m_renderTargetView), components.m_depthStencilView);
+	components.deviceContext->OMSetRenderTargets(1, &(components.renderTargetView), components.depthStencilView);
 
 	// Setup the raster description which will determine how and what polygons will be drawn.
 	D3D11_RASTERIZER_DESC rasterDesc;
@@ -431,7 +431,7 @@ bool D3D_Engine::Initialize_Components()
 	rasterDesc.SlopeScaledDepthBias = 0.0f;
 
 	// Create the rasterizer state from the description we just filled out.
-	result = components.m_device->CreateRasterizerState(&rasterDesc, &(components.m_rasterState));
+	result = components.device->CreateRasterizerState(&rasterDesc, &(components.rasterState));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Rasterizer State creation failed");
@@ -439,7 +439,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Now set the rasterizer state.
-	components.m_deviceContext->RSSetState(components.m_rasterState);
+	components.deviceContext->RSSetState(components.rasterState);
 
 	// Setup the viewport for rendering.
 	D3D11_VIEWPORT viewport;
@@ -451,7 +451,42 @@ bool D3D_Engine::Initialize_Components()
 	viewport.TopLeftY = 0.0f;
 
 	// Create the viewport.
-	components.m_deviceContext->RSSetViewports(1, &viewport);
+	components.deviceContext->RSSetViewports(1, &viewport);
+
+	// Setup the projection matrix.
+	float fieldOfView = 3.141592654f / 4.0f;
+	float screenAspect = (float)config.width / (float)config.height;
+
+	// Create the projection matrix for 3D rendering.
+	matrices.projection = XMMatrixPerspectiveFovLH(fieldOfView, screenAspect, config.screenNear, config.screenDepth);
+
+	// Create an orthographic projection matrix for 2D rendering.
+	matrices.ortho = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
+
+	// Create an orthographic projection matrix for 2D rendering.
+	matrices.ortho = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
+
+
+	D3D11_BUFFER_DESC buffer_matrices_description;
+	ZeroMemory(&buffer_matrices_description, sizeof(buffer_matrices_description));
+	buffer_matrices_description.ByteWidth = sizeof(matrices);
+	buffer_matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_IMMUTABLE;
+	buffer_matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+	buffer_matrices_description.MiscFlags = 0
+	buffer_matrices_description.CPUAccessFlags = 0;
+
+	address_sr_data.pSysMem = (const void*)addresses_data.data();
+	address_sr_data.SysMemPitch = 0;
+	address_sr_data.SysMemSlicePitch = 0;
+
+	ID3D11Buffer** raycasting_buffer_pp = &(addresses);
+
+	TRM::Output::console("Creating buffers.");
+	HRESULT d1 = dev->CreateBuffer(
+		&addresses_description,
+		&address_sr_data,
+		raycasting_buffer_pp
+	);
 
 	initialized = true;
 	return true;
@@ -475,10 +510,10 @@ void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 	}
 
 	// Clear the back buffer.
-	components.m_deviceContext->ClearRenderTargetView(components.m_renderTargetView, (float*)&background_color);
+	components.deviceContext->ClearRenderTargetView(components.renderTargetView, (float*)&background_color);
 
 	// Clear the depth buffer.
-	components.m_deviceContext->ClearDepthStencilView(components.m_depthStencilView, D3D11_CLEAR_DEPTH, 1.0f, 0);
+	components.deviceContext->ClearDepthStencilView(components.depthStencilView, D3D11_CLEAR_DEPTH, 1.0f, 0);
 
 	return;
 }
@@ -491,15 +526,15 @@ void D3D_Engine::EndScene()
 	}
 
 	// Present the back buffer to the screen since rendering is complete.
-	if (config.m_vsync_enabled)
+	if (config.vsync_enabled)
 	{
 		// Lock to screen refresh rate.
-		components.m_swapChain->Present(1, 0);
+		components.swapChain->Present(1, 0);
 	}
 	else
 	{
 		// Present as fast as possible.
-		components.m_swapChain->Present(0, 0);
+		components.swapChain->Present(0, 0);
 	}
 
 	return;
@@ -507,32 +542,22 @@ void D3D_Engine::EndScene()
 
 ID3D11Device * D3D_Engine::GetDevice()
 {
-	return components.m_device;
+	return components.device;
 }
 
 ID3D11DeviceContext * D3D_Engine::GetDeviceContext()
 {
-	return components.m_deviceContext;
+	return components.deviceContext;
 }
 
-XMMATRIX* D3D_Engine::GetProjectionMatrix()
+D3D_Engine::D3D_Engine_Matrices * D3D_Engine::GetMatrices()
 {
-	return &(m_projectionMatrix);
-}
-
-XMMATRIX* D3D_Engine::GetWorldMatrix()
-{
-	return &(m_worldMatrix);
-}
-
-XMMATRIX* D3D_Engine::GetOrthoMatrix()
-{
-	return &(m_orthoMatrix);
+	return &matrices;
 }
 
 void D3D_Engine::GetVideoCardInfo(char* cardName, int& memory)
 {
-	strcpy_s(cardName, 128, config.m_videoCardDescription);
-	memory = config.m_videoCardMemory;
+	strcpy_s(cardName, 128, config.videoCardDescription);
+	memory = config.videoCardMemory;
 	return;
 }

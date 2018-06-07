@@ -6,7 +6,9 @@
 #include "..\..\Common\TRM.h"
 #include <map>
 
-
+#pragma comment(lib, "d3d11.lib")
+#pragma comment(lib, "dxgi.lib")
+#pragma comment(lib, "d3dcompiler.lib")
 
 using namespace DirectX;
 
@@ -21,9 +23,9 @@ public:
 		float screenDepth = 10000.0f;
 		float screenNear = 0.1f;
 		bool fullscreen = false; //This should probably always be falw for a window.
-		bool m_vsync_enabled = false; //This should probably always be false for a window.
-		int m_videoCardMemory;
-		char m_videoCardDescription[128];
+		bool vsync_enabled = false; //This should probably always be false for a window.
+		int videoCardMemory;
+		char videoCardDescription[128];
 	};
 
 	class D3D_Engine_Components
@@ -32,16 +34,22 @@ public:
 		D3D_Engine_Components();
 		~D3D_Engine_Components();
 
-		IDXGISwapChain* m_swapChain = nullptr;
-		ID3D11Device* m_device = nullptr;
-		ID3D11DeviceContext* m_deviceContext = nullptr;
-		ID3D11RenderTargetView* m_renderTargetView = nullptr;
-		ID3D11Texture2D* m_depthStencilBuffer = nullptr;
-		ID3D11DepthStencilState* m_depthStencilState = nullptr;
-		ID3D11DepthStencilView* m_depthStencilView = nullptr;
-		ID3D11RasterizerState* m_rasterState = nullptr;
+		IDXGISwapChain* swapChain = nullptr;
+		ID3D11Device* device = nullptr;
+		ID3D11DeviceContext* deviceContext = nullptr;
+		ID3D11RenderTargetView* renderTargetView = nullptr;
+		ID3D11Texture2D* depthStencilBuffer = nullptr;
+		ID3D11DepthStencilState* depthStencilState = nullptr;
+		ID3D11DepthStencilView* depthStencilView = nullptr;
+		ID3D11RasterizerState* rasterState = nullptr;
 
 		void ReleaseResources();
+	};
+
+	struct D3D_Engine_Matrices
+	{
+		XMMATRIX projection;
+		XMMATRIX ortho;
 	};
 
 public:
@@ -57,20 +65,16 @@ public:
 
 	ID3D11Device* GetDevice();
 	ID3D11DeviceContext* GetDeviceContext();
-
-	XMMATRIX* GetProjectionMatrix();
-	XMMATRIX* GetWorldMatrix();
-	XMMATRIX* GetOrthoMatrix();
+	D3D_Engine_Matrices* GetMatrices();
 
 	void GetVideoCardInfo(char*, int&);
 
 protected:
 	D3D_Engine_Configuration config;
 	D3D_Engine_Components components;
+	D3D_Engine_Matrices matrices;
 
-	XMMATRIX m_projectionMatrix = XMMatrixIdentity();
-	XMMATRIX m_worldMatrix = XMMatrixIdentity();
-	XMMATRIX m_orthoMatrix = XMMatrixIdentity();
+	ID3D11Buffer* buffer_matrices;
 
 private:
 	bool initialized = false;

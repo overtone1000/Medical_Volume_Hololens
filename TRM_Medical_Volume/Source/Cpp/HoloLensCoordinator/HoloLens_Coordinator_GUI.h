@@ -3,7 +3,8 @@
 #include "HoloLens_Coordinator.h" //include first because of Winsock2.h
 #include "..\Win32\TRM_Win32_Helper.h" //include after because this will include windows.h which includes winsock.h
 
-#include "..\Graphics\D3D\D3D_ImageStream.h"
+#include "HLC_ImageStream.h"
+#include "..\Graphics\D3D\D3D_Window.h"
 
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
@@ -54,7 +55,8 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	IP_Control IP_box;
 	Static_Control static_control;
 
-	D3D_ImageStream raw_image_stream;
+	D3D_Window image_stream_window;
+	HLC_ImageStream raw_image_stream;
 	
 	HFONT default_font = nullptr;
 	const int font_height = 16;

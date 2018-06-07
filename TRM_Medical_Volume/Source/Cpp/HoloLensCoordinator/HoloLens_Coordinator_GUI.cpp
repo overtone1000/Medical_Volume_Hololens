@@ -266,12 +266,21 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		SendMessage(static_control.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 	}
 
-	return raw_image_stream.Initialize(static_control.Handle());
+	if (!image_stream_window.Initialize(static_control.Handle()))
+	{
+		return false;
+	}
+	if (!raw_image_stream.Initialize(image_stream_window.GetDevice()))
+	{
+		return false;
+	}
+
+	return true;
 }
 
 void HoloLens_Coordinator_GUI::Update()
 {
-	raw_image_stream.Update();
+	raw_image_stream.Update(image_stream_window.GetDevice());
 }
 
 void HoloLens_Coordinator_GUI::Repaint()
@@ -286,7 +295,9 @@ void HoloLens_Coordinator_GUI::Repaint()
 
 	EndPaint(main_window, &ps);
 
-	raw_image_stream.Render();
+	image_stream_window.BeginScene(XMFLOAT4(0, 1, 0, 1));
+	raw_image_stream.Render(image_stream_window.GetDeviceContext());
+	image_stream_window.EndScene();
 }
 
 void HoloLens_Coordinator_GUI::Resize(int width, int height)
@@ -302,7 +313,7 @@ void HoloLens_Coordinator_GUI::Resize(int width, int height)
 		SWP_SHOWWINDOW
 	);
 
-	raw_image_stream.Resize();
+	image_stream_window.Resize();
 }
 
 void HoloLens_Coordinator_GUI::Destroy()
