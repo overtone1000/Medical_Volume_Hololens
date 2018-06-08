@@ -290,7 +290,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 		deviceContext->IASetPrimitiveTopology(top);
 
 		//TRM::Output::debug("RegularGrid buffers initialized");
-		//deviceContext->DrawIndexed(indexCount, 0, 0);
+		//context->DrawIndexed(indexCount, 0, 0);
 		deviceContext->DrawIndexedInstanced(mo->indexCount, indexed_count, 0, 0, 0);
 	}
 	catch (int e)

@@ -8,7 +8,7 @@ cbuffer Projection : register(b0)
 // Per-vertex data used as input to the vertex shader.
 struct VertexShaderInput
 {
-	float2 pos     : POSITION;
+	float3 pos     : POSITION;
 	float4 color   : COLOR0;
 	uint        instId  : SV_InstanceID;
 };
@@ -18,7 +18,7 @@ struct VertexShaderInput
 
 struct VertexShaderOutput
 {
-	float2 pos     : SV_POSITION;
+	float4 pos     : SV_POSITION;
 	float4 color   : COLOR0;
 	uint        rtvId   : TEXCOORD0; // SV_InstanceID % 2
 };
@@ -37,6 +37,8 @@ VertexShaderOutput main(VertexShaderInput input)
 
 	// Transform the vertex position into world space.
 	pos = mul(pos, orthoMatrix);
+
+	output.pos = pos;
 
 	output.color = input.color;
 

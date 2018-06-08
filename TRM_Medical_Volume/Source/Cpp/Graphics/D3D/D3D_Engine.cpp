@@ -47,10 +47,10 @@ void D3D_Engine::D3D_Engine_Components::ReleaseResources()
 		renderTargetView = nullptr;
 	}
 
-	if (deviceContext)
+	if (context)
 	{
-		deviceContext->Release();
-		deviceContext = nullptr;
+		context->Release();
+		context = nullptr;
 	}
 
 	if (device)
@@ -73,6 +73,16 @@ D3D_Engine::D3D_Engine()
 D3D_Engine::~D3D_Engine()
 {
 	initialized = false;
+	ReleaseResources();
+}
+
+void D3D_Engine::ReleaseResources()
+{
+	if (buffer_matrices)
+	{
+		buffer_matrices->Release();
+		buffer_matrices = nullptr;
+	}
 }
 
 bool D3D_Engine::Initialize_Components()
@@ -287,7 +297,7 @@ bool D3D_Engine::Initialize_Components()
 
 	// Create the swap chain, Direct3D device, and Direct3D device context.
 	result = D3D11CreateDeviceAndSwapChain(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, FeatureLevels, ARRAYSIZE(FeatureLevels),
-		D3D11_SDK_VERSION, &swapChainDesc, &(components.swapChain), &(components.device), &MaxSupportedFeatureLevel, &(components.deviceContext));
+		D3D11_SDK_VERSION, &swapChainDesc, &(components.swapChain), &(components.device), &MaxSupportedFeatureLevel, &(components.context));
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Device and swap chain creation failed");
@@ -395,7 +405,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Set the depth stencil state.
-	components.deviceContext->OMSetDepthStencilState(components.depthStencilState, 1);
+	components.context->OMSetDepthStencilState(components.depthStencilState, 1);
 
 	// Initialize_Components the depth stencil view.
 	D3D11_DEPTH_STENCIL_VIEW_DESC depthStencilViewDesc;
@@ -415,7 +425,7 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Bind the render target view and depth stencil buffer to the output render pipeline.
-	components.deviceContext->OMSetRenderTargets(1, &(components.renderTargetView), components.depthStencilView);
+	components.context->OMSetRenderTargets(1, &(components.renderTargetView), components.depthStencilView);
 
 	// Setup the raster description which will determine how and what polygons will be drawn.
 	D3D11_RASTERIZER_DESC rasterDesc;
@@ -439,7 +449,34 @@ bool D3D_Engine::Initialize_Components()
 	}
 
 	// Now set the rasterizer state.
-	components.deviceContext->RSSetState(components.rasterState);
+	components.context->RSSetState(components.rasterState);
+
+	//Create the blend state for depth buffering
+	D3D11_BLEND_DESC BlendState;
+	ZeroMemory(&BlendState, sizeof(D3D11_BLEND_DESC));
+	for (int n = 0; n < 8; n++)
+	{
+		BlendState.RenderTarget[n].BlendEnable = TRUE;
+		BlendState.RenderTarget[n].BlendOp = D3D11_BLEND_OP_ADD;
+		BlendState.RenderTarget[n].BlendOpAlpha = D3D11_BLEND_OP_MAX;
+		BlendState.RenderTarget[n].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+		BlendState.RenderTarget[n].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+		BlendState.RenderTarget[n].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+		BlendState.RenderTarget[n].SrcBlendAlpha = D3D11_BLEND_ONE;
+		BlendState.RenderTarget[n].DestBlendAlpha = D3D11_BLEND_ONE;
+	}
+	components.device->CreateBlendState(&BlendState, &(components.blendState));
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Blend state creation failed");
+		return false;
+	}
+
+	//Set the blend state
+	float bf[4] = { 0, 0, 0, 0 };
+	UINT sampleMask = 0xffffffff;
+	components.context->OMSetBlendState(components.blendState, bf, sampleMask);
+
 
 	// Setup the viewport for rendering.
 	D3D11_VIEWPORT viewport;
@@ -451,10 +488,10 @@ bool D3D_Engine::Initialize_Components()
 	viewport.TopLeftY = 0.0f;
 
 	// Create the viewport.
-	components.deviceContext->RSSetViewports(1, &viewport);
+	components.context->RSSetViewports(1, &viewport);
 
 	// Setup the projection matrix.
-	float fieldOfView = 3.141592654f / 4.0f;
+	float fieldOfView = XM_PI / 4.0f;
 	float screenAspect = (float)config.width / (float)config.height;
 
 	// Create the projection matrix for 3D rendering.
@@ -463,32 +500,37 @@ bool D3D_Engine::Initialize_Components()
 	// Create an orthographic projection matrix for 2D rendering.
 	matrices.ortho = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
 
-	// Create an orthographic projection matrix for 2D rendering.
-	matrices.ortho = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
 
+	D3D11_BUFFER_DESC matrices_description;
+	ZeroMemory(&matrices_description, sizeof(matrices_description));
+	matrices_description.ByteWidth = sizeof(matrices);
+	matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_IMMUTABLE;
+	matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+	matrices_description.MiscFlags = 0;
+	matrices_description.CPUAccessFlags = 0;
 
-	D3D11_BUFFER_DESC buffer_matrices_description;
-	ZeroMemory(&buffer_matrices_description, sizeof(buffer_matrices_description));
-	buffer_matrices_description.ByteWidth = sizeof(matrices);
-	buffer_matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_IMMUTABLE;
-	buffer_matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-	buffer_matrices_description.MiscFlags = 0
-	buffer_matrices_description.CPUAccessFlags = 0;
+	D3D11_SUBRESOURCE_DATA matrices_data;
+	matrices_data.pSysMem = (const void*)(&matrices);
+	matrices_data.SysMemPitch = 0;
+	matrices_data.SysMemSlicePitch = 0;
 
-	address_sr_data.pSysMem = (const void*)addresses_data.data();
-	address_sr_data.SysMemPitch = 0;
-	address_sr_data.SysMemSlicePitch = 0;
-
-	ID3D11Buffer** raycasting_buffer_pp = &(addresses);
+	ID3D11Buffer** buffer_matrices_pp = &(buffer_matrices);
 
 	TRM::Output::console("Creating buffers.");
-	HRESULT d1 = dev->CreateBuffer(
-		&addresses_description,
-		&address_sr_data,
-		raycasting_buffer_pp
+
+	result = components.device->CreateBuffer(
+		&matrices_description,
+		&matrices_data,
+		buffer_matrices_pp
 	);
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Projection matrix buffer creation failed.");
+		return false;
+	}
 
 	initialized = true;
+
 	return true;
 }
 
@@ -510,10 +552,10 @@ void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 	}
 
 	// Clear the back buffer.
-	components.deviceContext->ClearRenderTargetView(components.renderTargetView, (float*)&background_color);
+	components.context->ClearRenderTargetView(components.renderTargetView, (float*)&background_color);
 
 	// Clear the depth buffer.
-	components.deviceContext->ClearDepthStencilView(components.depthStencilView, D3D11_CLEAR_DEPTH, 1.0f, 0);
+	components.context->ClearDepthStencilView(components.depthStencilView, D3D11_CLEAR_DEPTH, 1.0f, 0);
 
 	return;
 }
@@ -547,12 +589,17 @@ ID3D11Device * D3D_Engine::GetDevice()
 
 ID3D11DeviceContext * D3D_Engine::GetDeviceContext()
 {
-	return components.deviceContext;
+	return components.context;
 }
 
 D3D_Engine::D3D_Engine_Matrices * D3D_Engine::GetMatrices()
 {
 	return &matrices;
+}
+
+ID3D11Buffer * D3D_Engine::GetMatricesBuffer()
+{
+	return buffer_matrices;
 }
 
 void D3D_Engine::GetVideoCardInfo(char* cardName, int& memory)

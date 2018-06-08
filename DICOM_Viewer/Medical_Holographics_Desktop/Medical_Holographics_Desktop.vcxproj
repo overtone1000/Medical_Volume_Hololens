@@ -208,15 +208,11 @@
     <Image Include="small.ico" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\Common\PixelShader.hlsl">
-      <DeploymentContent>false</DeploymentContent>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_PS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\Common\VertexShader.hlsl">
-      <DeploymentContent>false</DeploymentContent>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_VS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
-      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</ExcludedFromBuild>
     </FxCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

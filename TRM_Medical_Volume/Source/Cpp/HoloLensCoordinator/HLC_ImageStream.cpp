@@ -14,11 +14,7 @@ HLC_ImageStream::~HLC_ImageStream()
 
 void HLC_ImageStream::ReleaseResources()
 {
-	if (m_viewProjectionConstantBuffer)
-	{
-		m_viewProjectionConstantBuffer->Release();
-		m_viewProjectionConstantBuffer = nullptr;
-	}
+
 }
 
 bool HLC_ImageStream::Initialize(ID3D11Device* device)
@@ -59,23 +55,35 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 
 	line_mesh.Clear();
 
-	std::vector<VertexType_col_2D> vertices;
+	std::vector<VertexType_col> vertices;
 	std::vector<unsigned long> indices;
 
-	VertexType_col_2D vert;
+	VertexType_col vert;
 
 	vert.color = XMFLOAT4(0, 0, 0, 1);
 
-	vert.position = XMFLOAT2(-0.5,-0.5);
+	vert.position = XMFLOAT3(-0.5,-0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT2(0.5, -0.5);
+	vert.position = XMFLOAT3(0.5, -0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT2(0.5, 0.5);
+	vert.position = XMFLOAT3(0.5, 0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT2(-0.5, 0.5);
+	vert.position = XMFLOAT3(-0.5, 0.5, 0);
+	vertices.push_back(vert);
+
+	vert.position = XMFLOAT3(5, 15, 0);
+	vertices.push_back(vert);
+
+	vert.position = XMFLOAT3(5, 20, 0);
+	vertices.push_back(vert);
+
+	vert.position = XMFLOAT3(10, 20, 0);
+	vertices.push_back(vert);
+
+	vert.position = XMFLOAT3(5, 20, 0);
 	vertices.push_back(vert);
 
 	indices.push_back(0);
@@ -86,6 +94,15 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	indices.push_back(3);
 	indices.push_back(3);
 	indices.push_back(0);
+
+	indices.push_back(4);
+	indices.push_back(5);
+	indices.push_back(5);
+	indices.push_back(6);
+	indices.push_back(6);
+	indices.push_back(7);
+	indices.push_back(7);
+	indices.push_back(4);
 
 	line_mesh.Update(device, vertices, indices);
 
@@ -97,18 +114,12 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 	
 }
 
-void HLC_ImageStream::Render(ID3D11DeviceContext* context)
+void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
 {
 	color_shader.PushToContext(context);
 
-
-	float bf[4] = { 0, 0, 0, 0 };
-	UINT sampleMask = 0xffffffff;
-	context->OMSetBlendState(g_pBlendState, bf, sampleMask);
-
-	// Send the constant buffer to the vertex shader.
-	deviceContext->VSSetConstantBuffers(0, 1, model.ModelWorldTransformBuffer());
-	deviceContext->VSSetConstantBuffers(0, 1, &srv_NV12_luma);
+	context->VSSetConstantBuffers(0, 1, &projection_matrices);
+	context->PSSetConstantBuffers(0, 1, &projection_matrices);
 
 	line_mesh.Render(context, 0);
 }

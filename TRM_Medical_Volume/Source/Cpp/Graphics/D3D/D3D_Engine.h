@@ -36,12 +36,13 @@ public:
 
 		IDXGISwapChain* swapChain = nullptr;
 		ID3D11Device* device = nullptr;
-		ID3D11DeviceContext* deviceContext = nullptr;
+		ID3D11DeviceContext* context = nullptr;
 		ID3D11RenderTargetView* renderTargetView = nullptr;
 		ID3D11Texture2D* depthStencilBuffer = nullptr;
 		ID3D11DepthStencilState* depthStencilState = nullptr;
 		ID3D11DepthStencilView* depthStencilView = nullptr;
 		ID3D11RasterizerState* rasterState = nullptr;
+		ID3D11BlendState* blendState = nullptr;
 
 		void ReleaseResources();
 	};
@@ -56,6 +57,8 @@ public:
 	D3D_Engine();
 	~D3D_Engine();
 
+	void ReleaseResources();
+
 	bool Initialize_Components();
 	bool Initialized();
 	void Resize();
@@ -66,6 +69,7 @@ public:
 	ID3D11Device* GetDevice();
 	ID3D11DeviceContext* GetDeviceContext();
 	D3D_Engine_Matrices* GetMatrices();
+	ID3D11Buffer* GetMatricesBuffer();
 
 	void GetVideoCardInfo(char*, int&);
 
@@ -74,7 +78,7 @@ protected:
 	D3D_Engine_Components components;
 	D3D_Engine_Matrices matrices;
 
-	ID3D11Buffer* buffer_matrices;
+	ID3D11Buffer* buffer_matrices=nullptr;
 
 private:
 	bool initialized = false;

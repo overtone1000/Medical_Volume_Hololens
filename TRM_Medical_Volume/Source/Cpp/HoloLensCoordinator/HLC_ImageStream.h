@@ -19,16 +19,16 @@ public:
 	bool Initialize(ID3D11Device* device);
 
 	void Update(ID3D11Device* device);
-	void Render(ID3D11DeviceContext* context);
+	void Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices);
 
 private:
 	ShaderSet color_shader;
 
-	struct VertexType_col_2D
+	struct VertexType_col
 	{
-		XMFLOAT2 position;
+		XMFLOAT3 position;
 		XMFLOAT4 color;
 	};
-	Mesh<VertexType_col_2D> line_mesh;
-	Mesh<VertexType_col_2D> tri_mesh;
+	Mesh<VertexType_col> line_mesh;
+	Mesh<VertexType_col> tri_mesh;
 };

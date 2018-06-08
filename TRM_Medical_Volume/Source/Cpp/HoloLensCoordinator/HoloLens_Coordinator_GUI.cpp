@@ -295,8 +295,12 @@ void HoloLens_Coordinator_GUI::Repaint()
 
 	EndPaint(main_window, &ps);
 
+	if (!image_stream_window.Initialized())
+	{
+		return;
+	}
 	image_stream_window.BeginScene(XMFLOAT4(0, 1, 0, 1));
-	raw_image_stream.Render(image_stream_window.GetDeviceContext());
+	raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetMatricesBuffer());
 	image_stream_window.EndScene();
 }
 
