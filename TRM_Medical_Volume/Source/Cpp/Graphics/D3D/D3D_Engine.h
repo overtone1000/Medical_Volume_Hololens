@@ -68,6 +68,9 @@ public:
 
 	ID3D11Device* GetDevice();
 	ID3D11DeviceContext* GetDeviceContext();
+
+	bool CreateMatrices();
+
 	D3D_Engine_Matrices* GetMatrices();
 	ID3D11Buffer* GetMatricesBuffer();
 

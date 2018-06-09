@@ -492,44 +492,7 @@ bool D3D_Engine::Initialize_Components()
 	// Create the viewport.
 	components.context->RSSetViewports(1, &viewport);
 
-	// Setup the projection matrix.
-	float fieldOfView = XM_PI / 4.0f;
-	float screenAspect = (float)config.width / (float)config.height;
-
-	// Create the projection matrix for 3D rendering.
-	matrices.projection = XMMatrixTranspose(XMMatrixPerspectiveFovLH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
-
-	// Create an orthographic projection matrix for 2D rendering.
-	matrices.ortho = XMMatrixTranspose(XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth));
-
-
-	D3D11_BUFFER_DESC matrices_description;
-	ZeroMemory(&matrices_description, sizeof(matrices_description));
-	matrices_description.ByteWidth = sizeof(matrices);
-	matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_IMMUTABLE;
-	matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-	matrices_description.MiscFlags = 0;
-	matrices_description.CPUAccessFlags = 0;
-
-	D3D11_SUBRESOURCE_DATA matrices_data;
-	matrices_data.pSysMem = (const void*)(&matrices);
-	matrices_data.SysMemPitch = 0;
-	matrices_data.SysMemSlicePitch = 0;
-
-	ID3D11Buffer** buffer_matrices_pp = &(buffer_matrices);
-
-	TRM::Output::console("Creating buffers.");
-
-	result = components.device->CreateBuffer(
-		&matrices_description,
-		&matrices_data,
-		buffer_matrices_pp
-	);
-	if (FAILED(result))
-	{
-		TRM::Output::debug("Projection matrix buffer creation failed.");
-		return false;
-	}
+	CreateMatrices();
 
 	initialized = true;
 
@@ -594,6 +557,52 @@ ID3D11Device * D3D_Engine::GetDevice()
 ID3D11DeviceContext * D3D_Engine::GetDeviceContext()
 {
 	return components.context;
+}
+
+bool D3D_Engine::CreateMatrices()
+{
+	// Setup the projection matrix.
+	float fieldOfView = XM_PI / 4.0f;
+	float screenAspect = (float)config.width / (float)config.height;
+
+	// Create the projection matrix for 3D rendering.
+	matrices.projection = XMMatrixTranspose(XMMatrixPerspectiveFovRH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
+
+	// Create an orthographic projection matrix for 2D rendering.
+	matrices.ortho = XMMatrixTranspose(XMMatrixOrthographicRH((float)config.width, (float)config.height, config.screenNear, config.screenDepth));
+
+
+	D3D11_BUFFER_DESC matrices_description;
+	ZeroMemory(&matrices_description, sizeof(matrices_description));
+	matrices_description.ByteWidth = sizeof(matrices);
+	matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
+	matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+	matrices_description.MiscFlags = 0;
+	matrices_description.CPUAccessFlags = 0;
+
+	D3D11_SUBRESOURCE_DATA matrices_data;
+	matrices_data.pSysMem = (const void*)(&matrices);
+	matrices_data.SysMemPitch = 0;
+	matrices_data.SysMemSlicePitch = 0;
+
+	ID3D11Buffer** buffer_matrices_pp = &(buffer_matrices);
+
+	TRM::Output::console("Creating buffers.");
+
+	HRESULT result;
+
+	result = components.device->CreateBuffer(
+		&matrices_description,
+		&matrices_data,
+		buffer_matrices_pp
+	);
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Projection matrix buffer creation failed.");
+		return false;
+	}
+
+	return true;
 }
 
 D3D_Engine::D3D_Engine_Matrices * D3D_Engine::GetMatrices()

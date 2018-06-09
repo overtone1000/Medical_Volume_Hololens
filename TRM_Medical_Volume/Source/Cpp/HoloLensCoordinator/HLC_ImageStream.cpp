@@ -1,7 +1,6 @@
 #include "HLC_ImageStream.h"
 
 HLC_ImageStream::HLC_ImageStream():
-	line_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST,D3D11_CULL_MODE::D3D11_CULL_BACK),
 	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_NONE)
 {
 	
@@ -53,70 +52,58 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 		return false;
 	}
 
-	line_mesh.Clear();
-
-	std::vector<VertexType_col> vertices;
-	std::vector<unsigned long> indices;
-
-	VertexType_col vert;
-
-	vert.color = XMFLOAT4(1, 0, 0, 1);
-
-	vert.position = XMFLOAT3(-0.5,-0.5, 2);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(0.5, -0.5, 5);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(0.5, 0.5, 0);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(-0.5, 0.5, 3);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(5, 15, 10);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(5, 20, 20);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(10, 20, 30);
-	vertices.push_back(vert);
-
-	vert.position = XMFLOAT3(5, 20, 40);
-	vertices.push_back(vert);
-
-	indices.push_back(0);
-	indices.push_back(1);
-	indices.push_back(1);
-	indices.push_back(2);
-	indices.push_back(2);
-	indices.push_back(3);
-	indices.push_back(3);
-	indices.push_back(0);
-
-	indices.push_back(0);
-	indices.push_back(2);
-	indices.push_back(1);
-	indices.push_back(3);
-
-	indices.push_back(4);
-	indices.push_back(5);
-	indices.push_back(5);
-	indices.push_back(6);
-	indices.push_back(6);
-	indices.push_back(7);
-	indices.push_back(7);
-	indices.push_back(4);
-
-	line_mesh.Update(device, vertices, indices);
-
 	return true;
 }
 
 void HLC_ImageStream::Update(ID3D11Device* device)
 {
-	
+	if (resize)
+	{
+		float half_x;
+		float half_y;
+		if (image_width / image_height > window_width / window_height)
+		{
+			half_x = (float)(window_width) / 2.0f;
+			half_y = half_x*image_height / image_width;
+		}
+		else
+		{
+			half_y = (float)(window_height) / 2.0f;
+			half_x = half_y*image_width / image_height;
+		}
+
+		tri_mesh.Clear();
+
+		std::vector<VertexType_col> vertices;
+		std::vector<unsigned long> indices;
+
+		VertexType_col vert;
+
+		vert.color = XMFLOAT4(1, 0, 0, 1);
+
+		vert.position = XMFLOAT3(-half_x, -half_y, 0);
+		vertices.push_back(vert);
+
+		vert.position = XMFLOAT3(half_x, -half_y, 0);
+		vertices.push_back(vert);
+
+		vert.position = XMFLOAT3(-half_x, half_y, 0);
+		vertices.push_back(vert);
+
+		vert.position = XMFLOAT3(half_x, half_y, 0);
+		vertices.push_back(vert);
+
+		indices.push_back(0);
+		indices.push_back(1);
+		indices.push_back(2);
+		indices.push_back(2);
+		indices.push_back(1);
+		indices.push_back(3);
+
+		tri_mesh.Update(device, vertices, indices);
+
+		resize = false;
+	}
 }
 
 void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
@@ -126,5 +113,12 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 	context->VSSetConstantBuffers(0, 1, &projection_matrices);
 	context->PSSetConstantBuffers(0, 1, &projection_matrices);
 
-	line_mesh.Render(context, 1);
+	tri_mesh.Render(context, 1);
+}
+
+void HLC_ImageStream::Resize(int width, int height)
+{
+	resize = true;
+	window_width = width;
+	window_height = height;
 }

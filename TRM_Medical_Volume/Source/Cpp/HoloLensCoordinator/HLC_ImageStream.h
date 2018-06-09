@@ -20,7 +20,7 @@ public:
 
 	void Update(ID3D11Device* device);
 	void Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices);
-
+	void Resize(int width, int height);
 private:
 	ShaderSet color_shader;
 
@@ -29,6 +29,14 @@ private:
 		XMFLOAT3 position;
 		XMFLOAT4 color;
 	};
-	Mesh<VertexType_col> line_mesh;
+
 	Mesh<VertexType_col> tri_mesh;
+
+	//Resizing
+	bool resize = true;
+	int window_width = 1;
+	int window_height = 1;
+	//These are temporary and should later be replaced.
+	int image_width=200;
+	int image_height=400;
 };

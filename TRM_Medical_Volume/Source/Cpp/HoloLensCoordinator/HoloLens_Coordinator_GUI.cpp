@@ -280,6 +280,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 void HoloLens_Coordinator_GUI::Update()
 {
+	TRM::Output::debug("Update called.");
 	raw_image_stream.Update(image_stream_window.GetDevice());
 }
 
@@ -306,18 +307,22 @@ void HoloLens_Coordinator_GUI::Repaint()
 
 void HoloLens_Coordinator_GUI::Resize(int width, int height)
 {
+	int static_width = width - column_2_left - window_margin;
+	int static_height = height - window_margin * 2;
 	//This approach can "dock" an object
 	SetWindowPos(
 		static_control.Handle(),
 		NULL, //No insert after preference
 		column_2_left,
 		window_margin,
-		width - column_2_left - window_margin,
-		height - window_margin*2,
+		static_width,
+		static_height,
 		SWP_SHOWWINDOW
 	);
 
+	//After resizing the static control, resize the D3D_Window and HLC_ImageStream instances.
 	image_stream_window.Resize();
+	raw_image_stream.Resize(static_width, static_height);
 }
 
 void HoloLens_Coordinator_GUI::Destroy()

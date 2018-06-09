@@ -53,7 +53,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	bool continue_loop = true;
 	while (continue_loop)
 	{
-		gui.Update();
 		if (GetMessage(&msg, nullptr, 0, 0))
 		{
 			if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
@@ -66,6 +65,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		{
 			continue_loop = false;
 		}
+		gui.Update();
 	}
 
     return (int) msg.wParam;

@@ -48,6 +48,9 @@ bool D3D_Window::SetConigWidthHeightFromWindowHandle()
 	config.width = window_size.right - window_size.left; //the "right" is the next rightward pixel outside the window, "left" is the first inside
 	config.height = window_size.bottom - window_size.top; //the bottom is the next lower pixel outside the window, top is the first inside
 
+	if (config.width <= 0) { config.width = 1; }
+	if (config.height <= 0) { config.height = 1; }
+
 	TRM::Output::debug("D3DWindow size is now " + TRM::Strings::tostring(config.width) + "x" + TRM::Strings::tostring(config.height));
 	
 	return true;
@@ -60,6 +63,7 @@ bool D3D_Window::Resize()
 	initialized = false;
 
 	SetConigWidthHeightFromWindowHandle();
+	CreateMatrices();
 
 	HRESULT result;
 
