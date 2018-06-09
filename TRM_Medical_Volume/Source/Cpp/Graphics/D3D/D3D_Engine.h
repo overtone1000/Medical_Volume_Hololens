@@ -21,7 +21,7 @@ public:
 		int width = 1;
 		int height = 1;
 		float screenDepth = 10000.0f;
-		float screenNear = 0.1f;
+		float screenNear = FLT_MIN;
 		bool fullscreen = false; //This should probably always be falw for a window.
 		bool vsync_enabled = false; //This should probably always be false for a window.
 		int videoCardMemory;
@@ -52,6 +52,7 @@ public:
 		XMMATRIX projection;
 		XMMATRIX ortho;
 	};
+	static_assert((sizeof(D3D_Engine_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 
 public:
 	D3D_Engine();
@@ -61,7 +62,6 @@ public:
 
 	bool Initialize_Components();
 	bool Initialized();
-	void Resize();
 
 	void BeginScene(XMFLOAT4 background_color);
 	void EndScene();
@@ -80,6 +80,5 @@ protected:
 
 	ID3D11Buffer* buffer_matrices=nullptr;
 
-private:
 	bool initialized = false;
 };

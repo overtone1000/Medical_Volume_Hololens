@@ -14,5 +14,7 @@ public:
 
 	bool Initialize(HWND hwnd);
 
-	void Resize();
+	bool SetConigWidthHeightFromWindowHandle();
+
+	bool Resize();
 };

@@ -29,6 +29,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	VertexShaderOutput output;
 	float4 pos = input.pos;
 	pos.w = 1.0f;
+	pos.z = 0.5f;
 
 	// Note which view this vertex has been sent to. Used for matrix lookup.
 	// Taking the modulo of the instance ID allows geometry instancing to be used
@@ -37,7 +38,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	int idx = input.instId % 2;
 
 	// Transform the vertex position into world space.
-	pos = mul(pos, projectionMatrix);
+	pos = mul(pos, orthoMatrix);
 
 	output.pos = pos;
 

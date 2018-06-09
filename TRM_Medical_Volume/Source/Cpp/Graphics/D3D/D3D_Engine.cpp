@@ -541,11 +541,6 @@ bool D3D_Engine::Initialized()
 	return initialized;
 }
 
-void D3D_Engine::Resize()
-{
-	TRM::Output::debug("Resize called but doesn't work yet.");
-}
-
 void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 {
 	if (!initialized)
@@ -569,16 +564,23 @@ void D3D_Engine::EndScene()
 		return;
 	}
 
+	HRESULT res;
+
 	// Present the back buffer to the screen since rendering is complete.
 	if (config.vsync_enabled)
 	{
 		// Lock to screen refresh rate.
-		components.swapChain->Present(1, 0);
+		res = components.swapChain->Present(1, 0);
 	}
 	else
 	{
 		// Present as fast as possible.
-		components.swapChain->Present(0, 0);
+		res = components.swapChain->Present(0, 0);
+	}
+
+	if (FAILED(res))
+	{
+		TRM::Output::debug("swapChain presentation failed.");
 	}
 
 	return;

@@ -21,8 +21,8 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 {
 
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
-	std::wstring ps_filename = dir+L"PixelShader.cso";
-	std::wstring vs_filename = dir+L"VertexShader.cso";
+	std::wstring ps_filename = dir+L"Color_PS.cso";
+	std::wstring vs_filename = dir+L"Color_VS.cso";
 
 	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
 	vertex_input_description.SemanticName = "POSITION";
@@ -62,28 +62,28 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 
 	vert.color = XMFLOAT4(1, 0, 0, 1);
 
-	vert.position = XMFLOAT3(-0.5,-0.5, 0.5);
+	vert.position = XMFLOAT3(-0.5,-0.5, 2);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(0.5, -0.5, 0);
+	vert.position = XMFLOAT3(0.5, -0.5, 5);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(0.5, 0.5, 0.5);
+	vert.position = XMFLOAT3(0.5, 0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(-0.5, 0.5, 0);
+	vert.position = XMFLOAT3(-0.5, 0.5, 3);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(5, 15, 0.5);
+	vert.position = XMFLOAT3(5, 15, 10);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(5, 20, 0);
+	vert.position = XMFLOAT3(5, 20, 20);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(10, 20, 0.5);
+	vert.position = XMFLOAT3(10, 20, 30);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(5, 20, 0);
+	vert.position = XMFLOAT3(5, 20, 40);
 	vertices.push_back(vert);
 
 	indices.push_back(0);
@@ -110,7 +110,6 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	indices.push_back(4);
 
 	line_mesh.Update(device, vertices, indices);
-	tri_mesh.Update(device, vertices, indices);
 
 	return true;
 }
@@ -128,5 +127,4 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 	context->PSSetConstantBuffers(0, 1, &projection_matrices);
 
 	line_mesh.Render(context, 1);
-	tri_mesh.Render(context,1);
 }
