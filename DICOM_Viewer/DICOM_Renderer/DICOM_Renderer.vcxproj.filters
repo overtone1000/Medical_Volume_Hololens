@@ -67,9 +67,6 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.cpp">
       <Filter>TRM_Medical_Volume</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Volume.cpp">
-      <Filter>TRM_Medical_Volume</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Mesh.cpp">
       <Filter>TRM_Medical_Volume</Filter>
     </ClCompile>
@@ -92,6 +89,9 @@
       <Filter>TRM_Medical_Volume</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\include\kdtree.cpp">
+      <Filter>TRM_Medical_Volume</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Volume.cpp">
       <Filter>TRM_Medical_Volume</Filter>
     </ClCompile>
   </ItemGroup>

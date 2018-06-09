@@ -120,8 +120,19 @@ bool ShaderSet::CreateVertexShader(ID3D11Device * device, std::vector<D3D11_INPU
 
 	std::vector<char> vs_data = TRM::FileSystem::file_to_array(vertex_shader_filename);
 
-	device->CreateVertexShader((void*)(vs_data.data()), vs_data.size(), nullptr, &m_vertexShader);
-	device->CreateInputLayout(layout_description.data(), layout_description.size(), (void*)(vs_data.data()), vs_data.size(), &m_layout);
+	HRESULT res;
+	res = device->CreateVertexShader((void*)(vs_data.data()), vs_data.size(), nullptr, &m_vertexShader);
+	if (FAILED(res))
+	{
+		TRM::Output::debug("Vertex shader creation failed.");
+		return false;
+	}
+	res = device->CreateInputLayout((const D3D11_INPUT_ELEMENT_DESC*)(layout_description.data()), layout_description.size(), (void*)(vs_data.data()), vs_data.size(), &m_layout);
+	if (FAILED(res))
+	{
+		TRM::Output::debug("Input layout creation failed.");
+		return false;
+	}
 
 	return true;
 }
@@ -135,7 +146,13 @@ bool ShaderSet::CreatePixelShader(ID3D11Device * device, std::wstring pixel_shad
 
 	std::vector<char> ps_data = TRM::FileSystem::file_to_array(pixel_shader_filename);
 
-	device->CreatePixelShader((void*)(ps_data.data()), ps_data.size(), nullptr, &m_pixelShader);
+	HRESULT res;
+	res = device->CreatePixelShader((void*)(ps_data.data()), ps_data.size(), nullptr, &m_pixelShader);
+	if (FAILED(res))
+	{
+		TRM::Output::debug("Pixel shader creation failed.");
+		return false;
+	}
 
 	return true;
 }
@@ -149,7 +166,13 @@ bool ShaderSet::CreateGeometryShader(ID3D11Device * device, std::wstring geometr
 
 	std::vector<char> gs_data = TRM::FileSystem::file_to_array(geometry_shader_filename);
 
-	device->CreateGeometryShader((void*)(gs_data.data()), gs_data.size(), nullptr, &m_geometryShader);
+	HRESULT res;
+	res = device->CreateGeometryShader((void*)(gs_data.data()), gs_data.size(), nullptr, &m_geometryShader);
+	if (FAILED(res))
+	{
+		TRM::Output::debug("Geometry shader creation failed.");
+		return false;
+	}
 
 	return true;
 }

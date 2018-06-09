@@ -2,7 +2,7 @@
 
 HLC_ImageStream::HLC_ImageStream():
 	line_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST,D3D11_CULL_MODE::D3D11_CULL_BACK),
-	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK)
+	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_NONE)
 {
 	
 }
@@ -27,14 +27,14 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
 	vertex_input_description.SemanticName = "POSITION";
 	vertex_input_description.SemanticIndex = 0;
-	vertex_input_description.Format = DXGI_FORMAT_R32G32_FLOAT;
+	vertex_input_description.Format = DXGI_FORMAT_R32G32B32_FLOAT;
 	vertex_input_description.InputSlot = 0;
 	vertex_input_description.AlignedByteOffset = 0;
 	vertex_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
 	vertex_input_description.InstanceDataStepRate = 0;
 
 	D3D11_INPUT_ELEMENT_DESC color_input_description;
-	color_input_description.SemanticName = "COLOR0";
+	color_input_description.SemanticName = "COLOR";
 	color_input_description.SemanticIndex = 0;
 	color_input_description.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
 	color_input_description.InputSlot = 0;
@@ -60,27 +60,27 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 
 	VertexType_col vert;
 
-	vert.color = XMFLOAT4(0, 0, 0, 1);
+	vert.color = XMFLOAT4(1, 0, 0, 1);
 
-	vert.position = XMFLOAT3(-0.5,-0.5, 0);
+	vert.position = XMFLOAT3(-0.5,-0.5, 0.5);
 	vertices.push_back(vert);
 
 	vert.position = XMFLOAT3(0.5, -0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(0.5, 0.5, 0);
+	vert.position = XMFLOAT3(0.5, 0.5, 0.5);
 	vertices.push_back(vert);
 
 	vert.position = XMFLOAT3(-0.5, 0.5, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(5, 15, 0);
+	vert.position = XMFLOAT3(5, 15, 0.5);
 	vertices.push_back(vert);
 
 	vert.position = XMFLOAT3(5, 20, 0);
 	vertices.push_back(vert);
 
-	vert.position = XMFLOAT3(10, 20, 0);
+	vert.position = XMFLOAT3(10, 20, 0.5);
 	vertices.push_back(vert);
 
 	vert.position = XMFLOAT3(5, 20, 0);
@@ -94,6 +94,11 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	indices.push_back(3);
 	indices.push_back(3);
 	indices.push_back(0);
+
+	indices.push_back(0);
+	indices.push_back(2);
+	indices.push_back(1);
+	indices.push_back(3);
 
 	indices.push_back(4);
 	indices.push_back(5);
@@ -105,6 +110,7 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	indices.push_back(4);
 
 	line_mesh.Update(device, vertices, indices);
+	tri_mesh.Update(device, vertices, indices);
 
 	return true;
 }
@@ -121,5 +127,6 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 	context->VSSetConstantBuffers(0, 1, &projection_matrices);
 	context->PSSetConstantBuffers(0, 1, &projection_matrices);
 
-	line_mesh.Render(context, 0);
+	line_mesh.Render(context, 1);
+	tri_mesh.Render(context,1);
 }

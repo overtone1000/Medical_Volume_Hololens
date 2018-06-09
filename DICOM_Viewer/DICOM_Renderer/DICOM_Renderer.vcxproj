@@ -149,13 +149,13 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture2D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture3D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Texture_Base.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\include\Medical_Volume.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Mesh.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\shaderbase.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\ShaderSet.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\textureshader.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\Transform_Transition.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\include\TRM_utils.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Medical_Volume\Medical_Volume.cpp" />
     <ClCompile Include="cameraclass.cpp" />
     <ClCompile Include="core.cpp" />
     <ClCompile Include="d3dclass.cpp" />

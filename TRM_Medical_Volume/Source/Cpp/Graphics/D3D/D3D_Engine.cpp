@@ -227,7 +227,7 @@ bool D3D_Engine::Initialize_Components()
 
 	// Set the width and height of the back buffer.
 	swapChainDesc.BufferDesc.Width = config.width;
-	swapChainDesc.BufferDesc.Height = config.width;
+	swapChainDesc.BufferDesc.Height = config.height;
 
 	// Set regular 32-bit surface for the back buffer.
 	swapChainDesc.BufferDesc.Format = desiredmode;
@@ -295,8 +295,10 @@ bool D3D_Engine::Initialize_Components()
 		D3D_FEATURE_LEVEL_9_1
 	};
 
+	UINT deviceCreationFlags = D3D11_CREATE_DEVICE_DEBUG;
+
 	// Create the swap chain, Direct3D device, and Direct3D device context.
-	result = D3D11CreateDeviceAndSwapChain(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, FeatureLevels, ARRAYSIZE(FeatureLevels),
+	result = D3D11CreateDeviceAndSwapChain(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, deviceCreationFlags, FeatureLevels, ARRAYSIZE(FeatureLevels),
 		D3D11_SDK_VERSION, &swapChainDesc, &(components.swapChain), &(components.device), &MaxSupportedFeatureLevel, &(components.context));
 	if (FAILED(result))
 	{
@@ -495,10 +497,10 @@ bool D3D_Engine::Initialize_Components()
 	float screenAspect = (float)config.width / (float)config.height;
 
 	// Create the projection matrix for 3D rendering.
-	matrices.projection = XMMatrixPerspectiveFovLH(fieldOfView, screenAspect, config.screenNear, config.screenDepth);
+	matrices.projection = XMMatrixTranspose(XMMatrixPerspectiveFovLH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
 
 	// Create an orthographic projection matrix for 2D rendering.
-	matrices.ortho = XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth);
+	matrices.ortho = XMMatrixTranspose(XMMatrixOrthographicLH((float)config.width, (float)config.height, config.screenNear, config.screenDepth));
 
 
 	D3D11_BUFFER_DESC matrices_description;

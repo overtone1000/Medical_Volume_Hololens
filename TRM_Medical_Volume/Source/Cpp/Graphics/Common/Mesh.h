@@ -259,7 +259,11 @@ inline void Mesh<VertexType>::Clear()
 template<typename VertexType>
 inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int indexed_count)
 {
-	if (!rendering_on || empty_mesh) { return; }
+	if (!rendering_on || empty_mesh) { 
+		if (!rendering_on) { TRM::Output::debug("Mesh rendering disabled."); }
+		if (empty_mesh) { TRM::Output::debug("Attempted render of empty mesh."); }
+		return; 
+	}
 	unsigned int stride;
 	unsigned int offset;
 
@@ -267,6 +271,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 
 	if (!mo || mo->vertexCount <= 0 || mo->indexCount <= 0)
 	{
+		TRM::Output::debug("Mesh changed before buffer lock. Not valid.");
 		buffer_mutex.unlock();
 		return;
 	}
@@ -298,6 +303,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 		TRM::Output::debug("Exception on mesh rendering = " + TRM::Strings::tostring(e));
 	}
 
+	TRM::Output::debug("Mesh render function completed.");
 	buffer_mutex.unlock();
 	return;
 }

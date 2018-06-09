@@ -10,5 +10,6 @@ struct PixelShaderInput
 // is interpolated and assigned to a pixel at the rasterization step.
 float4 main(PixelShaderInput input) : SV_TARGET
 {
+	return float4(1,1,1,1);
     return float4(input.color);
 }

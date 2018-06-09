@@ -299,7 +299,7 @@ void HoloLens_Coordinator_GUI::Repaint()
 	{
 		return;
 	}
-	image_stream_window.BeginScene(XMFLOAT4(0, 1, 0, 1));
+	image_stream_window.BeginScene(XMFLOAT4(0, 0, 0, 1));
 	raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetMatricesBuffer());
 	image_stream_window.EndScene();
 }
