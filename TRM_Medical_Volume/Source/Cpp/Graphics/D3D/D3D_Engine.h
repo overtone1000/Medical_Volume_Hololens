@@ -47,12 +47,12 @@ public:
 		void ReleaseResources();
 	};
 
-	struct D3D_Engine_Matrices
+	struct Projection_Matrices
 	{
 		XMMATRIX projection;
 		XMMATRIX ortho;
 	};
-	static_assert((sizeof(D3D_Engine_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
+	static_assert((sizeof(Projection_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 
 public:
 	D3D_Engine();
@@ -71,15 +71,13 @@ public:
 
 	bool CreateMatrices();
 
-	D3D_Engine_Matrices* GetMatrices();
-	ID3D11Buffer* GetMatricesBuffer();
+	ID3D11Buffer* GetProjectionMatricesBuffer();
 
 	void GetVideoCardInfo(char*, int&);
 
 protected:
 	D3D_Engine_Configuration config;
 	D3D_Engine_Components components;
-	D3D_Engine_Matrices matrices;
 
 	ID3D11Buffer* buffer_matrices=nullptr;
 

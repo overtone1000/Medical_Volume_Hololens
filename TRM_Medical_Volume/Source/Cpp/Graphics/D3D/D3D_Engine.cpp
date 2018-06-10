@@ -565,6 +565,8 @@ bool D3D_Engine::CreateMatrices()
 	float fieldOfView = XM_PI / 4.0f;
 	float screenAspect = (float)config.width / (float)config.height;
 
+	Projection_Matrices matrices;
+
 	// Create the projection matrix for 3D rendering.
 	matrices.projection = XMMatrixTranspose(XMMatrixPerspectiveFovRH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
 
@@ -605,12 +607,7 @@ bool D3D_Engine::CreateMatrices()
 	return true;
 }
 
-D3D_Engine::D3D_Engine_Matrices * D3D_Engine::GetMatrices()
-{
-	return &matrices;
-}
-
-ID3D11Buffer * D3D_Engine::GetMatricesBuffer()
+ID3D11Buffer * D3D_Engine::GetProjectionMatricesBuffer()
 {
 	return buffer_matrices;
 }

@@ -302,7 +302,7 @@ void HoloLens_Coordinator_GUI::Repaint()
 	if (image_stream_window.Initialized())
 	{
 		image_stream_window.BeginScene(XMFLOAT4(0, 0, 0, 1));
-		raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetMatricesBuffer());
+		raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetProjectionMatricesBuffer());
 		image_stream_window.EndScene();
 	}
 }
@@ -322,9 +322,9 @@ void HoloLens_Coordinator_GUI::Resize(int width, int height)
 		SWP_SHOWWINDOW
 	);
 
-	//After resizing the static control, resize the D3D_Window and HLC_ImageStream instances.
+	//After resizing the static control, image_resized_flag the D3D_Window and HLC_ImageStream instances.
 	image_stream_window.Resize();
-	raw_image_stream.Resize(static_width, static_height);
+	raw_image_stream.Window_Resized(static_width, static_height);
 }
 
 void HoloLens_Coordinator_GUI::Destroy()

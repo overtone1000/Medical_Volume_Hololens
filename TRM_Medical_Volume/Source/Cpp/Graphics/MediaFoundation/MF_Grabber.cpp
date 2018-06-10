@@ -1100,7 +1100,7 @@ bool MF_Grabber::CompressedSample_To_Array(IMFTransform * ptransform, IMFSample 
 	if (p_outputsample != nullptr) //Not elegant, but while initially buffering, the function returns nullptr
 	{
 		data_mutex.lock();
-		//asynchronous_data_backbuffer.resize(streamsize);
+		//asynchronous_data_backbuffer.image_resized_flag(streamsize);
 		if (!MF_Functions::sample_to_array_compressedgeneric(&asynchronous_data_backbuffer, p_outputsample, &current_backbuffer_size))
 		{
 			TRM::Output::console("Error converting sample to array.");

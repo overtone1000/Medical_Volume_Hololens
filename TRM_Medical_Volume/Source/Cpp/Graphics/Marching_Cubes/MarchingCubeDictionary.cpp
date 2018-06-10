@@ -98,7 +98,7 @@ bool MarchingCubeDictionary::Load(std::string filename)
 		TRM::Output::debug("Dictionary full size = " + TRM::Strings::tostring(dict_full_size));
 		//Now write the base array
 		dictionary_base.clear();
-		//dictionary_base.resize(dict_base_size);
+		//dictionary_base.image_resized_flag(dict_base_size);
 		TRM::Output::debug("Reading dictionary base.");
 		for (int n=0;n<dict_base_size;n++)
 		{
@@ -111,7 +111,7 @@ bool MarchingCubeDictionary::Load(std::string filename)
 
 		//The full array
 		dictionary_full.clear();
-		//dictionary_full.resize(dict_full_size);
+		//dictionary_full.image_resized_flag(dict_full_size);
 		TRM::Output::debug("Reading dictionary full.");
 		for (int n = 0; n<dict_full_size; n++)
 		{

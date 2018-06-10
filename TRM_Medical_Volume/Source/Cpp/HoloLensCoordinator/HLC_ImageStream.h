@@ -20,7 +20,8 @@ public:
 
 	void Update(ID3D11Device* device);
 	void Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices);
-	void Resize(int width, int height);
+	void Window_Resized(int width, int height);
+	void Image_Resized(int width, int height);
 private:
 	ShaderSet color_shader;
 
@@ -32,8 +33,23 @@ private:
 
 	Mesh<VertexType_col> tri_mesh;
 
+public:
+	struct Image_Matrices
+	{
+		XMMATRIX image_to_window;
+		XMMATRIX window_to_image;
+	};
+	static_assert((sizeof(Image_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
+	ID3D11Buffer* GetMatrices();
+private:
+	ID3D11Buffer* buffer_matrices = nullptr;
+	Image_Matrices matrices_for_D3D;
+	Image_Matrices matrices_for_HLSL;
+	bool CalculateMatrices();
+
 	//Resizing
-	bool resize = true;
+	bool image_resized_flag = true;
+	bool window_resized_flag = true;
 	int window_width = 1;
 	int window_height = 1;
 	//These are temporary and should later be replaced.

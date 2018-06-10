@@ -57,7 +57,7 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 
 void HLC_ImageStream::Update(ID3D11Device* device)
 {
-	if (resize)
+	if (image_resized_flag)
 	{
 		float half_x;
 		float half_y;
@@ -82,16 +82,18 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 		VertexType_col vert;
 
 		vert.color = XMFLOAT4(1, 0, 0, 1);
-
 		vert.position = XMFLOAT3(-half_x, -half_y, 0);
 		vertices.push_back(vert);
 
+		vert.color = XMFLOAT4(0, 1, 0, 1);
 		vert.position = XMFLOAT3(half_x, -half_y, 0);
 		vertices.push_back(vert);
 
+		vert.color = XMFLOAT4(0, 0, 1, 1);
 		vert.position = XMFLOAT3(-half_x, half_y, 0);
 		vertices.push_back(vert);
 
+		vert.color = XMFLOAT4(1, 1, 1, 1);
 		vert.position = XMFLOAT3(half_x, half_y, 0);
 		vertices.push_back(vert);
 
@@ -104,7 +106,7 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 
 		tri_mesh.Update(device, vertices, indices);
 
-		resize = false;
+		image_resized_flag = false;
 	}
 }
 
@@ -118,9 +120,43 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 	tri_mesh.Render(context, 1);
 }
 
-void HLC_ImageStream::Resize(int width, int height)
+void HLC_ImageStream::Window_Resized(int width, int height)
 {
-	resize = true;
 	window_width = width;
 	window_height = height;
+	CalculateMatrices();
+	window_resized_flag = true;
+}
+
+void HLC_ImageStream::Image_Resized(int width, int height)
+{
+	image_width = width;
+	image_height = height;
+	CalculateMatrices();
+	image_resized_flag = true;
+}
+
+ID3D11Buffer * HLC_ImageStream::GetMatrices()
+{
+	return buffer_matrices;
+}
+
+bool HLC_ImageStream::CalculateMatrices()
+{
+	float x_coef;
+	float y_coef;
+	float image_ratio = (float)image_width / (float)image_height;
+	float window_ratio = (float)window_width / (float)window_height;
+	if (image_ratio>window_ratio)
+	{
+		x_coef = (float)(window_width);
+		y_coef = x_coef / image_ratio;
+	}
+	else
+	{
+		y_coef = (float)(window_height);
+		x_coef = y_coef*image_ratio;
+	}
+
+	matrices_for_D3D.window_to_image.r[0] = XMVECTOR(1,0,0,1);
 }
