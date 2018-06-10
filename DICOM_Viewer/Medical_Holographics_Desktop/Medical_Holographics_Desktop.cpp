@@ -65,7 +65,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		{
 			continue_loop = false;
 		}
-		gui.Update();
 	}
 
     return (int) msg.wParam;
@@ -192,6 +191,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 			return DefWindowProc(hWnd, message, wParam, lParam);
 		}
 	}
+	gui.Update();
     return 0;
 }
 

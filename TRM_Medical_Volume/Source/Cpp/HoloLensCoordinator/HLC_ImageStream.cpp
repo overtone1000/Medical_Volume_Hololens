@@ -61,15 +61,17 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 	{
 		float half_x;
 		float half_y;
-		if (image_width / image_height > window_width / window_height)
+		float image_ratio = (float)image_width / (float)image_height;
+		float window_ratio = (float)window_width / (float)window_height;
+		if (image_ratio>window_ratio)
 		{
 			half_x = (float)(window_width) / 2.0f;
-			half_y = half_x*image_height / image_width;
+			half_y = half_x/image_ratio;
 		}
 		else
 		{
 			half_y = (float)(window_height) / 2.0f;
-			half_x = half_y*image_width / image_height;
+			half_x = half_y*image_ratio;
 		}
 
 		tri_mesh.Clear();

@@ -37,6 +37,6 @@ private:
 	int window_width = 1;
 	int window_height = 1;
 	//These are temporary and should later be replaced.
-	int image_width=200;
-	int image_height=400;
+	int image_width=800;
+	int image_height=200;
 };

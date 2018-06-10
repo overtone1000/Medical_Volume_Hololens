@@ -281,7 +281,10 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 void HoloLens_Coordinator_GUI::Update()
 {
 	TRM::Output::debug("Update called.");
-	raw_image_stream.Update(image_stream_window.GetDevice());
+	if (image_stream_window.Initialized())
+	{
+		raw_image_stream.Update(image_stream_window.GetDevice());
+	}
 }
 
 void HoloLens_Coordinator_GUI::Repaint()
@@ -296,13 +299,12 @@ void HoloLens_Coordinator_GUI::Repaint()
 
 	EndPaint(main_window, &ps);
 
-	if (!image_stream_window.Initialized())
+	if (image_stream_window.Initialized())
 	{
-		return;
+		image_stream_window.BeginScene(XMFLOAT4(0, 0, 0, 1));
+		raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetMatricesBuffer());
+		image_stream_window.EndScene();
 	}
-	image_stream_window.BeginScene(XMFLOAT4(0, 0, 0, 1));
-	raw_image_stream.Render(image_stream_window.GetDeviceContext(), image_stream_window.GetMatricesBuffer());
-	image_stream_window.EndScene();
 }
 
 void HoloLens_Coordinator_GUI::Resize(int width, int height)
