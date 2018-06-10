@@ -1,8 +1,8 @@
 // A constant buffer that stores the model transform.
 cbuffer Projection : register(b0)
 {
-	float4x4 projectionMatrix;
-	float4x4 orthoMatrix;
+	float4x4 image_to_window;
+	float4x4 window_to_image;
 };
 
 // Per-vertex data used as input to the vertex shader.
@@ -38,7 +38,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	int idx = input.instId % 2;
 
 	// Transform the vertex position into world space.
-	pos = mul(pos, orthoMatrix);
+	pos = mul(pos, image_to_window);
 
 	output.pos = pos;
 
