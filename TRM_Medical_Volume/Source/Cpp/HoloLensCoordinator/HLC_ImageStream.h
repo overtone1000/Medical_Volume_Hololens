@@ -48,11 +48,11 @@ private:
 	bool CalculateMatrices();
 
 	//Resizing
-	bool image_resized_flag = true; //initialize to true so that dummy buffers are made before the first render call
-	bool window_resized_flag = true; //initialize to true so dummy buffers are made before first render call
+	bool update_matrices_flag = true; //initialize to true so that dummy buffers are made before the first render call
+	bool update_mesh_flag = true; //initialize to true so dummy buffers are made before first render call
 	int window_width = 1;
 	int window_height = 1;
 	//These are temporary and should later be replaced.
-	int image_width=200;
-	int image_height=400;
+	int image_width=400;
+	int image_height=200;
 };

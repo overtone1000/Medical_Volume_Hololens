@@ -57,7 +57,7 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 
 void HLC_ImageStream::Update(ID3D11Device* device)
 {
-	if (window_resized_flag || image_resized_flag)
+	if (update_matrices_flag)
 	{
 		D3D11_BUFFER_DESC matrices_description;
 		ZeroMemory(&matrices_description, sizeof(matrices_description));
@@ -88,10 +88,10 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 			TRM::Output::debug("Projection matrix buffer creation failed.");
 		}
 
-		window_resized_flag = false;
+		update_matrices_flag = false;
 	}
 
-	if (image_resized_flag)
+	if (update_mesh_flag)
 	{
 		//float half_x;
 		//float half_y;
@@ -139,7 +139,7 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 		indices.push_back(3);
 
 		tri_mesh.Update(device, vertices, indices);
-		image_resized_flag = false;
+		update_mesh_flag = false;
 	}
 }
 
@@ -158,7 +158,6 @@ void HLC_ImageStream::Window_Resized(int width, int height)
 	window_width = width;
 	window_height = height;
 	CalculateMatrices();
-	window_resized_flag = true;
 }
 
 void HLC_ImageStream::Image_Resized(int width, int height)
@@ -166,7 +165,7 @@ void HLC_ImageStream::Image_Resized(int width, int height)
 	image_width = width;
 	image_height = height;
 	CalculateMatrices();
-	image_resized_flag = true;
+	update_mesh_flag = true;
 }
 
 ID3D11Buffer * HLC_ImageStream::GetMatrices()
@@ -176,7 +175,8 @@ ID3D11Buffer * HLC_ImageStream::GetMatrices()
 
 bool HLC_ImageStream::CalculateMatrices()
 {
-	float scale;
+	float scale_x;
+	float scale_y;
 	float x_displacement;
 	float y_displacement;
 	
@@ -186,23 +186,25 @@ bool HLC_ImageStream::CalculateMatrices()
 	if (image_ratio>window_ratio)
 	{
 		//In this case, the image x:y ratio is greater than the window x:y ratio, so add buffer in the y direction and fill completely along x
-		scale = 2.0f/(float)image_width;
+		scale_x = 2.0f/(float)image_width;
+		scale_y = scale_x*window_ratio;
 		x_displacement = -1.0f;
-		y_displacement = ((float)image_height) / ((float)image_height);
+		y_displacement = 1.0f - (2.0f - scale_y*(float)image_height) / 2.0f;
 	}
 	else
 	{
 		//In this case, the image x:y ratio is less than the window x:y ratio, so add buffer in the x direction and fill completely along y
-		scale = 2.0f / (float)image_height;
+		scale_y = 2.0f / (float)image_height;
+		scale_x = scale_y/ window_ratio;
 		y_displacement = 1.0f;
-		x_displacement = -((float)image_width) / ((float)image_height);
+		x_displacement = -1.0f + (2.0f - scale_x*(float)image_width) / 2.0f;
 	}
 
 	//x_displacement = 0;
 	//y_displacement = 0.5;
 
 	//viewport is (-1,1) in the top left and (1,-1) in the bottom right
-	XMMATRIX scale_matrix = XMMatrixScaling(scale, -scale, 1.0f);
+	XMMATRIX scale_matrix = XMMatrixScaling(scale_x, -scale_y, 1.0f);
 	XMMATRIX translate_matrix = XMMatrixTranslation(x_displacement, y_displacement, 0.0f);
 	//XMMATRIX ortho_matrix = XMMatrixOrthographicRH(image_width, image_height, FLT_MIN, FLT_MAX);
 
@@ -214,6 +216,6 @@ bool HLC_ImageStream::CalculateMatrices()
 	matrices_for_HLSL.image_to_window = XMMatrixTranspose(matrices_for_D3D.image_to_window);
 	matrices_for_HLSL.window_to_image = XMMatrixTranspose(matrices_for_D3D.window_to_image);
 	
-
+	update_matrices_flag = true;
 	return true;
 }
