@@ -2,7 +2,9 @@
 cbuffer Projection : register(b0)
 {
 	float4x4 image_to_window;
+	float4x4 image_to_viewport;
 	float4x4 window_to_image;
+	float4x4 viewport_to_image;
 };
 
 // Per-vertex data used as input to the vertex shader.
@@ -38,7 +40,7 @@ VertexShaderOutput main(VertexShaderInput input)
 	int idx = input.instId % 2;
 
 	// Transform the vertex position into world space.
-	pos = mul(pos, image_to_window);
+	pos = mul(pos, image_to_viewport);
 
 	output.pos = pos;
 

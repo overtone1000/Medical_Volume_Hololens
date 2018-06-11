@@ -36,7 +36,7 @@ public:
 	XMFLOAT3 GetForward();
 	XMFLOAT3 GetUp();
 	XMVECTOR GetRightVector();
-	//Set the perspective and calculate the transforms
+	//Set the fovprojection_to_viewport and calculate the transforms
 	void Set(XMFLOAT3 origin, XMFLOAT3 forward, XMFLOAT3 up);
 };
 

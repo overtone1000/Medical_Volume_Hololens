@@ -49,8 +49,8 @@ public:
 
 	struct Projection_Matrices
 	{
-		XMMATRIX projection;
-		XMMATRIX ortho;
+		XMMATRIX fovprojection_to_viewport; //This is a scaled perspective projection
+		XMMATRIX window_to_viewport; //This is an orthographic projection that converts window space to viewport space
 	};
 	static_assert((sizeof(Projection_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 

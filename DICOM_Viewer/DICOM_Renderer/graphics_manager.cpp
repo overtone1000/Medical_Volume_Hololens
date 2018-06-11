@@ -140,7 +140,7 @@ bool graphics_manager::Render()
 	// Clear the buffers to begin the scene.
 	m_Direct3D->BeginScene(0.0f, 0.0f, 0.0f, 1.0f);
 
-	// Get the world, view, and projection matrices from the camera and d3d objects.
+	// Get the world, view, and fovprojection_to_viewport matrices from the camera and d3d objects.
 	m_Direct3D->GetWorldMatrix(worldMatrix);
 	m_Camera->GetViewMatrix(viewMatrix);
 	m_Direct3D->GetProjectionMatrix(projectionMatrix);

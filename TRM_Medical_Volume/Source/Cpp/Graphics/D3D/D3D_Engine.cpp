@@ -561,17 +561,17 @@ ID3D11DeviceContext * D3D_Engine::GetDeviceContext()
 
 bool D3D_Engine::CreateMatrices()
 {
-	// Setup the projection matrix.
+	// Setup the fovprojection_to_viewport matrix.
 	float fieldOfView = XM_PI / 4.0f;
 	float screenAspect = (float)config.width / (float)config.height;
 
 	Projection_Matrices matrices;
 
-	// Create the projection matrix for 3D rendering.
-	matrices.projection = XMMatrixTranspose(XMMatrixPerspectiveFovRH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
+	// Create the fovprojection_to_viewport matrix for 3D rendering.
+	matrices.fovprojection_to_viewport = XMMatrixTranspose(XMMatrixPerspectiveFovRH(fieldOfView, screenAspect, config.screenNear, config.screenDepth));
 
-	// Create an orthographic projection matrix for 2D rendering.
-	matrices.ortho = XMMatrixTranspose(XMMatrixOrthographicRH((float)config.width, (float)config.height, config.screenNear, config.screenDepth));
+	// Create an orthographic fovprojection_to_viewport matrix for 2D rendering.
+	matrices.window_to_viewport = XMMatrixTranspose(XMMatrixOrthographicRH((float)config.width, (float)config.height, config.screenNear, config.screenDepth));
 
 
 	D3D11_BUFFER_DESC matrices_description;

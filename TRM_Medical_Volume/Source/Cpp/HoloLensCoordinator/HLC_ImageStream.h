@@ -36,8 +36,14 @@ private:
 public:
 	struct Image_Matrices
 	{
+		//in this context:
+		//image space is 0,0 top left and width,height at bottom right
+		//window space is 0,0 top left and width,height at bottom right
+		//viewport space is -1,1 at top left and 1,-1 at bottom right
 		XMMATRIX image_to_window;
-		XMMATRIX window_to_image;
+		XMMATRIX image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
+		XMMATRIX window_to_image; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
+		XMMATRIX viewport_to_image;
 	};
 	static_assert((sizeof(Image_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 	ID3D11Buffer* GetMatrices();
