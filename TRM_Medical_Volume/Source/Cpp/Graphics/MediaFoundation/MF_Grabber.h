@@ -1,7 +1,7 @@
 #pragma once
 
 #include "..\..\Common\TRM.h"
-#include "d3d11.h"
+#include "d3d11_1.h"
 #pragma comment(lib, "D3D11.lib")
 #include "Mfidl.h"
 #include "Mfapi.h"

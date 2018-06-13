@@ -1,6 +1,6 @@
 #pragma once
 
-#include "d3d11.h"
+#include "d3d11_1.h"
 #include "..\Common\TRM.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
@@ -94,7 +94,6 @@ private:
 	ID3D11Texture2D * texture_toggledon_pressed = nullptr;
 	ID3D11ShaderResourceView * texture_toggledon_pressed_resourceview = nullptr;
 
-	static void CreateTexture(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
 	
 	struct VertexType_tex
 	{

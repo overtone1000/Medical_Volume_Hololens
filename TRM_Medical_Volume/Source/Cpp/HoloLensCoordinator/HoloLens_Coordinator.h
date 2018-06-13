@@ -4,7 +4,7 @@
 #include "..\Network\TCP.h"
 #include "..\Network\UDP.h"
 
-//now include DXMathHelper, which includes d3d11.h, which includes windows.h, which includes winsock.h
+//now include DXMathHelper, which includes d3d11_1.h, which includes windows.h, which includes winsock.h
 #include "..\Graphics\D3D\TRM_D3D.h"
 
 #include "..\Graphics\MediaFoundation\MF_Grabber.h"

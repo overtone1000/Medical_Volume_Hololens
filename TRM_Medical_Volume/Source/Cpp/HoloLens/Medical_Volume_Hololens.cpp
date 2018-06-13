@@ -626,7 +626,7 @@ void Medical_Volume_Hololens::RayCastingTest2(ID3D11Device * device)
 		{
 			render_raycast = false;
 
-			//t3D->CreateTexture();
+			//t3D->Create2DTextureFromFile();
 
 			//Coordinate system needs to be inverted for DirectX
 			

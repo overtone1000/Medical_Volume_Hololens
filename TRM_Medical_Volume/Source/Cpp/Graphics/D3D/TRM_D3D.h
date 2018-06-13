@@ -1,5 +1,6 @@
 #pragma once
 
+#include <d3d11_1.h>
 #include <DirectXMath.h>
 #include <cmath>
 #include "..\..\Common\TRM.h"
@@ -10,8 +11,6 @@ namespace TRM
 {
 	namespace DXMathHelper
 	{
-
-
 		bool float_equal(float val1, float val2, float epsilon);
 		bool xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon);
 		void xmfloat3_copy(XMFLOAT3* from, XMFLOAT3* to);
@@ -60,5 +59,10 @@ namespace TRM
 				//const XMFLOAT3 left(-1, 0, 0);
 			}
 		}
+	}
+
+	namespace Textures
+	{
+		static void Create2DTextureFromFile(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
 	}
 };

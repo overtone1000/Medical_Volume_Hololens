@@ -89,15 +89,15 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 	std::wstring toggledon_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon.png";
 	std::wstring toggledon_focused_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_focused.png";
 	std::wstring toggledon_pressed_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_pressed.png";
-	CreateTexture(device, base_texture_file, &texture_base, &texture_base_resourceview);
-	CreateTexture(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
-	CreateTexture(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
+	Create2DTextureFromFile(device, base_texture_file, &texture_base, &texture_base_resourceview);
+	Create2DTextureFromFile(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
+	Create2DTextureFromFile(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
 	
 	if (toggleable)
 	{
-		CreateTexture(device, toggledon_texture_file, &texture_toggledon_base, &texture_toggledon_base_resourceview);
-		CreateTexture(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
-		CreateTexture(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
+		Create2DTextureFromFile(device, toggledon_texture_file, &texture_toggledon_base, &texture_toggledon_base_resourceview);
+		Create2DTextureFromFile(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
+		Create2DTextureFromFile(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
 	}
 
 	texture_resourceview = texture_base_resourceview;
@@ -434,7 +434,7 @@ ID3D11SamplerState* Button::CreateSamplerState(ID3D11Device* dev)
 	return retval;
 }
 
-void Button::CreateTexture(ID3D11Device * device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview)
+void Button::Create2DTextureFromFile(ID3D11Device * device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview)
 {
 	IWICImagingFactory *pFactory = nullptr;
 	IWICBitmapDecoder *pDecoder = nullptr;

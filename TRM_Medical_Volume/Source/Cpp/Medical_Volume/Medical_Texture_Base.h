@@ -9,7 +9,7 @@
 #include "..\Common\TRM.h"
 
 //D3D includes
-#include <d3d11.h> //always include after Winsock2 (in this case, included by TRM.h)
+#include <d3d11_1.h> //always include after Winsock2 (in this case, included by TRM.h)
 
 class Medical_Texture_Base
 {

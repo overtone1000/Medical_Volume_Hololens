@@ -7,7 +7,7 @@
 #include "..\Graphics\Raycasting\Raycaster.h"
 #include "..\Graphics\D3D\TRM_D3D.h"
 
-#include <d3d11.h>
+#include <d3d11_1.h>
 //#include "DCMTK_Operations.h"
 #include "Data_2D.h"
 #include "..\Graphics\Common\Mesh.h"
