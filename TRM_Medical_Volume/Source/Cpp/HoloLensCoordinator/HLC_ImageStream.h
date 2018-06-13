@@ -31,7 +31,17 @@ private:
 		XMFLOAT4 color;
 	};
 
+	ShaderSet texture_shader;
+
+	struct VertexType_tex
+	{
+		XMFLOAT3 position;
+		XMFLOAT2 tex;
+	};
+
 	Mesh<VertexType_col> tri_mesh;
+
+	Mesh<VertexType_tex> texture_mesh;
 
 public:
 	struct Image_Matrices

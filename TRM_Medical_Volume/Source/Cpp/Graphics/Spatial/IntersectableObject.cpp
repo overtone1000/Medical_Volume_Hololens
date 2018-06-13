@@ -73,9 +73,9 @@ void IntersectableObject::Update(long long currenttime, PerspectiveTransform* he
 			solution.rayplanespace_intersection.z <= 1)
 		{
 			XMFLOAT3 result;
-			result = DXMathHelper::xmfloat3_component_subtract(l2, l1);
-			result = DXMathHelper::xmfloat3_component_multiply(result, solution.rayplanespace_intersection.x);
-			result = DXMathHelper::xmfloat3_component_add(l1, result);
+			result = TRM::DXMathHelper::xmfloat3_component_subtract(l2, l1);
+			result = TRM::DXMathHelper::xmfloat3_component_multiply(result, solution.rayplanespace_intersection.x);
+			result = TRM::DXMathHelper::xmfloat3_component_add(l1, result);
 			XMVECTOR result_wspace = XMLoadFloat3(&result);
 			result_wspace.m128_f32[3] = 1;
 			result_wspace = XMVector4Transform(result_wspace, dtransforms_for_DXfunctions.objectToWorld);
@@ -83,8 +83,8 @@ void IntersectableObject::Update(long long currenttime, PerspectiveTransform* he
 			XMFLOAT3 result_wspace_xmf3;
 			XMStoreFloat3(&result_wspace_xmf3, result_wspace);
 
-			XMFLOAT3 difference = DXMathHelper::xmfloat3_component_subtract(result_wspace_xmf3, headposition);
-			float distance = DXMathHelper::xmfloat3_length(difference);
+			XMFLOAT3 difference = TRM::DXMathHelper::xmfloat3_component_subtract(result_wspace_xmf3, headposition);
+			float distance = TRM::DXMathHelper::xmfloat3_length(difference);
 
 			//debug_renderer.AddCursor(result_wspace_xmf3, 0.05, XMFLOAT4(1, 1, 1, 1));
 

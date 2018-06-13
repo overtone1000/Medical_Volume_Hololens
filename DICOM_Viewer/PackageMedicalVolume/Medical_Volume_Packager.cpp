@@ -120,14 +120,14 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 	//Use the cross product of the row and column cosines to approximate the expected direction of
 	//slice displacement
 	XMFLOAT3 expected_slice_direction;
-	DXMathHelper::xmfloat3_cross(spat_config.column_direction, spat_config.row_direction, &expected_slice_direction);
+	TRM::DXMathHelper::xmfloat3_cross(spat_config.column_direction, spat_config.row_direction, &expected_slice_direction);
 
 	DCMTK_3DFileData* best_origin = nullptr;
 	float best_origin_dot = FLT_MAX;
 	float this_origin_dot;
 	for (DCMTK_3DFileData & file : validfiles)
 	{
-		this_origin_dot = DXMathHelper::xmfloat3_dot(file.position_abs(), expected_slice_direction);
+		this_origin_dot = TRM::DXMathHelper::xmfloat3_dot(file.position_abs(), expected_slice_direction);
 		if (this_origin_dot < best_origin_dot)
 		{
 			best_origin = &file;
@@ -168,7 +168,7 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 			//Only check cosines and distances after the first one
 
 			//Check distance
-			if (!DXMathHelper::float_equal(file.distance() - last_dist, expected_dist_interval, epsilon))
+			if (!TRM::DXMathHelper::float_equal(file.distance() - last_dist, expected_dist_interval, epsilon))
 			{
 				//cout << "Err";
 				dist_check++;
@@ -176,7 +176,7 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 
 			//Check cosine
 			//cout << cos[0] << ", " << cos[1] << ", " << cos[2] << "\t";
-			if (!DXMathHelper::xmfloat3_equal(file.depth_direction(), depth_direction, epsilon))
+			if (!TRM::DXMathHelper::xmfloat3_equal(file.depth_direction(), depth_direction, epsilon))
 			{
 				//cout << "Err";
 				depth_direction_check++;
@@ -205,14 +205,14 @@ int Convert_to_Medical_Volume(std::string directory, Data_3D<float>* vd)
 
 	//Depth of a voxel is calculated by getting the distance between the origin and the top left of the last slice
 	//then dividing by the number of slices:
-	//vd->voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
-	spat_config.voxeldimensions.z = DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
+	//vd->voxeldimensions.z = TRM::DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
+	spat_config.voxeldimensions.z = TRM::DXMathHelper::xmfloat3_length(validfiles.back().position_rel()) / vd->depth;
 
 	//Position is just set to the position of the first slice.
-	DXMathHelper::xmfloat3_copy(&validfiles.front().position_abs(), &vd->position);
+	TRM::DXMathHelper::xmfloat3_copy(&validfiles.front().position_abs(), &vd->position);
 
 	//Copy the depth_direction to the Data_3D
-	DXMathHelper::xmfloat3_copy(&depth_direction, &spat_config.depth_direction);
+	TRM::DXMathHelper::xmfloat3_copy(&depth_direction, &spat_config.depth_direction);
 
 	//vd->data = new float[vd->seriespitch()];
 	vd->data = new float[vd->width*vd->height*vd->depth];

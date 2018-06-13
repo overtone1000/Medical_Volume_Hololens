@@ -74,9 +74,9 @@ void RegularGrid::Define_Modelspace_to_Texturespace_Transform()
 void RegularGrid::Define_Texturespace_to_Modelspace_Transform(RegularGridSpatialParameters rg_spatial_parameters)
 {
 	XMFLOAT3 from_to_to_normals[3];
-	from_to_to_normals[0] = DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[0]);
-	from_to_to_normals[1] = DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[1]);
-	from_to_to_normals[2] = DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[2]);
+	from_to_to_normals[0] = TRM::DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[0]);
+	from_to_to_normals[1] = TRM::DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[1]);
+	from_to_to_normals[2] = TRM::DXMathHelper::xmfloat3_norm(rg_spatial_parameters.model_directions[2]);
 
 	if (Texturespace_Modelspace_Handedness_IsOpposite())
 	{
@@ -85,8 +85,8 @@ void RegularGrid::Define_Texturespace_to_Modelspace_Transform(RegularGridSpatial
 		from_to_to_normals[2].z = -from_to_to_normals[2].z;
 	}
 
-	XMFLOAT3 realspace_orig = DXMathHelper::xmfloat3_component_multiply(rg_spatial_parameters.model_origin, rg_spatial_parameters.scale_ratio);
-	XMFLOAT3 realspace_dim = DXMathHelper::xmfloat3_component_multiply(modelspace_dimensions(rg_spatial_parameters), rg_spatial_parameters.scale_ratio);
+	XMFLOAT3 realspace_orig = TRM::DXMathHelper::xmfloat3_component_multiply(rg_spatial_parameters.model_origin, rg_spatial_parameters.scale_ratio);
+	XMFLOAT3 realspace_dim = TRM::DXMathHelper::xmfloat3_component_multiply(modelspace_dimensions(rg_spatial_parameters), rg_spatial_parameters.scale_ratio);
 
 	stransforms_for_DXfunctions.textureToModelspace = CreateLinearTransform(
 		XMFLOAT3(texturespace_origin.x, texturespace_origin.y, texturespace_origin.z),
@@ -131,12 +131,12 @@ void RegularGrid::Define_Voxelspace_to_Modelspace_Transform()
 
 XMFLOAT3 RegularGrid::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
 {
-	return DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
+	return TRM::DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
 }
 
 XMFLOAT3 RegularGrid::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
 {
-	return DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
+	return TRM::DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
 }
 
 XMFLOAT3 RegularGrid::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector)

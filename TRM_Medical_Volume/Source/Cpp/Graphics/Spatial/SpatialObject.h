@@ -2,7 +2,7 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
-#include "..\D3D\dxmathhelper.h"
+#include "..\D3D\TRM_D3D.h"
 #include "Transform_Transition.h"
 #include "SpatialConfiguration.h"
 

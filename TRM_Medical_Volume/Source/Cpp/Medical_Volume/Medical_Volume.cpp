@@ -249,10 +249,10 @@ void Medical_Volume::OrientSliceTowardHead()
 	//XMMATRIX invertcameratransform2 = XMMatrixInverse(nullptr, cameratransform2);
 
 	//TRM::Output::debug("Reorienting slice by camera view");
-	//TRM::Output::debug("Cam adjustment 1 forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-	//TRM::Output::debug("Cam adjustment 1 up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
-	//TRM::Output::debug("Cam adjustment 2 forward: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.forward));
-	//TRM::Output::debug("Cam adjustment 2 up: " + DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.up));
+	//TRM::Output::debug("Cam adjustment 1 forward: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+	//TRM::Output::debug("Cam adjustment 1 up: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+	//TRM::Output::debug("Cam adjustment 2 forward: " + TRM::DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.forward));
+	//TRM::Output::debug("Cam adjustment 2 up: " + TRM::DXMathHelper::xmfloat3_tostring(slice_status.cam_adjustment.up));
 
 	XMMATRIX totaltransform = XMMatrixIdentity();
 
@@ -276,11 +276,11 @@ void Medical_Volume::OrientSliceTowardHead()
 
 	//Get the plane normal
 	XMFLOAT3 cross[2];
-	cross[0] = DXMathHelper::xmfloat3_component_subtract(newstatus.texture_plane[1], newstatus.texture_plane[0]);
-	cross[1] = DXMathHelper::xmfloat3_component_subtract(newstatus.texture_plane[2], newstatus.texture_plane[0]);
-	DXMathHelper::xmfloat3_cross(cross[1], cross[0], &newstatus.texture_plane_normal);
+	cross[0] = TRM::DXMathHelper::xmfloat3_component_subtract(newstatus.texture_plane[1], newstatus.texture_plane[0]);
+	cross[1] = TRM::DXMathHelper::xmfloat3_component_subtract(newstatus.texture_plane[2], newstatus.texture_plane[0]);
+	TRM::DXMathHelper::xmfloat3_cross(cross[1], cross[0], &newstatus.texture_plane_normal);
 
-	newstatus.texture_plane_normal = DXMathHelper::xmfloat3_norm(newstatus.texture_plane_normal); //Normalize the resulting cross product to get the normal
+	newstatus.texture_plane_normal = TRM::DXMathHelper::xmfloat3_norm(newstatus.texture_plane_normal); //Normalize the resulting cross product to get the normal
 
 	float min_distance = FLT_MAX;
 	float max_distance = -FLT_MAX;
@@ -291,7 +291,7 @@ void Medical_Volume::OrientSliceTowardHead()
 			for (int z = 0; z <= 1; z++)
 			{
 				XMFLOAT3 corner = XMFLOAT3((float)x, (float)y, (float)z);
-				float distance = DXMathHelper::xmfloat3_dot(newstatus.texture_plane_normal, corner); //equals distance between corner and plane. most negative and most positive ones represent the scrolling extremes
+				float distance = TRM::DXMathHelper::xmfloat3_dot(newstatus.texture_plane_normal, corner); //equals distance between corner and plane. most negative and most positive ones represent the scrolling extremes
 				if (distance > max_distance) { max_distance = distance; }
 				if (distance < min_distance) { min_distance = distance; }
 
@@ -376,11 +376,11 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device * device, XMFLOAT3 textures
 	float distances[12];
 	for (int n = 0; n <= 11; n++)
 	{
-		if (DXMathHelper::LinePlaneIntersection(lines[n], texturespaceplane, &results[n]))
+		if (TRM::DXMathHelper::LinePlaneIntersection(lines[n], texturespaceplane, &results[n]))
 		{
 			float d[3];
 			distances[n] = 0;
-			DXMathHelper::xmfloat3_to_float3(results[n], d);
+			TRM::DXMathHelper::xmfloat3_to_float3(results[n], d);
 			for (int m = 0; m <= 2; m++) {
 				if (d[m] >= 1.0) {
 					d[m] = d[m] - 1.0f;
@@ -459,8 +459,8 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device * device, XMFLOAT3 textures
 		int farthest_index = 0;
 		for (int n = 1; n <= 3; n++)
 		{
-			XMFLOAT3 test = DXMathHelper::xmfloat3_component_subtract(results[sorted_indices[n]], results[sorted_indices[0]]);
-			float dist = DXMathHelper::xmfloat3_length(test);
+			XMFLOAT3 test = TRM::DXMathHelper::xmfloat3_component_subtract(results[sorted_indices[n]], results[sorted_indices[0]]);
+			float dist = TRM::DXMathHelper::xmfloat3_length(test);
 			if (dist > farthest)
 			{
 				farthest = dist;
@@ -546,12 +546,12 @@ bool Medical_Volume::UpdateSliceBuffers(ID3D11Device * device)
 {
 	float displacement_distance = (slice_status.slice_displacement_high - slice_status.slice_displacement_low)*slice_status.current_texturespacedistance + slice_status.slice_displacement_low;
 
-	XMFLOAT3 displacement = DXMathHelper::xmfloat3_component_multiply(slice_status.texture_plane_normal, displacement_distance);
+	XMFLOAT3 displacement = TRM::DXMathHelper::xmfloat3_component_multiply(slice_status.texture_plane_normal, displacement_distance);
 
 	XMFLOAT3 texturespaceplane[3];
 	for (int n = 0; n <= 2; n++)
 	{
-		texturespaceplane[n] = DXMathHelper::xmfloat3_component_add(slice_status.texture_plane[n], displacement);
+		texturespaceplane[n] = TRM::DXMathHelper::xmfloat3_component_add(slice_status.texture_plane[n], displacement);
 	}
 
 	return UpdateSliceBuffers(device, texturespaceplane);
@@ -562,16 +562,16 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	//Define the plane
 	//XMVECTOR v_planenormal = XMLoadFloat3(&slice_status.cam_adjustment.forward);
 	//float displacement_distance = slice_status.current_texturespacedistance*(slice_status.slice_displacement_high - slice_status.slice_displacement_low) + slice_status.slice_displacement_low;
-	//XMFLOAT3 planepoint = DXMathHelper::xmfloat3_component_multiply(slice_status.cam_adjustment.forward, displacement_distance);
+	//XMFLOAT3 planepoint = TRM::DXMathHelper::xmfloat3_component_multiply(slice_status.cam_adjustment.forward, displacement_distance);
 	//XMVECTOR v_planepoint = XMLoadFloat3(&slice_status.cam_adjustment.forward);
 	//XMVECTOR plane = XMPlaneFromPointNormal(v_planepoint, v_planenormal);
 
 	float displacement_distance = (slice_status.slice_displacement_high - slice_status.slice_displacement_low)*slice_status.current_texturespacedistance + slice_status.slice_displacement_low;
-	XMFLOAT3 displacement = DXMathHelper::xmfloat3_component_multiply(slice_status.texture_plane_normal, displacement_distance);
+	XMFLOAT3 displacement = TRM::DXMathHelper::xmfloat3_component_multiply(slice_status.texture_plane_normal, displacement_distance);
 	XMVECTOR planepoints[3];
 	for (int n = 0; n < 3; n++)
 	{
-		XMFLOAT3 point = DXMathHelper::xmfloat3_component_add(slice_status.texture_plane[n], displacement);
+		XMFLOAT3 point = TRM::DXMathHelper::xmfloat3_component_add(slice_status.texture_plane[n], displacement);
 		planepoints[n] = XMLoadFloat3(&point);
 	}
 	XMVECTOR plane = XMPlaneFromPoints(planepoints[0], planepoints[1], planepoints[2]);
@@ -644,9 +644,9 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	intersection center; //Add the average of the vertices to render like a fan
 	for each(intersection i in intersections)
 	{
-		center.location = DXMathHelper::xmfloat3_component_add(center.location, i.location);
+		center.location = TRM::DXMathHelper::xmfloat3_component_add(center.location, i.location);
 	}
-	center.location = DXMathHelper::xmfloat3_component_divide(center.location, (float)intersections.size());
+	center.location = TRM::DXMathHelper::xmfloat3_component_divide(center.location, (float)intersections.size());
 	center.angle = 0;
 
 	XMVECTOR v_center = XMLoadFloat3(&center.location);
@@ -656,11 +656,11 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	float complength;
 	XMStoreFloat(&complength, v_complength);
 	XMVECTOR plane_cross_comparison = XMLoadFloat3(&slice_status.texture_plane_normal);
-	//TRM::Output::debug("Plane cross = " + DXMathHelper::xmfloat3_tostring(slice_status.texture_plane_normal));
+	//TRM::Output::debug("Plane cross = " + TRM::DXMathHelper::xmfloat3_tostring(slice_status.texture_plane_normal));
 	for (std::list<intersection>::iterator it = intersections.begin(); it != intersections.end(); it++)
 	{
 		XMVECTOR this_location = XMLoadFloat3(&(it->location));
-		//TRM::Output::debug("Accepted result = " + DXMathHelper::xmfloat3_tostring(result));
+		//TRM::Output::debug("Accepted result = " + TRM::DXMathHelper::xmfloat3_tostring(result));
 		XMVECTOR v_result_subtracted = XMVector3Normalize(XMVectorSubtract(this_location, v_center));
 		//XMVECTOR v_angle = XMVector3AngleBetweenVectors(v_result_subtracted, plane_angle_comparison);
 		XMVECTOR v_dot = XMVector3Dot(plane_angle_comparison, v_result_subtracted);
@@ -692,7 +692,7 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	int n = 0;
 	for each(intersection i in intersections)
 	{
-		//TRM::Output::debug("Location " + DXMathHelper::xmfloat3_tostring(i.location) + ", Angle " + TRM::Strings::tostring(i.angle));
+		//TRM::Output::debug("Location " + TRM::DXMathHelper::xmfloat3_tostring(i.location) + ", Angle " + TRM::Strings::tostring(i.angle));
 		VertexType_tex newvert;
 		newvert.texture = i.location;
 		newvert.position = model->Texturespace_to_Modelspace(i.location);
@@ -732,7 +732,7 @@ bool Medical_Volume::UpdateSliceBuffers2(ID3D11Device* device)
 	for (int m = 1; m < (int)vertices.size(); m++) //Don't inlcude the first vertex in rimpoints. It's the center.
 	{
 		rimpoints[m - 1] = vertices[m].position;
-		//TRM::Output::debug("Rimpoints: " + DXMathHelper::xmfloat3_tostring(rimpoints[m-1]));
+		//TRM::Output::debug("Rimpoints: " + TRM::DXMathHelper::xmfloat3_tostring(rimpoints[m-1]));
 	}
 	if (!UpdateSliceRimBuffers(device, rimpoints, vertices.size() - 1))//Don't inlcude the first vertex in rimpoints. It's the center.
 	{
@@ -773,7 +773,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 	XMFLOAT3 init;
 	XMFLOAT3 final;
 
-	slice_status.current_texturespacedistance = (float)(1.0 - cos(sectionfraction*DXMathHelper::Constants::Universal::PI / 2));
+	slice_status.current_texturespacedistance = (float)(1.0 - cos(sectionfraction*TRM::DXMathHelper::Constants::Universal::PI / 2));
 
 	//TRM::Output::debug(TRM::Strings::tostring(section_sinusoidal));
 	std::string debug;
@@ -790,7 +790,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		plane[2] = XMFLOAT3(1.0, 0.0, 1.0);
 		init = XMFLOAT3(0.0, 1.0, 1.0);
 		final = XMFLOAT3(0.0, 0.0, 0.0);
-		plane[1] = DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
+		plane[1] = TRM::DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
@@ -808,7 +808,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		plane[2] = XMFLOAT3(0.0, 1.0, 1.0);
 		init = XMFLOAT3(1.0, 1.0, 0.0);
 		final = XMFLOAT3(0.0, 0.0, 0.0);
-		plane[1] = DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
+		plane[1] = TRM::DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
@@ -826,7 +826,7 @@ bool Medical_Volume::UpdateSliceBuffersDemo(ID3D11Device * device)
 		plane[2] = XMFLOAT3(1.0, 1.0, 0.0);
 		init = XMFLOAT3(1.0, 1.0, 1.0);
 		final = XMFLOAT3(0.0, 1.0, 0.0);
-		plane[1] = DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
+		plane[1] = TRM::DXMathHelper::xmfloat3_component_average(init, final, sectionfraction);
 		UpdateSliceBuffers(device, plane); //This needs to be provided in texture space
 		for (int n = 0; n <= 2; n++)
 		{
@@ -1376,29 +1376,29 @@ void Medical_Volume::BuildOrientationPairs()
 	positives[0] = XMFLOAT3(1, 0, 0);
 	positives[1] = XMFLOAT3(0, 1, 0);
 	positives[2] = XMFLOAT3(0, 0, 1);
-	if (model->Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
+	if (model->Texturespace_Modelspace_Handedness_IsOpposite()) { positives[1] = TRM::DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0); }
 
 	XMFLOAT3 studypositives[3];
 	studypositives[0]=model->Texturespace_to_Modelspace(XMFLOAT3(1, 0, 0));
 	studypositives[1] = model->Texturespace_to_Modelspace(XMFLOAT3(0, 1, 0));
 	studypositives[2] = model->Texturespace_to_Modelspace(XMFLOAT3(0, 0, 1));
-	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.column_direction, &studypositives[0]);
-	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.row_direction, &studypositives[1]);
-	//DXMathHelper::xmfloat3_copy(&t3D->volumedata.depth_direction, &studypositives[2]);
+	//TRM::DXMathHelper::xmfloat3_copy(&t3D->volumedata.column_direction, &studypositives[0]);
+	//TRM::DXMathHelper::xmfloat3_copy(&t3D->volumedata.row_direction, &studypositives[1]);
+	//TRM::DXMathHelper::xmfloat3_copy(&t3D->volumedata.depth_direction, &studypositives[2]);
 	if (!model->Texturespace_Modelspace_Handedness_IsOpposite()) {
-		positives[1] = DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0);
-		studypositives[1] = DXMathHelper::xmfloat3_component_multiply(studypositives[1], -1.0);
+		positives[1] = TRM::DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0);
+		studypositives[1] = TRM::DXMathHelper::xmfloat3_component_multiply(studypositives[1], -1.0);
 	}
 
 	this->views[Anatomic_Orientation::Axial].Set(zero, positives[2], positives[1]);
 
-	this->views[Anatomic_Orientation::Coronal].Set(zero, DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0), positives[2]);
+	this->views[Anatomic_Orientation::Coronal].Set(zero, TRM::DXMathHelper::xmfloat3_component_multiply(positives[1], -1.0), positives[2]);
 
 	this->views[Anatomic_Orientation::Sagittal].Set(zero, positives[0], positives[2]);
 
 	this->views[Anatomic_Orientation::Default].Set(zero, studypositives[2], studypositives[1]);
 
-	this->views[Anatomic_Orientation::Bottom].Set(zero, studypositives[1], DXMathHelper::xmfloat3_component_multiply(studypositives[2], -1.0));
+	this->views[Anatomic_Orientation::Bottom].Set(zero, studypositives[1], TRM::DXMathHelper::xmfloat3_component_multiply(studypositives[2], -1.0));
 
 	this->views[Anatomic_Orientation::Side].Set(zero, studypositives[0], studypositives[1]);
 }

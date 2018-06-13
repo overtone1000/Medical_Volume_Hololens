@@ -76,7 +76,7 @@ void SpatialManipulable::Update(PerspectiveTransform* head_perspective, long lon
 		{
 			TRM::Output::debug("Attached to head. Initializing.");
 			
-			distance_from_head = DXMathHelper::xmfloat3_length(DXMathHelper::xmfloat3_component_subtract(tp.position, head_perspective->GetOrigin()));
+			distance_from_head = TRM::DXMathHelper::xmfloat3_length(TRM::DXMathHelper::xmfloat3_component_subtract(tp.position, head_perspective->GetOrigin()));
 			
 			//tp.inherent_model_rotation.SetInherentRotationFromPerspective(pt->GetOrigin(), pt->GetForward(), pt->GetUp());
 			//tp.inherent_model_rotation.Set(pt->GetOrigin(), pt->GetForward(), pt->GetUp());
@@ -105,8 +105,8 @@ void SpatialManipulable::Update(PerspectiveTransform* head_perspective, long lon
 void SpatialManipulable::Rotate(XMFLOAT3 roll_pitch_yaw)
 {
 	rotation_mutex.lock();
-	roll_pitch_yaw = DXMathHelper::xmfloat3_component_multiply(roll_pitch_yaw, rotation_coefficient);
-	rotation_component_vector=DXMathHelper::xmfloat3_component_add(roll_pitch_yaw, rotation_component_vector);
+	roll_pitch_yaw = TRM::DXMathHelper::xmfloat3_component_multiply(roll_pitch_yaw, rotation_coefficient);
+	rotation_component_vector=TRM::DXMathHelper::xmfloat3_component_add(roll_pitch_yaw, rotation_component_vector);
 	rotation_needed = true;
 	rotation_mutex.unlock();
 }

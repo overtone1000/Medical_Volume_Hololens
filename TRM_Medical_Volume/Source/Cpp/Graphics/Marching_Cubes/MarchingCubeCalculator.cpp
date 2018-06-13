@@ -444,25 +444,25 @@ XMFLOAT3 MarchingCubeCalculator::EdgeNormal(int EdgeIndex, double ThresholdValue
 		vec[0] = { (float)(dFdy / dFdx), -1, 0 }; //+y
 		vec[1] = { (float)(dFdz / dFdx), 0, -1 }; //+z
 			//+y cross +z is +x
-		DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
-		retvec = DXMathHelper::xmfloat3_component_multiply(retvec, -dFdx);
+		TRM::TRM::DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
+		retvec = TRM::TRM::DXMathHelper::xmfloat3_component_multiply(retvec, -dFdx);
 		break;
 	case 1: case 3: case 9: case 10: //base y
 		vec[0] = { 0, (float)(dFdz / dFdy), -1 }; //+z
 		vec[1] = { -1, (float)(dFdx / dFdy), 0 }; //+x
 			//+z cross +x is +y
-		DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
-		retvec = DXMathHelper::xmfloat3_component_multiply(retvec, -dFdy);
+		TRM::TRM::DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
+		retvec = TRM::TRM::DXMathHelper::xmfloat3_component_multiply(retvec, -dFdy);
 		break;
 	case 2: case 4: case 6: case 7: //base z
 		vec[0] = { -1, 0, (float)(dFdx / dFdz) }; //+x
 		vec[1] = { 0, -1, (float)(dFdy / dFdz) }; //+y
 			//+x cross +y is +z
-		DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
-		retvec = DXMathHelper::xmfloat3_component_multiply(retvec, -dFdz);
+		TRM::TRM::DXMathHelper::xmfloat3_cross(vec[0], vec[1], &retvec);
+		retvec = TRM::TRM::DXMathHelper::xmfloat3_component_multiply(retvec, -dFdz);
 		break;
 	}
 
-	retvec = DXMathHelper::xmfloat3_norm(retvec);
+	retvec = TRM::TRM::DXMathHelper::xmfloat3_norm(retvec);
 	return retvec;
 }

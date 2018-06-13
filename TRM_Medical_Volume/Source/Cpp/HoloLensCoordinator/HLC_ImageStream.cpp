@@ -1,7 +1,8 @@
 #include "HLC_ImageStream.h"
 
 HLC_ImageStream::HLC_ImageStream():
-	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_NONE)
+	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK),
+	texture_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK)
 {
 	
 }
@@ -111,25 +112,39 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 		tri_mesh.Clear();
 
 		std::vector<VertexType_col> vertices;
+		std::vector<VertexType_tex> vertices_tex;
 		std::vector<unsigned long> indices;
 
 		VertexType_col vert;
+		VertexType_tex vert_tex;
 
 		vert.color = XMFLOAT4(1, 0, 0, 1);
+		vert_tex.tex = XMFLOAT2(0, 0);
 		vert.position = XMFLOAT3(0, 0, 0);
+		vert_tex.position = vert.position;
 		vertices.push_back(vert);
+		vertices_tex.push_back(vert_tex);
 
 		vert.color = XMFLOAT4(0, 1, 0, 1);
+		vert_tex.tex = XMFLOAT2(1, 0);
 		vert.position = XMFLOAT3(image_width, 0, 0);
+		vert_tex.position = vert.position;
 		vertices.push_back(vert);
+		vertices_tex.push_back(vert_tex);
 
 		vert.color = XMFLOAT4(0, 0, 1, 1);
+		vert_tex.tex = XMFLOAT2(0, 1);
 		vert.position = XMFLOAT3(0, image_height, 0);
+		vert_tex.position = vert.position;
 		vertices.push_back(vert);
+		vertices_tex.push_back(vert_tex);
 
 		vert.color = XMFLOAT4(1, 1, 1, 1);
+		vert_tex.tex = XMFLOAT2(1, 1);
 		vert.position = XMFLOAT3(image_width, image_height, 0);
+		vert_tex.position = vert.position;
 		vertices.push_back(vert);
+		vertices_tex.push_back(vert_tex);
 
 		indices.push_back(0);
 		indices.push_back(1);
@@ -139,6 +154,7 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 		indices.push_back(3);
 
 		tri_mesh.Update(device, vertices, indices);
+		texture_mesh.Update(device, vertices_tex, indices);
 		update_mesh_flag = false;
 	}
 }

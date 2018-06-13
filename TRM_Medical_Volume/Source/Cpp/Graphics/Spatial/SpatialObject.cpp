@@ -58,7 +58,7 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 		params.head_view_when_positioned = *head_perspective;
 
 		//Change this so that it doesn't rotate with the head. This has the problem of using head_to_object before it's updated, but this will just cause a little lag.
-		params.head_view_when_positioned.Set(head_perspective->GetOrigin(), HeadToObject(), DXMathHelper::xmfloat3_component_multiply(DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
+		params.head_view_when_positioned.Set(head_perspective->GetOrigin(), HeadToObject(), TRM::DXMathHelper::xmfloat3_component_multiply(TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
 		transitioner.Update_ChangeFinalState(&params);
 	}
 
@@ -85,12 +85,12 @@ void SpatialObject::UpdateCurrentTime(long long  currenttime, PerspectiveTransfo
 			return;
 		}
 
-		//TRM::Output::debug("Orientation Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
-		//TRM::Output::debug("Orientation Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
-		//TRM::Output::debug("Camera Forward: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
-		//TRM::Output::debug("Camera Up: " + DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
+		//TRM::Output::debug("Orientation Forward: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.forward));
+		//TRM::Output::debug("Orientation Up: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.inherent_model_rotation.up));
+		//TRM::Output::debug("Camera Forward: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.camera.forward));
+		//TRM::Output::debug("Camera Up: " + TRM::DXMathHelper::xmfloat3_tostring(current_state.transform.camera.up));
 
-		XMFLOAT3 inverse_center = DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
+		XMFLOAT3 inverse_center = TRM::DXMathHelper::xmfloat3_component_multiply(object_center, -1.0f);
 
 		const XMMATRIX translation_to_modelcenter = XMMatrixTranslationFromVector(XMLoadFloat3(&(inverse_center)));
 		const XMMATRIX worldTranslation = XMMatrixTranslationFromVector(XMLoadFloat3(&(current_transition_state.transform.position)));
@@ -157,7 +157,7 @@ XMFLOAT3 SpatialObject::GetNextPosition()
 
 void SpatialObject::UpdateHeadToObject(XMFLOAT3 head_position)
 {
-	head_to_object = DXMathHelper::xmfloat3_component_subtract(current_transition_state.transform.position, head_position);
+	head_to_object = TRM::DXMathHelper::xmfloat3_component_subtract(current_transition_state.transform.position, head_position);
 }
 
 XMFLOAT3 SpatialObject::HeadToObject()

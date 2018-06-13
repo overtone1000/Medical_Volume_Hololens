@@ -133,7 +133,7 @@ XMFLOAT3 SpatialModel::Voxelspace_to_Texturespace(XMFLOAT3 voxelspace_vector)
 {
 	//TRM::Output::debug("Transform parameters for Voxelspace_To_Texturespace is defined but not checked.");
 
-	//return DXMathHelper::Transform(voxelspace_vector, &Voxelspace_to_Texturespace_Transform);
+	//return TRM::DXMathHelper::Transform(voxelspace_vector, &Voxelspace_to_Texturespace_Transform);
 
 	XMFLOAT3 retval;
 	//Must add 0.5 to each component to point to the center of the voxel, since
@@ -165,17 +165,17 @@ DirectX::XMMATRIX SpatialModel::CreateLinearTransform(XMFLOAT3 from_origin,
 	DirectX::XMFLOAT4X4 retval;
 
 	float from_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_origin, from_orig_f);
+	TRM::DXMathHelper::xmfloat3_to_float3(from_origin, from_orig_f);
 	float from_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(from_dimensions, from_dim_f);
+	TRM::DXMathHelper::xmfloat3_to_float3(from_dimensions, from_dim_f);
 	float to_orig_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_origin, to_orig_f);
+	TRM::DXMathHelper::xmfloat3_to_float3(to_origin, to_orig_f);
 	float to_dim_f[3];
-	DXMathHelper::xmfloat3_to_float3(to_dimensions, to_dim_f);
+	TRM::DXMathHelper::xmfloat3_to_float3(to_dimensions, to_dim_f);
 	float from_to_to_norm_f[3][3];
 	for (int n = 0; n <= 2; n++)
 	{
-		DXMathHelper::xmfloat3_to_float3(from_to_to_normals[n], from_to_to_norm_f[n]);
+		TRM::DXMathHelper::xmfloat3_to_float3(from_to_to_normals[n], from_to_to_norm_f[n]);
 	}
 
 	for (int col = 0; col <= 3; col++)

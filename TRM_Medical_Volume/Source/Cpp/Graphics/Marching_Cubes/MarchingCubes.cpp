@@ -220,7 +220,7 @@ MarchingCubeCases::FullCase MarchingCubes::Build_bruteforce(ID3D11Device * dev, 
 								Vertex_MC thisvert;
 								//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 								thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
-								thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
+								thisvert.pos = TRM::DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 								//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
 								thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
 								thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);
@@ -807,7 +807,7 @@ void MarchingCubes::ProcessCubes_Background()
 							Vertex_MC thisvert;
 							//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
-							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
+							thisvert.pos = TRM::DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
 							thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
 							thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);
@@ -988,7 +988,7 @@ void MarchingCubes::ProcessCubes_Background_Fancy()
 							Vertex_MC thisvert;
 							//thisvert.col = XMFLOAT4(1, 1, 1, 1);
 							thisvert.pos = XMFLOAT3(i3D.x(), i3D.y(), i3D.z());
-							thisvert.pos = DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
+							thisvert.pos = TRM::DXMathHelper::xmfloat3_component_add(thisvert.pos, mc_calculator.EdgeLocation(m, isosurface_value));
 							//thisvert.pos = mv->Voxelspace_to_Modelspace(thisvert.pos);
 							thisvert.pos = mv->model->Voxelspace_to_Texturespace(thisvert.pos);
 							thisvert.pos = mv->model->Texturespace_to_Modelspace(thisvert.pos);

@@ -8,7 +8,7 @@
 #include "Mfplay.h"
 #include "Mfreadwrite.h"
 #include "Mferror.h"
-#include "..\D3D\dxmathhelper.h"
+#include "..\D3D\TRM_D3D.h"
 //#include "ImageStream_TCPConstants2.h"
 #include "Propvarutil.h"
 #include "map"

@@ -53,8 +53,8 @@ void CameraClass::SetView(float distance, XMFLOAT3 focalpoint, float Pitch, floa
 	sumrotation = XMMatrixMultiply(rotations[2], sumrotation);
 
 	//Perform rotation before moving away from the origin
-	XMFLOAT3 v_rotated = DXMathHelper::Transform(v_displaced, &sumrotation);
-	XMFLOAT3 v_up_rotated = DXMathHelper::Transform(v_up, &sumrotation);
+	XMFLOAT3 v_rotated = TRM::DXMathHelper::Transform(v_displaced, &sumrotation);
+	XMFLOAT3 v_up_rotated = TRM::DXMathHelper::Transform(v_up, &sumrotation);
 	//XMVECTOR v_rotated_v = XMVector3Rotate(v_displaced_v, sumrotation);
 	//XMFLOAT3 v_rotated;
 	//XMStoreFloat3(&v_rotated, v_rotated_v);
@@ -63,7 +63,7 @@ void CameraClass::SetView(float distance, XMFLOAT3 focalpoint, float Pitch, floa
 	//XMVECTOR v_up_rotated_v = XMVector3Rotate(v_up_v, quaternion);
 
 	//Now for the final camera position
-	XMFLOAT3 v_position = DXMathHelper::xmfloat3_component_add(v_rotated, focalpoint);
+	XMFLOAT3 v_position = TRM::DXMathHelper::xmfloat3_component_add(v_rotated, focalpoint);
 
 	// Setup the vector that points upwards.
 	

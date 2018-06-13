@@ -5,7 +5,7 @@
 #include "..\Network\UDP.h"
 
 //now include DXMathHelper, which includes d3d11.h, which includes windows.h, which includes winsock.h
-#include "..\Graphics\D3D\DXMathHelper.h"
+#include "..\Graphics\D3D\TRM_D3D.h"
 
 #include "..\Graphics\MediaFoundation\MF_Grabber.h"
 #include "thread"

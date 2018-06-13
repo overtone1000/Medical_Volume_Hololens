@@ -158,7 +158,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\DCMTK\DCMTK_Operations.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\kdtree.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeCalculator.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeCases.h" />
@@ -185,7 +185,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\kdtree.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>

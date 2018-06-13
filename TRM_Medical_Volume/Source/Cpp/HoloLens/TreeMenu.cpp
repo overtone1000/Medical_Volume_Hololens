@@ -212,7 +212,7 @@ void MenuNode::Update(long long currenttime, SpatialObject* parent_anchor, Persp
 		//new_forward_f3 = XMFLOAT3(0, 0, 1);
 		//head_position_f3 = XMFLOAT3(0, 0, 0);
 		
-		new_model_pt.Set(head_position_f3, new_forward_f3, DXMathHelper::Constants::RightHandedCoordinateSystem::up);
+		new_model_pt.Set(head_position_f3, new_forward_f3, TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::up);
 		
 		//new_model_pt.Set(head_position_f3, new_forward_f3, headview->GetUp());
 		
@@ -528,7 +528,7 @@ void OriginNode::Update(long long currenttime, PerspectiveTransform * headview)
 		//float distance_to_anchor;
 		//XMStoreFloat(&distance_to_anchor, length);
 
-		float distance_to_anchor = DXMathHelper::xmfloat3_length(anchor->HeadToObject());
+		float distance_to_anchor = TRM::DXMathHelper::xmfloat3_length(anchor->HeadToObject());
 
 		for (auto it = children.begin(); it != children.end(); it++)
 		{

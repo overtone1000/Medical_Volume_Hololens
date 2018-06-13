@@ -208,8 +208,8 @@ void Medical_Volume_Hololens::SetOrientation(DirectX::XMFLOAT3 new_position, Ana
 	DirectX::XMFLOAT3 head_up = DirectX::XMFLOAT3(u.x, u.y, u.z);
 
 	PerspectiveTransform orientation_view = GetOrientationView(orientation);
-	TRM::Output::debug("Provided forward orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.GetForward()));
-	TRM::Output::debug("Provided up orientation view: " + DXMathHelper::xmfloat3_tostring(orientation_view.GetUp()));
+	TRM::Output::debug("Provided forward orientation view: " + TRM::DXMathHelper::xmfloat3_tostring(orientation_view.GetForward()));
+	TRM::Output::debug("Provided up orientation view: " + TRM::DXMathHelper::xmfloat3_tostring(orientation_view.GetUp()));
 
 	Transform_Transition::TransformParameters transform;
 	transform.position = new_position;
@@ -900,7 +900,7 @@ void Medical_Volume_Hololens::Update(ID3D11Device* device, HolographicFrame^ new
 		HolographicCameraRenderingParameters^ renderingParameters = holographicFrame->GetRenderingParameters(cameraPose);
 
 		float3 focuspoint;
-		XMFLOAT3 focuspointXM = DXMathHelper::xmfloat3_component_add(model->GetObjectCenter(), model->GetNextPosition());
+		XMFLOAT3 focuspointXM = TRM::DXMathHelper::xmfloat3_component_add(model->GetObjectCenter(), model->GetNextPosition());
 		focuspoint.x = focuspointXM.x;
 		focuspoint.y = focuspointXM.y;
 		focuspoint.z = focuspointXM.z;

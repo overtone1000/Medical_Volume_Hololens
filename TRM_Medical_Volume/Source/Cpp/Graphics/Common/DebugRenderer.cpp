@@ -22,17 +22,17 @@ void DebugRenderer::AddCursor(XMFLOAT3 position, float size, XMFLOAT4 color)
 
 	VertexType_col vert;
 	vert.color = color;
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(-size, 0, 0));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(-size, 0, 0));
 	vertices.push_back(vert);
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(size, 0, 0));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(size, 0, 0));
 	vertices.push_back(vert);
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, -size, 0));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, -size, 0));
 	vertices.push_back(vert);
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, size, 0));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, size, 0));
 	vertices.push_back(vert);
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, 0, -size));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, 0, -size));
 	vertices.push_back(vert);
-	vert.position = DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, 0, size));
+	vert.position = TRM::DXMathHelper::xmfloat3_component_add(position, XMFLOAT3(0, 0, size));
 	vertices.push_back(vert);
 
 	indices.push_back(startcount);

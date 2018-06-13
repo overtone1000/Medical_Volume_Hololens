@@ -231,7 +231,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, SpatialObje
 	//XMStoreFloat3(&new_position_xm3, new_position);
 
 	PerspectiveTransform pseudo_headview;
-	pseudo_headview.Set(headview->GetOrigin(), parent_anchor->HeadToObject(), DXMathHelper::xmfloat3_component_multiply(DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f)); //Buttons shouldn't rotate with the user's head. This should probably be a generalized feature of spatial objects instead of a little hack right here.
+	pseudo_headview.Set(headview->GetOrigin(), parent_anchor->HeadToObject(), TRM::DXMathHelper::xmfloat3_component_multiply(TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f)); //Buttons shouldn't rotate with the user's head. This should probably be a generalized feature of spatial objects instead of a little hack right here.
 
 	Transform_Transition::TransformParameters tp;
 	tp.position = button_position;
@@ -259,7 +259,7 @@ void Button::Update(long long currenttime, XMFLOAT3 button_position, SpatialObje
 	right_xmf3.x *= 0.5;
 	right_xmf3.y *= 0.5;
 	right_xmf3.z *= 0.5;
-	XMFLOAT3 final_position = DXMathHelper::xmfloat3_component_add(new_position_xm3, right_xmf3);
+	XMFLOAT3 final_position = TRM::DXMathHelper::xmfloat3_component_add(new_position_xm3, right_xmf3);
 	
 	SpatialObject::SetPosition_NoTransition(final_position);
 	SpatialObject::UpdateCurrentTime(currenttime);

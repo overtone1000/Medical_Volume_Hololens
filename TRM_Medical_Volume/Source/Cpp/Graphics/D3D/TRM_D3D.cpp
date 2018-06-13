@@ -1,13 +1,13 @@
 
-#include "DXMathHelper.h"
+#include "TRM_D3D.h"
 
-bool DXMathHelper::float_equal(float val1, float val2, float epsilon)
+bool TRM::DXMathHelper::float_equal(float val1, float val2, float epsilon)
 {
 	return abs(val1 - val2) < epsilon;
 }
 
 /*
-bool DXMathHelper::vectors_equal(float* v1, float* v2, float epsilon, int dimensions)
+bool TRM::DXMathHelper::vectors_equal(float* v1, float* v2, float epsilon, int dimensions)
 {
 	for (int n = 0; n < dimensions; n++)
 	{
@@ -17,7 +17,7 @@ bool DXMathHelper::vectors_equal(float* v1, float* v2, float epsilon, int dimens
 }
 */
 
-bool DXMathHelper::xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon)
+bool TRM::DXMathHelper::xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon)
 {
 	XMVECTOR vv1 = XMLoadFloat3(&v1);
 	XMVECTOR vv2 = XMLoadFloat3(&v2);
@@ -29,13 +29,13 @@ bool DXMathHelper::xmfloat3_equal(XMFLOAT3 v1, XMFLOAT3 v2, float epsilon)
 	return res_int.x && res_int.y && res_int.z;
 }
 
-void DXMathHelper::xmfloat3_copy(XMFLOAT3* from, XMFLOAT3 * to)
+void TRM::DXMathHelper::xmfloat3_copy(XMFLOAT3* from, XMFLOAT3 * to)
 {
 	XMVECTOR from_v = XMLoadFloat3(from);
 	XMStoreFloat3(to, from_v);
 }
 
-void DXMathHelper::xmfloat3_cross(XMFLOAT3 v1, XMFLOAT3 v2, XMFLOAT3 *return_vector)
+void TRM::DXMathHelper::xmfloat3_cross(XMFLOAT3 v1, XMFLOAT3 v2, XMFLOAT3 *return_vector)
 {
 	XMVECTOR vv1 = XMLoadFloat3(&v1);
 	XMVECTOR vv2 = XMLoadFloat3(&v2);
@@ -43,7 +43,7 @@ void DXMathHelper::xmfloat3_cross(XMFLOAT3 v1, XMFLOAT3 v2, XMFLOAT3 *return_vec
 	XMStoreFloat3(return_vector, result);
 }
 
-float DXMathHelper::xmfloat3_dot(XMFLOAT3 v1, XMFLOAT3 v2)
+float TRM::DXMathHelper::xmfloat3_dot(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	float retval;
 	XMVECTOR vv1 = XMLoadFloat3(&v1);
@@ -53,7 +53,7 @@ float DXMathHelper::xmfloat3_dot(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-float DXMathHelper::xmfloat3_anglebetween(XMFLOAT3 v1, XMFLOAT3 v2)
+float TRM::DXMathHelper::xmfloat3_anglebetween(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	XMVECTOR vv1 = XMLoadFloat3(&v1);
 	XMVector3Normalize(vv1);
@@ -65,7 +65,7 @@ float DXMathHelper::xmfloat3_anglebetween(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-float DXMathHelper::xmfloat3_length(XMFLOAT3 v)
+float TRM::DXMathHelper::xmfloat3_length(XMFLOAT3 v)
 {
 	float retval;
 	XMVECTOR vv = XMLoadFloat3(&v);
@@ -74,7 +74,7 @@ float DXMathHelper::xmfloat3_length(XMFLOAT3 v)
 	return retval;
 }
 
-std::string DXMathHelper::xmfloat3_tostring(XMFLOAT3 v)
+std::string TRM::DXMathHelper::xmfloat3_tostring(XMFLOAT3 v)
 {
 	std::string retval = "";
 	retval+=TRM::Strings::tostring(v.x);
@@ -86,7 +86,7 @@ std::string DXMathHelper::xmfloat3_tostring(XMFLOAT3 v)
 
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_rotate(XMFLOAT3 rotate_0, XMFLOAT3 origin, XMFLOAT3 axis, float angle)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_rotate(XMFLOAT3 rotate_0, XMFLOAT3 origin, XMFLOAT3 axis, float angle)
 {
 	XMFLOAT3 torotate = xmfloat3_component_subtract(rotate_0, origin);
 	XMVECTOR torotate_v= XMLoadFloat3(&torotate);
@@ -98,7 +98,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_rotate(XMFLOAT3 rotate_0, XMFLOAT3 origin, XMFLO
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_norm(XMFLOAT3 v)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_norm(XMFLOAT3 v)
 {
 	XMFLOAT3 retval;
 	XMVECTOR vv = XMLoadFloat3(&v);
@@ -107,7 +107,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_norm(XMFLOAT3 v)
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, XMFLOAT3 v2)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	XMFLOAT3 retval;
 	retval.x = v1.x + v2.x;
@@ -116,7 +116,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, XMFLOAT3 v2)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	XMFLOAT3 retval;
 	retval.x = v1.x - v2.x;
@@ -125,7 +125,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, XMFLOAT3 v2)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	XMFLOAT3 retval;
 	retval.x = v1.x * v2.x;
@@ -134,7 +134,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, XMFLOAT3 v2)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, XMFLOAT3 v2)
 {
 	XMFLOAT3 retval;
 	retval.x = v1.x / v2.x;
@@ -143,7 +143,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, XMFLOAT3 v2)
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_average(XMFLOAT3 v1, XMFLOAT3 v2, float fraction)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_average(XMFLOAT3 v1, XMFLOAT3 v2, float fraction)
 {
 	XMFLOAT3 retval;
 	retval.x = v2.x*fraction + v1.x*(1 - fraction);
@@ -152,7 +152,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_average(XMFLOAT3 v1, XMFLOAT3 v2, floa
 	return retval;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, float f)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, float f)
 {
 	v1.x += f;
 	v1.y += f;
@@ -160,7 +160,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_add(XMFLOAT3 v1, float f)
 	return v1;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, float f)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, float f)
 {
 	v1.x -= f;
 	v1.y -= f;
@@ -168,7 +168,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_subtract(XMFLOAT3 v1, float f)
 	return v1;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, float f)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, float f)
 {
 	v1.x *= f;
 	v1.y *= f;
@@ -176,7 +176,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_multiply(XMFLOAT3 v1, float f)
 	return v1;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, float f)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, float f)
 {
 	v1.x /= f;
 	v1.y /= f;
@@ -184,7 +184,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_component_divide(XMFLOAT3 v1, float f)
 	return v1;
 }
 
-XMFLOAT3 DXMathHelper::xmfloat3_lerp(XMFLOAT3 start, XMFLOAT3 end, float along)
+XMFLOAT3 TRM::DXMathHelper::xmfloat3_lerp(XMFLOAT3 start, XMFLOAT3 end, float along)
 {
 	return XMFLOAT3(
 		along*end.x + (1.0f - along)*start.x,
@@ -192,7 +192,7 @@ XMFLOAT3 DXMathHelper::xmfloat3_lerp(XMFLOAT3 start, XMFLOAT3 end, float along)
 		along*end.z + (1.0f - along)*start.z);
 }
 
-XMFLOAT4X4 DXMathHelper::xmfloat4X4_inverse(XMFLOAT4X4 m)
+XMFLOAT4X4 TRM::DXMathHelper::xmfloat4X4_inverse(XMFLOAT4X4 m)
 {
 	XMFLOAT4X4 retval;
 	XMMATRIX in;
@@ -202,14 +202,14 @@ XMFLOAT4X4 DXMathHelper::xmfloat4X4_inverse(XMFLOAT4X4 m)
 	return retval;
 }
 
-void DXMathHelper::xmfloat3_to_float3(XMFLOAT3 v, float* outval)
+void TRM::DXMathHelper::xmfloat3_to_float3(XMFLOAT3 v, float* outval)
 {
 	outval[0] = v.x;
 	outval[1] = v.y;
 	outval[2] = v.z;
 }
 
-XMFLOAT3 DXMathHelper::Transform(XMFLOAT3 from_vector, XMMATRIX* transform)
+XMFLOAT3 TRM::DXMathHelper::Transform(XMFLOAT3 from_vector, XMMATRIX* transform)
 {
 	XMVECTOR multvec = XMLoadFloat3(&from_vector);
 	multvec.m128_f32[3] = 1.0;
@@ -219,7 +219,7 @@ XMFLOAT3 DXMathHelper::Transform(XMFLOAT3 from_vector, XMMATRIX* transform)
 	return retval;
 }
 
-float DXMathHelper::PointPlaneDistance(XMFLOAT3 v, XMFLOAT3 plane_p[3])
+float TRM::DXMathHelper::PointPlaneDistance(XMFLOAT3 v, XMFLOAT3 plane_p[3])
 {
 	XMVECTOR plane[3];
 	for (int n = 0; n <= 2; n++)
@@ -234,7 +234,7 @@ float DXMathHelper::PointPlaneDistance(XMFLOAT3 v, XMFLOAT3 plane_p[3])
 	return retval;
 }
 
-bool DXMathHelper::LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane_p[3], XMFLOAT3* result)
+bool TRM::DXMathHelper::LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane_p[3], XMFLOAT3* result)
 {
 	/*
 	//Solution stolen straight from wikipedia at https://en.wikipedia.org/wiki/Line%E2%80%93plane_intersection

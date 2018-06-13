@@ -204,7 +204,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.cpp">
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
   </ItemGroup>
@@ -383,7 +383,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h">
       <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\DXMathHelper.h">
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h">
       <Filter>TRM</Filter>
     </ClInclude>
   </ItemGroup>

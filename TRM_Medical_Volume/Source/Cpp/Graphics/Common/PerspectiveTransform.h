@@ -2,7 +2,7 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
-#include "..\D3D\DXMathHelper.h"
+#include "..\D3D\TRM_D3D.h"
 
 using namespace DirectX;
 
@@ -19,9 +19,9 @@ public:
 	*/
 private:
 	static const XMVECTOR zero;
-	XMFLOAT3 perspective_origin = DXMathHelper::Constants::Universal::origin;
-	XMFLOAT3 forward = DXMathHelper::Constants::RightHandedCoordinateSystem::forward;
-	XMFLOAT3 up = DXMathHelper::Constants::RightHandedCoordinateSystem::up;
+	XMFLOAT3 perspective_origin = TRM::DXMathHelper::Constants::Universal::origin;
+	XMFLOAT3 forward = TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::forward;
+	XMFLOAT3 up = TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::up;
 	XMMATRIX perspectiveTransform=XMMatrixIdentity();
 	XMMATRIX inverse_PerspectiveTransform = XMMatrixIdentity();
 	XMMATRIX rotationTransform = XMMatrixIdentity();

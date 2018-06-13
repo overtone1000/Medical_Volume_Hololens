@@ -2,7 +2,7 @@
 #define _CAMERACLASS_H_
 
 #include <directxmath.h>
-#include "DXMathHelper.h"
+#include "TRM_D3D.h"
 #include "..\Common\TRM.h"
 using namespace DirectX;
 

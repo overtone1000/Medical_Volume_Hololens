@@ -2,7 +2,7 @@
 
 #include "d3d11.h"
 #include "ProjectIncludes.h"
-#include "..\Graphics\D3D\DXMathHelper.h"
+#include "..\Graphics\D3D\TRM_D3D.h"
 
 
 using namespace WindowsHolographicCodeSamples;

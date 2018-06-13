@@ -118,12 +118,12 @@ void Panel::Define_Voxelspace_to_Modelspace_Transform()
 
 XMFLOAT3 Panel::Modelspace_to_Texturespace(XMFLOAT3 realspace_vector)
 {
-	return DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
+	return TRM::DXMathHelper::Transform(realspace_vector, &stransforms_for_DXfunctions.modelToTexturespace);
 }
 
 XMFLOAT3 Panel::Texturespace_to_Modelspace(XMFLOAT3 texturespace_vector)
 {
-	return DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
+	return TRM::DXMathHelper::Transform(texturespace_vector, &stransforms_for_DXfunctions.textureToModelspace);
 }
 
 XMFLOAT3 Panel::Voxelspace_to_Modelspace(XMFLOAT3 voxelspace_vector)

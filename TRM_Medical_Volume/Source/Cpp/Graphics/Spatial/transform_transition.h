@@ -2,7 +2,7 @@
 
 #include <d3d11.h>
 #include <DirectXMath.h>
-#include "..\D3D\DXMathHelper.h"
+#include "..\D3D\TRM_D3D.h"
 #include "..\Common\PerspectiveTransform.h"
 
 using namespace DirectX;

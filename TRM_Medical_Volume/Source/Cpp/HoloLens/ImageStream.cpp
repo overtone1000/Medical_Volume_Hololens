@@ -210,7 +210,7 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 
 	if (face_me_flag)
 	{
-		PerspectiveTransform pseudo_head(head_perspective->GetOrigin(), model.HeadToObject(), DXMathHelper::xmfloat3_component_multiply(DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
+		PerspectiveTransform pseudo_head(head_perspective->GetOrigin(), model.HeadToObject(), TRM::DXMathHelper::xmfloat3_component_multiply(TRM::DXMathHelper::Constants::RightHandedCoordinateSystem::up,-1.0f));
 		SetOrientation(&pseudo_head, currenttime);
 		face_me_flag = false;
 	}
@@ -221,14 +221,14 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 	
 
 	//This successfully positions the cursor 2 meters in front of the user when using the shader that ignores model-to-world space transform.
-	//XMFLOAT3 cursorpos = DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
+	//XMFLOAT3 cursorpos = TRM::DXMathHelper::xmfloat3_component_add(camera_position, camera_direction);
 	
 	//This successfully positions the cursor 2 meters in front of the model when using the shader the performs model-to-world transform
 	//XMFLOAT3 cursorpos = XMFLOAT3(0, 0, 2);
 
 	/*
 	debug_renderer.AddCursor(cursorpos, 0.05, XMFLOAT4(1, 0, 0, 1));
-	XMFLOAT3 testcursorpos = DXMathHelper::xmfloat3_component_add(camera_position, XMFLOAT3(0,0,1));
+	XMFLOAT3 testcursorpos = TRM::DXMathHelper::xmfloat3_component_add(camera_position, XMFLOAT3(0,0,1));
 	debug_renderer.AddCursor(testcursorpos, 0.05, XMFLOAT4(0, 1, 0, 1));
 	std::vector<XMFLOAT3> curve;
 	curve.push_back(cursorpos);
