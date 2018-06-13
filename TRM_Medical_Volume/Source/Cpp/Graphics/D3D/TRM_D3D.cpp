@@ -298,3 +298,156 @@ bool TRM::DXMathHelper::LinePlaneIntersection(XMFLOAT3 line_p[2], XMFLOAT3 plane
 	return true;
 
 }
+
+bool TRM::D3D::Textures::Create2DTextureFromFile(ID3D11Device * device, std::wstring filename, ID3D11Texture2D ** texture, ID3D11ShaderResourceView ** resourceview)
+{
+	IWICImagingFactory *pFactory = nullptr;
+	IWICBitmapDecoder *pDecoder = nullptr;
+	IWICBitmapFrameDecode* pFrame = nullptr;
+	WICPixelFormatGUID format;
+
+	HRESULT hr;
+
+	hr = CoCreateInstance(
+		CLSID_WICImagingFactory,
+		NULL,
+		CLSCTX_INPROC_SERVER,
+		IID_IWICImagingFactory,
+		(LPVOID*)&pFactory
+	);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't create imaging factory.");
+		return false;
+	}
+
+	hr = pFactory->CreateDecoderFromFilename(
+		filename.c_str(),
+		NULL,
+		GENERIC_READ,
+		WICDecodeMetadataCacheOnDemand,
+		&pDecoder);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't decode file.");
+		return false;
+	}
+
+	hr = pDecoder->GetFrame(
+		NULL,
+		&pFrame);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't get frame from decoder.");
+		return false;
+	}
+
+	hr = pFrame->GetPixelFormat(&format);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't get pixel format.");
+		return false;
+	}
+
+	DXGI_FORMAT dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	unsigned int bytespp = 16;
+
+	if (format == GUID_WICPixelFormat128bppRGBAFloat)
+	{
+		dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
+		bytespp = 16;
+	}
+	else if (format == GUID_WICPixelFormat96bppRGBFloat)
+	{
+		dxgiform = DXGI_FORMAT_R32G32B32_FLOAT;
+		bytespp = 12;
+	}
+	else if (format == GUID_WICPixelFormat24bppBGR)
+	{
+		//BMPs made in paint are this
+		dxgiform = DXGI_FORMAT_R8G8B8A8_UNORM; //incorrect
+		bytespp = 4;
+	}
+	else if (format == GUID_WICPixelFormat32bppBGRA)
+	{
+		//PNGs made in paint are this
+		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
+		bytespp = 4;
+	}
+	else
+	{
+		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
+		bytespp = 4;
+		TRM::Output::debug("Unanticipated pixel format.");
+	}
+
+	D3D11_TEXTURE2D_DESC pDesc;
+	hr = pFrame->GetSize(&pDesc.Width, &pDesc.Height);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't get frame size.");
+		return false;
+	}
+
+	//pDesc.Width = 
+	//pDesc.Height = imagedata.height;
+	pDesc.MipLevels = 1;
+	pDesc.ArraySize = 1;
+	pDesc.Format = dxgiform;
+	pDesc.SampleDesc.Count = 1;
+	pDesc.SampleDesc.Quality = 0;
+	pDesc.Usage = D3D11_USAGE_IMMUTABLE;
+	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	pDesc.CPUAccessFlags = 0; //0 for no access
+	pDesc.MiscFlags = 0; //was 0 in old program
+
+
+							//UINT bytespervoxel = data.pixelsize; //not very elegant, may need to make image_data a class?
+							//UINT row_byte_pitch = data.width*bytespervoxel;
+							//UINT imagepitch = data.width*data.height*bytespervoxel;
+
+
+							//For immutable resources, pInitialData must be populated.
+	D3D11_SUBRESOURCE_DATA pInitialData[1];
+	pInitialData[0].SysMemPitch = bytespp*pDesc.Width;
+	pInitialData[0].SysMemSlicePitch = pInitialData[0].SysMemPitch*pDesc.Height;
+
+	unsigned char* init_data = new unsigned char[pInitialData[0].SysMemSlicePitch];
+
+	hr = pFrame->CopyPixels(NULL, pInitialData[0].SysMemPitch, pInitialData[0].SysMemSlicePitch, init_data);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't copy pixels to texture.");
+		return false;
+	}
+
+	//Set the pointer for the D3D11_SUBRESOURCE_DATA to the pixel data
+	pInitialData[0].pSysMem = init_data;
+
+	//Create the Texture2D resource
+	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, texture);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't create Texture2D.");
+		return false;
+	}
+
+	delete[] init_data;
+
+	// Setup the shader resource view description.
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
+	srvDesc.Format = pDesc.Format;
+	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MostDetailedMip = 0;
+	srvDesc.Texture2D.MipLevels = -1;
+
+	// Create the shader resource view for the texture.
+	res = device->CreateShaderResourceView(*texture, &srvDesc, resourceview);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't create texture resource view.");
+		return false;
+	}
+
+	return true;
+}

@@ -2,10 +2,10 @@
 
 #include "d3d11_1.h"
 #include "..\Common\TRM.h"
+#include "..\Graphics\D3D\TRM_D3D.h"
 #include "ShaderSet_Hololens.h"
 #include "ViewProjection.h"
 #include "..\Graphics\Spatial\IntersectableObject.h"
-#include "Wincodec.h" //For image processing for texture creation
 #include "..\Graphics\Common\Renderable.h"
 #include "ButtonTypes.h"
 

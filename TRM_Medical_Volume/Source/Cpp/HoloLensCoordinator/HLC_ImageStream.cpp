@@ -14,12 +14,27 @@ HLC_ImageStream::~HLC_ImageStream()
 
 void HLC_ImageStream::ReleaseResources()
 {
-
+	if (texture)
+	{
+		texture->Release();
+		texture = nullptr;
+	}
+	if (texture_resourceview)
+	{
+		texture_resourceview->Release();
+		texture = nullptr;
+	}
+	if (sampler)
+	{
+		sampler->Release();
+		sampler = nullptr;
+	}
 }
 
 bool HLC_ImageStream::Initialize(ID3D11Device* device)
 {
 
+	//Create color shaders
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
 	std::wstring ps_filename = dir+L"Color_PS.cso";
 	std::wstring vs_filename = dir+L"Color_VS.cso";
@@ -52,6 +67,64 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	{
 		return false;
 	}
+
+
+	//Create texture shaders
+	ps_filename = dir + L"Texture_PS.cso";
+	vs_filename = dir + L"Texture_VS.cso";
+
+	D3D11_INPUT_ELEMENT_DESC texture_input_description;
+	texture_input_description.SemanticName = "TEXCOORD";
+	texture_input_description.SemanticIndex = 0;
+	texture_input_description.Format = DXGI_FORMAT_R32G32_FLOAT;
+	texture_input_description.InputSlot = 0;
+	texture_input_description.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
+	texture_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	texture_input_description.InstanceDataStepRate = 0;
+
+	std::vector<D3D11_INPUT_ELEMENT_DESC> textureinputelements =
+	{
+		vertex_input_description,
+		texture_input_description
+	};
+
+	if (!texture_shader.Initialize(device, textureinputelements, ps_filename, vs_filename))
+	{
+		return false;
+	}
+
+	//Create sampler
+	D3D11_SAMPLER_DESC samplerDesc;
+	samplerDesc.Filter = D3D11_FILTER::D3D11_FILTER_MIN_MAG_MIP_LINEAR;
+	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
+	samplerDesc.MipLODBias = 0.0f;
+	samplerDesc.MaxAnisotropy = 1;
+	samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
+	samplerDesc.BorderColor[0] = 0;
+	samplerDesc.BorderColor[1] = 0;
+	samplerDesc.BorderColor[2] = 0;
+	samplerDesc.BorderColor[3] = 0;
+	samplerDesc.MinLOD = 0;
+	samplerDesc.MaxLOD = 0;
+
+	ID3D11SamplerState* retval;
+	device->CreateSamplerState(&samplerDesc, &retval);
+
+	//Create Texture from file
+	std::wstring image_file = dir + L"..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
+	bool result;
+	result = TRM::D3D::Textures::Create2DTextureFromFile(device, image_file, &texture, &texture_resourceview);
+	if (!result)
+	{
+		TRM::Output::debug("Coulnd't create texture from file.");
+		return false;
+	}
+	D3D11_TEXTURE2D_DESC desc;
+	texture->GetDesc(&desc);
+
+	Image_Resized(desc.Width, desc.Height);
 
 	return true;
 }
@@ -161,12 +234,19 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 
 void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
 {
+	context->VSSetConstantBuffers(0, 1, &matrices_buffer);
+
 	color_shader.PushToContext(context);
 
-	context->VSSetConstantBuffers(0, 1, &matrices_buffer);
+	
 	//context->PSSetConstantBuffers(0, 1, &projection_matrices);
 
-	tri_mesh.Render(context, 1);
+	//tri_mesh.Render(context, 1);
+
+	texture_shader.PushToContext(context);
+	context->PSSetSamplers(0,1,&sampler);
+	context->PSSetShaderResources(0, 1, &texture_resourceview);
+	texture_mesh.Render(context, 1);
 }
 
 void HLC_ImageStream::Window_Resized(int width, int height)

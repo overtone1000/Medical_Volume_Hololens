@@ -204,6 +204,9 @@
     <ResourceCompile Include="Medical_Holographics_Desktop.rc" />
   </ItemGroup>
   <ItemGroup>
+    <Image Include="..\..\Holographic_Testing02_SpatialMapping\cpp\Assets\splash-sdk.scale-400.png">
+      <DeploymentContent>true</DeploymentContent>
+    </Image>
     <Image Include="Medical_Holographics_Desktop.ico" />
     <Image Include="small.ico" />
   </ItemGroup>
@@ -212,6 +215,12 @@
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_VS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
     </FxCompile>
   </ItemGroup>

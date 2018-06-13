@@ -89,15 +89,15 @@ Button::Button(ID3D11Device * device, ButtonHandler* handler, ButtonParameters p
 	std::wstring toggledon_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon.png";
 	std::wstring toggledon_focused_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_focused.png";
 	std::wstring toggledon_pressed_texture_file = icon_directory + icon_name + (std::wstring)L"_toggledon_pressed.png";
-	Create2DTextureFromFile(device, base_texture_file, &texture_base, &texture_base_resourceview);
-	Create2DTextureFromFile(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
-	Create2DTextureFromFile(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
-	
+	TRM::D3D::Textures::Create2DTextureFromFile(device, base_texture_file, &texture_base, &texture_base_resourceview);
+	TRM::D3D::Textures::Create2DTextureFromFile(device, focused_texture_file, &texture_focused, &texture_focused_resourceview);
+	TRM::D3D::Textures::Create2DTextureFromFile(device, pressed_texture_file, &texture_pressed, &texture_pressed_resourceview);
+
 	if (toggleable)
 	{
-		Create2DTextureFromFile(device, toggledon_texture_file, &texture_toggledon_base, &texture_toggledon_base_resourceview);
-		Create2DTextureFromFile(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
-		Create2DTextureFromFile(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
+		TRM::D3D::Textures::Create2DTextureFromFile(device, toggledon_texture_file, &texture_toggledon_base, &texture_toggledon_base_resourceview);
+		TRM::D3D::Textures::Create2DTextureFromFile(device, toggledon_focused_texture_file, &texture_toggledon_focused, &texture_toggledon_focused_resourceview);
+		TRM::D3D::Textures::Create2DTextureFromFile(device, toggledon_pressed_texture_file, &texture_toggledon_pressed, &texture_toggledon_pressed_resourceview);
 	}
 
 	texture_resourceview = texture_base_resourceview;
@@ -432,125 +432,6 @@ ID3D11SamplerState* Button::CreateSamplerState(ID3D11Device* dev)
 	ID3D11SamplerState* retval;
 	dev->CreateSamplerState(&samplerDesc, &retval);
 	return retval;
-}
-
-void Button::Create2DTextureFromFile(ID3D11Device * device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview)
-{
-	IWICImagingFactory *pFactory = nullptr;
-	IWICBitmapDecoder *pDecoder = nullptr;
-	IWICBitmapFrameDecode* pFrame = nullptr;
-	WICPixelFormatGUID format;
-
-	HRESULT hr;
-	
-	hr = CoCreateInstance(
-		CLSID_WICImagingFactory,
-		NULL,
-		CLSCTX_INPROC_SERVER,
-		IID_IWICImagingFactory,
-		(LPVOID*)&pFactory
-	);
-
-	hr = pFactory->CreateDecoderFromFilename(
-		filename.c_str(),
-		NULL,
-		GENERIC_READ,
-		WICDecodeMetadataCacheOnDemand,
-		&pDecoder);
-	
-	hr = pDecoder->GetFrame(
-		NULL,
-		&pFrame);
-
-	hr = pFrame->GetPixelFormat(&format);
-
-	DXGI_FORMAT dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
-	unsigned int bytespp = 16;
-
-	if(format==GUID_WICPixelFormat128bppRGBAFloat)
-	{
-		dxgiform = DXGI_FORMAT_R32G32B32A32_FLOAT;
-		bytespp = 16;
-	}
-	else if(format == GUID_WICPixelFormat96bppRGBFloat)
-	{
-		dxgiform = DXGI_FORMAT_R32G32B32_FLOAT;
-		bytespp = 12;
-	}
-	else if (format == GUID_WICPixelFormat24bppBGR)
-	{
-		//BMPs made in paint are this
-		dxgiform = DXGI_FORMAT_R8G8B8A8_UNORM; //incorrect
-		bytespp = 4;
-	}
-	else if (format == GUID_WICPixelFormat32bppBGRA)
-	{
-		//PNGs made in paint are this
-		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
-		bytespp = 4;
-	}
-	else
-	{
-		dxgiform = DXGI_FORMAT_B8G8R8A8_UNORM;
-		bytespp = 4;
-	}
-
-	D3D11_TEXTURE2D_DESC pDesc;
-	hr = pFrame->GetSize(&pDesc.Width, &pDesc.Height);
-	//pDesc.Width = 
-	//pDesc.Height = imagedata.height;
-	pDesc.MipLevels = 1;
-	pDesc.ArraySize = 1;
-	pDesc.Format = dxgiform;
-	pDesc.SampleDesc.Count = 1;
-	pDesc.SampleDesc.Quality = 0;
-	pDesc.Usage = D3D11_USAGE_IMMUTABLE;
-	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	pDesc.CPUAccessFlags = 0; //0 for no access
-	pDesc.MiscFlags = 0; //was 0 in old program
-
-						 
-						 //UINT bytespervoxel = data.pixelsize; //not very elegant, may need to make image_data a class?
-						 //UINT row_byte_pitch = data.width*bytespervoxel;
-						 //UINT imagepitch = data.width*data.height*bytespervoxel;
-						 
-
-						 //For immutable resources, pInitialData must be populated.
-	D3D11_SUBRESOURCE_DATA pInitialData[1]; 
-	pInitialData[0].SysMemPitch = bytespp*pDesc.Width;
-	pInitialData[0].SysMemSlicePitch = pInitialData[0].SysMemPitch*pDesc.Height;
-
-	unsigned char* init_data = new unsigned char[pInitialData[0].SysMemSlicePitch];
-
-	hr = pFrame->CopyPixels(NULL, pInitialData[0].SysMemPitch, pInitialData[0].SysMemSlicePitch, init_data);
-
-	//Set the pointer for the D3D11_SUBRESOURCE_DATA to the pixel data
-	pInitialData[0].pSysMem = init_data;
-
-	//Create the Texture2D resource
-	TRM::Output::debug("Creating Texture2D");
-	HRESULT res = device->CreateTexture2D(&pDesc, pInitialData, texture);
-	if (res != 0)
-	{
-		TRM::Output::debug("Error: Problem with texture 2D creation");
-	}
-
-	delete[] init_data;
-
-	// Setup the shader resource view description.
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc;
-	srvDesc.Format = pDesc.Format;
-	srvDesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srvDesc.Texture2D.MostDetailedMip = 0;
-	srvDesc.Texture2D.MipLevels = -1;
-
-	// Create the shader resource view for the texture.
-	TRM::Output::debug("Creating Texture2D resource view");
-	res = device->CreateShaderResourceView(*texture, &srvDesc, resourceview);
-	if (res != 0)
-	{
-		TRM::Output::debug("Error: Problem with texture 2D resource view creation");
-	}
 }
 
 void Button::InitializeMesh(ID3D11Device * device, ButtonParameters params)

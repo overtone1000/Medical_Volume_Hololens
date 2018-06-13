@@ -4,6 +4,9 @@
 #include <DirectXMath.h>
 #include <cmath>
 #include "..\..\Common\TRM.h"
+#include "Wincodec.h" //For image processing for texture creation
+
+#pragma comment(lib, "windowscodecs.lib")
 
 using namespace DirectX;
 
@@ -61,8 +64,11 @@ namespace TRM
 		}
 	}
 
-	namespace Textures
+	namespace D3D
 	{
-		static void Create2DTextureFromFile(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
+		namespace Textures
+		{
+			bool Create2DTextureFromFile(ID3D11Device* device, std::wstring filename, ID3D11Texture2D** texture, ID3D11ShaderResourceView** resourceview);
+		}
 	}
 };

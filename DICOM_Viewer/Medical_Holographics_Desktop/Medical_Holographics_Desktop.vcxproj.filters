@@ -31,6 +31,9 @@
     <Filter Include="TRM_Includes\Shaders">
       <UniqueIdentifier>{23076a3b-00f0-43b1-9d80-a5824ad54d33}</UniqueIdentifier>
     </Filter>
+    <Filter Include="TRM_Includes\Images">
+      <UniqueIdentifier>{fff68220-e362-4c92-84a8-15feee66838b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Text Include="ReadMe.txt" />
@@ -165,12 +168,21 @@
     <Image Include="Medical_Holographics_Desktop.ico">
       <Filter>Resource Files</Filter>
     </Image>
+    <Image Include="..\..\Holographic_Testing02_SpatialMapping\cpp\Assets\splash-sdk.scale-400.png">
+      <Filter>TRM_Includes\Images</Filter>
+    </Image>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_VS.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_PS.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_VS.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
   </ItemGroup>

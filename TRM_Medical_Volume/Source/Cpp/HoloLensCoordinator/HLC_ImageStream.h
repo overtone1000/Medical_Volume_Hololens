@@ -4,7 +4,9 @@
 #include "..\Graphics\Common\ShaderSet.h"
 #include "..\Graphics\Common\Mesh.h"
 
+#include "..\Common\TRM.h"
 #include "..\Win32\TRM_Win32.h"
+#include "..\Graphics\D3D\TRM_D3D.h"
 
 using namespace DirectX;
 
@@ -24,14 +26,13 @@ public:
 	void Image_Resized(int width, int height);
 private:
 	ShaderSet color_shader;
+	ShaderSet texture_shader;
 
 	struct VertexType_col
 	{
 		XMFLOAT3 position;
 		XMFLOAT4 color;
 	};
-
-	ShaderSet texture_shader;
 
 	struct VertexType_tex
 	{
@@ -42,6 +43,10 @@ private:
 	Mesh<VertexType_col> tri_mesh;
 
 	Mesh<VertexType_tex> texture_mesh;
+
+	ID3D11SamplerState* sampler = nullptr;
+	ID3D11Texture2D * texture = nullptr;
+	ID3D11ShaderResourceView * texture_resourceview = nullptr;
 
 public:
 	struct Image_Matrices
