@@ -4,7 +4,7 @@ SamplerState SampleType;
 struct PixelShaderInput
 {
     float4 pos   : SV_POSITION;
-    float2 tex : COLOR0;
+    float2 tex : TEXCOORD0;
 };
 
 

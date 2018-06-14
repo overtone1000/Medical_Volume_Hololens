@@ -145,6 +145,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.h" />
@@ -167,6 +168,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.cpp" />

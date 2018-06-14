@@ -99,6 +99,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.h">
+      <Filter>TRM_Includes\Graphics</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -154,6 +157,9 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp">
       <Filter>TRM_Includes\D3D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.cpp">
+      <Filter>TRM_Includes\Graphics</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

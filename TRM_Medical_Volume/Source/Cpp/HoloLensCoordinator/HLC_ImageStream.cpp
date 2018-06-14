@@ -39,31 +39,11 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	std::wstring ps_filename = dir+L"Color_PS.cso";
 	std::wstring vs_filename = dir+L"Color_VS.cso";
 
-	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
-	vertex_input_description.SemanticName = "POSITION";
-	vertex_input_description.SemanticIndex = 0;
-	vertex_input_description.Format = DXGI_FORMAT_R32G32B32_FLOAT;
-	vertex_input_description.InputSlot = 0;
-	vertex_input_description.AlignedByteOffset = 0;
-	vertex_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
-	vertex_input_description.InstanceDataStepRate = 0;
-
-	D3D11_INPUT_ELEMENT_DESC color_input_description;
-	color_input_description.SemanticName = "COLOR";
-	color_input_description.SemanticIndex = 0;
-	color_input_description.Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-	color_input_description.InputSlot = 0;
-	color_input_description.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
-	color_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
-	color_input_description.InstanceDataStepRate = 0;
-
-	std::vector<D3D11_INPUT_ELEMENT_DESC> colorinputelements =
-	{
-		vertex_input_description,
-		color_input_description
-	};
-
-	if (!color_shader.Initialize(device, colorinputelements, ps_filename, vs_filename))
+	if (!color_shader.Initialize(
+		device, 
+		ShaderCommons::InputLayouts::PosCol::input_layout_description(),
+		ps_filename,
+		vs_filename))
 	{
 		return false;
 	}
@@ -73,44 +53,24 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	ps_filename = dir + L"Texture_PS.cso";
 	vs_filename = dir + L"Texture_VS.cso";
 
-	D3D11_INPUT_ELEMENT_DESC texture_input_description;
-	texture_input_description.SemanticName = "TEXCOORD";
-	texture_input_description.SemanticIndex = 0;
-	texture_input_description.Format = DXGI_FORMAT_R32G32_FLOAT;
-	texture_input_description.InputSlot = 0;
-	texture_input_description.AlignedByteOffset = D3D11_APPEND_ALIGNED_ELEMENT;
-	texture_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
-	texture_input_description.InstanceDataStepRate = 0;
-
-	std::vector<D3D11_INPUT_ELEMENT_DESC> textureinputelements =
-	{
-		vertex_input_description,
-		texture_input_description
-	};
-
-	if (!texture_shader.Initialize(device, textureinputelements, ps_filename, vs_filename))
+	if (!texture_shader.Initialize(
+		device, 
+		ShaderCommons::InputLayouts::PosTex2::input_layout_description(),
+		ps_filename, 
+		vs_filename))
 	{
 		return false;
 	}
 
-	//Create sampler
-	D3D11_SAMPLER_DESC samplerDesc;
-	samplerDesc.Filter = D3D11_FILTER::D3D11_FILTER_MIN_MAG_MIP_LINEAR;
-	samplerDesc.AddressU = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.AddressV = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.AddressW = D3D11_TEXTURE_ADDRESS_MODE::D3D11_TEXTURE_ADDRESS_BORDER;
-	samplerDesc.MipLODBias = 0.0f;
-	samplerDesc.MaxAnisotropy = 1;
-	samplerDesc.ComparisonFunc = D3D11_COMPARISON_ALWAYS;
-	samplerDesc.BorderColor[0] = 0;
-	samplerDesc.BorderColor[1] = 0;
-	samplerDesc.BorderColor[2] = 0;
-	samplerDesc.BorderColor[3] = 0;
-	samplerDesc.MinLOD = 0;
-	samplerDesc.MaxLOD = 0;
+	D3D11_SAMPLER_DESC samplerDesc = ShaderCommons::Samplers::Default::description();
+	HRESULT hr;
+	hr = device->CreateSamplerState(&samplerDesc, &sampler);
+	if (FAILED(hr))
+	{
+		TRM::Output::debug("Couldn't create sampler.");
+		return false;
+	}
 
-	ID3D11SamplerState* retval;
-	device->CreateSamplerState(&samplerDesc, &retval);
 
 	//Create Texture from file
 	std::wstring image_file = dir + L"..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
@@ -184,12 +144,12 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 
 		tri_mesh.Clear();
 
-		std::vector<VertexType_col> vertices;
-		std::vector<VertexType_tex> vertices_tex;
+		std::vector<ShaderCommons::InputLayouts::PosCol::Vertex> vertices;
+		std::vector<ShaderCommons::InputLayouts::PosTex2::Vertex> vertices_tex;
 		std::vector<unsigned long> indices;
 
-		VertexType_col vert;
-		VertexType_tex vert_tex;
+		ShaderCommons::InputLayouts::PosCol::Vertex vert;
+		ShaderCommons::InputLayouts::PosTex2::Vertex vert_tex;
 
 		vert.color = XMFLOAT4(1, 0, 0, 1);
 		vert_tex.tex = XMFLOAT2(0, 0);
@@ -236,11 +196,7 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 {
 	context->VSSetConstantBuffers(0, 1, &matrices_buffer);
 
-	color_shader.PushToContext(context);
-
-	
-	//context->PSSetConstantBuffers(0, 1, &projection_matrices);
-
+	//color_shader.PushToContext(context);
 	//tri_mesh.Render(context, 1);
 
 	texture_shader.PushToContext(context);
