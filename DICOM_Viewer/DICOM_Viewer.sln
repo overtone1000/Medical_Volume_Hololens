@@ -3,10 +3,6 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 15
 VisualStudioVersion = 15.0.26430.16
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DICOM_Renderer", "DICOM_Renderer\DICOM_Renderer.vcxproj", "{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}"
-EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DICOM_Viewer_Cpp", "DICOM_Viewer_Cpp\DICOM_Viewer_Cpp.vcxproj", "{527E7231-C0AC-4CE6-B49D-33819970B89E}"
-EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PackageMedicalVolume", "PackageMedicalVolume\PackageMedicalVolume.vcxproj", "{699DE1BC-6D34-4D06-9310-8767A02BC0D7}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CreateMarchingCubesDictionary", "CreateMarchingCubesDictionary\CreateMarchingCubesDictionary.vcxproj", "{69FE5BDC-6642-41ED-B672-B033D031EDD9}"
@@ -29,36 +25,6 @@ Global
 		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|Any CPU.ActiveCfg = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|ARM.ActiveCfg = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|Mixed Platforms.ActiveCfg = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|Mixed Platforms.Build.0 = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|Win32.ActiveCfg = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|Win32.Build.0 = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|x64.ActiveCfg = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Debug|x64.Build.0 = Debug|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|Any CPU.ActiveCfg = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|ARM.ActiveCfg = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|Mixed Platforms.ActiveCfg = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|Mixed Platforms.Build.0 = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|Win32.ActiveCfg = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|Win32.Build.0 = Release|Win32
-		{A37A1FA4-05C1-4AC8-8757-0E8C3C8B4706}.Release|x64.ActiveCfg = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|Any CPU.ActiveCfg = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|ARM.ActiveCfg = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|Mixed Platforms.ActiveCfg = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|Mixed Platforms.Build.0 = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|Win32.ActiveCfg = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|Win32.Build.0 = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|x64.ActiveCfg = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Debug|x64.Build.0 = Debug|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|Any CPU.ActiveCfg = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|ARM.ActiveCfg = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|Mixed Platforms.ActiveCfg = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|Mixed Platforms.Build.0 = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|Win32.ActiveCfg = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|Win32.Build.0 = Release|Win32
-		{527E7231-C0AC-4CE6-B49D-33819970B89E}.Release|x64.ActiveCfg = Release|Win32
 		{699DE1BC-6D34-4D06-9310-8767A02BC0D7}.Debug|Any CPU.ActiveCfg = Debug|Win32
 		{699DE1BC-6D34-4D06-9310-8767A02BC0D7}.Debug|ARM.ActiveCfg = Debug|Win32
 		{699DE1BC-6D34-4D06-9310-8767A02BC0D7}.Debug|Mixed Platforms.ActiveCfg = Debug|Win32

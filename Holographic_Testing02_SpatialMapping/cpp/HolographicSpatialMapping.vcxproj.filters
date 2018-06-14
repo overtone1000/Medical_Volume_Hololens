@@ -66,9 +66,6 @@
     <ClCompile Include="Content\RealtimeSurfaceMeshRenderer.cpp">
       <Filter>Content</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\colorshader.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
@@ -84,13 +81,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\PerspectiveTransform.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\shaderbase.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.cpp">
-      <Filter>TRM</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\textureshader.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.cpp">
@@ -227,9 +218,6 @@
     <ClInclude Include="Content\GetDataFromIBuffer.h">
       <Filter>Content</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\colorshader.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Histogram.h">
       <Filter>TRM</Filter>
     </ClInclude>
@@ -245,13 +233,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\PerspectiveTransform.h">
       <Filter>TRM</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\shaderbase.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderSet.h">
-      <Filter>TRM</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\textureshader.h">
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCube.h">

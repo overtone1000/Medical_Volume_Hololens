@@ -12,9 +12,6 @@
 #include "Data_2D.h"
 #include "..\Graphics\Common\Mesh.h"
 
-#include "..\Graphics\Common\colorshader.h"
-#include "..\Graphics\Common\textureshader.h"
-
 #include <cmath>
 
 #include "..\Graphics\Spatial\transform_transition.h" //Transform_Transition.h"
