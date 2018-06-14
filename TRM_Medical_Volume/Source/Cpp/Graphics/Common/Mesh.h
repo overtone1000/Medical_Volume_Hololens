@@ -303,7 +303,7 @@ inline void Mesh<VertexType>::Render(ID3D11DeviceContext * deviceContext, int in
 		TRM::Output::debug("Exception on mesh rendering = " + TRM::Strings::tostring(e));
 	}
 
-	TRM::Output::debug("Mesh render function completed.");
+	//TRM::Output::debug("Mesh render function completed.");
 	buffer_mutex.unlock();
 	return;
 }

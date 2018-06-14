@@ -60,9 +60,6 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.h">
       <Filter>TRM_Includes</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.h">
-      <Filter>TRM_Includes\D3D</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
@@ -93,14 +90,17 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.h">
       <Filter>TRM_Includes\Graphics</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HLC_ImageStream.h">
-      <Filter>TRM_Includes\D3D</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.h">
       <Filter>TRM_Includes\Graphics</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\ImageScene.h">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.h">
+      <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -118,9 +118,6 @@
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Win32\TRM_Win32_Helper.cpp">
       <Filter>TRM_Includes</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Window.cpp">
-      <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp">
       <Filter>TRM_Includes\D3D</Filter>
@@ -152,14 +149,17 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.cpp">
       <Filter>TRM_Includes\Graphics</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\HLC_ImageStream.cpp">
-      <Filter>TRM_Includes\D3D</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.cpp">
       <Filter>TRM_Includes\Graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\ImageScene.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

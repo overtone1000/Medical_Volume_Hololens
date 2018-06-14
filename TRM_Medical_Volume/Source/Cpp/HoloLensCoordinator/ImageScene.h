@@ -11,11 +11,11 @@
 
 using namespace DirectX;
 
-class HLC_ImageStream
+class ImageScene
 {
 public: 
-	HLC_ImageStream();
-	~HLC_ImageStream();
+	ImageScene();
+	~ImageScene();
 
 	void ReleaseResources();
 

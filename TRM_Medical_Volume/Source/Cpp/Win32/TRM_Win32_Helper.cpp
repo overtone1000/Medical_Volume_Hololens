@@ -90,12 +90,12 @@ int WindowControls::AddControl(Control * control)
 	return id_counter++;
 }
 
-bool WindowControls::HandleMessage(int id, WPARAM wParam, LPARAM lParam)
+bool WindowControls::HandleMessage(int id, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	Control* c = controls[id];
 	if (c)
 	{
-		c->HandleMessage(wParam, lParam);
+		c->HandleMessage(message, wParam, lParam);
 		return true;
 	}
 	else

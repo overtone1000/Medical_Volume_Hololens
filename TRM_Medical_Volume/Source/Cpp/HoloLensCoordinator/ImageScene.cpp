@@ -1,18 +1,18 @@
-#include "HLC_ImageStream.h"
+#include "ImageScene.h"
 
-HLC_ImageStream::HLC_ImageStream():
+ImageScene::ImageScene():
 	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK),
 	texture_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK)
 {
 	
 }
 
-HLC_ImageStream::~HLC_ImageStream()
+ImageScene::~ImageScene()
 {
 	ReleaseResources();
 }
 
-void HLC_ImageStream::ReleaseResources()
+void ImageScene::ReleaseResources()
 {
 	if (texture)
 	{
@@ -31,7 +31,7 @@ void HLC_ImageStream::ReleaseResources()
 	}
 }
 
-bool HLC_ImageStream::Initialize(ID3D11Device* device)
+bool ImageScene::Initialize(ID3D11Device* device)
 {
 
 	//Create color shaders
@@ -89,7 +89,7 @@ bool HLC_ImageStream::Initialize(ID3D11Device* device)
 	return true;
 }
 
-void HLC_ImageStream::Update(ID3D11Device* device)
+void ImageScene::Update(ID3D11Device* device)
 {
 	if (update_matrices_flag)
 	{
@@ -108,7 +108,7 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 
 		ID3D11Buffer** buffer_matrices_pp = &(matrices_buffer);
 
-		TRM::Output::console("Creating buffers.");
+		//TRM::Output::console("Creating buffers.");
 
 		HRESULT result;
 
@@ -192,7 +192,7 @@ void HLC_ImageStream::Update(ID3D11Device* device)
 	}
 }
 
-void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
+void ImageScene::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
 {
 	context->VSSetConstantBuffers(0, 1, &matrices_buffer);
 
@@ -205,14 +205,14 @@ void HLC_ImageStream::Render(ID3D11DeviceContext* context, ID3D11Buffer* project
 	texture_mesh.Render(context, 1);
 }
 
-void HLC_ImageStream::Window_Resized(int width, int height)
+void ImageScene::Window_Resized(int width, int height)
 {
 	window_width = width;
 	window_height = height;
 	CalculateMatrices();
 }
 
-void HLC_ImageStream::Image_Resized(int width, int height)
+void ImageScene::Image_Resized(int width, int height)
 {
 	image_width = width;
 	image_height = height;
@@ -220,12 +220,12 @@ void HLC_ImageStream::Image_Resized(int width, int height)
 	update_mesh_flag = true;
 }
 
-ID3D11Buffer * HLC_ImageStream::GetMatrices()
+ID3D11Buffer * ImageScene::GetMatrices()
 {
 	return matrices_buffer;
 }
 
-bool HLC_ImageStream::CalculateMatrices()
+bool ImageScene::CalculateMatrices()
 {
 	float win_im_scale;
 	XMFLOAT2 win_im_displacement;

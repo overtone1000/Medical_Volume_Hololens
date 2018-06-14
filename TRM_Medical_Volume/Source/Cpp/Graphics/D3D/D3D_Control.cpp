@@ -1,22 +1,38 @@
-#include "D3D_Window.h"
+#include "D3D_Control.h"
 
-D3D_Window::D3D_Window()
+D3D_Control::D3D_Control()
 {
 }
 
-D3D_Window::~D3D_Window()
+D3D_Control::~D3D_Control()
 {
 }
 
-bool D3D_Window::Initialize(HWND hwnd)
+bool D3D_Control::Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters)
 {
-	if (!hwnd)
+	if (!main_window)
 	{
-		TRM::Output::debug("Window handle is nullptr.");
+		TRM::Output::debug("Main window handle is nullptr.");
 		return false;
 	}
 
-	config.window_handle = hwnd;
+	Control::Control_Params c_params;
+	c_params.parent_handle = main_window;
+
+	//Static control
+	{
+		c_params.class_name = L"STATIC";
+		c_params.window_name = L"";
+		c_params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
+		
+		if (!static_control.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), parent, c_params, initial_parameters))
+		{
+			return false;
+		}
+		//SendMessage(static_control.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
+	}
+
+	config.window_handle = static_control.Handle(); //set the configuration window handle to the static window handle that has been created
 
 	if (!SetConigWidthHeightFromWindowHandle())
 	{
@@ -31,7 +47,7 @@ bool D3D_Window::Initialize(HWND hwnd)
 	return D3D_Engine::Initialize_Components();
 }
 
-bool D3D_Window::SetConigWidthHeightFromWindowHandle()
+bool D3D_Control::SetConigWidthHeightFromWindowHandle()
 {
 	int result;
 
@@ -56,15 +72,32 @@ bool D3D_Window::SetConigWidthHeightFromWindowHandle()
 	return true;
 }
 
-bool D3D_Window::Resize()
+bool D3D_Control::Resize(int left, int top, int width, int height)
 {	
 	//https://msdn.microsoft.com/en-us/library/windows/desktop/bb205075%28v=vs.85%29.aspx#Handling_Window_Resizing
 
 	initialized = false;
 
-	SetConigWidthHeightFromWindowHandle();
+	//SetConigWidthHeightFromWindowHandle(); //don't need to do this now that this class manages its own control
+	config.width = width;
+	config.height = height;
+
+	//Resize the control
+	//This approach can "dock" an object
+	SetWindowPos(
+		static_control.Handle(),
+		NULL, //No insert after preference
+		left,
+		top,
+		width,
+		height,
+		SWP_SHOWWINDOW
+	);
+
+	//Recreate transform matrices
 	CreateMatrices();
 
+	//Resize swap chain buffers
 	HRESULT result;
 
 	components.renderTargetView->Release(); //Have to release resources that reference the swap chain buffer
@@ -106,4 +139,23 @@ bool D3D_Window::Resize()
 	components.context->RSSetViewports(1, &vp);
 
 	initialized = true;
+}
+
+void D3D_Control::Static_Control::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_LBUTTONDOWN:
+		TRM::Output::debug("Static control left button down.");
+		break;
+	case WM_LBUTTONUP:
+		TRM::Output::debug("Static control left button up.");
+		break;
+	default:
+		TRM::Output::debug("Unanticipated message " + TRM::Strings::tostring(message));
+	}
+
+	int xPos = GET_X_LPARAM(lParam);
+	int yPos = GET_Y_LPARAM(lParam);
+	TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
 }

@@ -3,8 +3,8 @@
 #include "HoloLens_Coordinator.h" //include first because of Winsock2.h
 #include "..\Win32\TRM_Win32_Helper.h" //include after because this will include windows.h which includes winsock.h
 
-#include "HLC_ImageStream.h"
-#include "..\Graphics\D3D\D3D_Window.h"
+#include "ImageScene.h"
+#include "..\Graphics\D3D\D3D_Control.h"
 
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
@@ -15,31 +15,27 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 {
 	class Connect_Button : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class IP_Control : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
-	};
-	class Static_Control : public Control
-	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class Compression_Combobox : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class VideoFormat_Combobox : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class VideoSize_Combobox : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class Framerate_Combobox : public Control
 	{
-		void HandleMessage(WPARAM wParam, LPARAM lParam);
+		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 
 	Label vformat_label;
@@ -53,10 +49,10 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 
 	Connect_Button connect_button;
 	IP_Control IP_box;
-	Static_Control static_control;
+	
 
-	D3D_Window image_stream_window;
-	HLC_ImageStream raw_image_stream;
+	D3D_Control image_window;
+	ImageScene image_scene;
 	
 	HFONT default_font = nullptr;
 	const int font_height = 16;

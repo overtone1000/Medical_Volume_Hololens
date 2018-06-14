@@ -589,7 +589,7 @@ bool D3D_Engine::CreateMatrices()
 
 	ID3D11Buffer** buffer_matrices_pp = &(buffer_matrices);
 
-	TRM::Output::console("Creating buffers.");
+	//TRM::Output::console("Creating buffers.");
 
 	HRESULT result;
 

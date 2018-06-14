@@ -413,7 +413,7 @@ bool Raycaster::CreateRaycastingBuffers(ID3D11Device* dev)
 	ID3D11Buffer** minmax_buffer_pp = &(volume_minmax);
 	ID3D11Buffer** skips_buffer_pp = &(skips);
 
-	TRM::Output::console("Creating buffers.");
+	//TRM::Output::console("Creating buffers.");
 	HRESULT d1 = dev->CreateBuffer(
 		&addresses_description,
 		&address_sr_data,
