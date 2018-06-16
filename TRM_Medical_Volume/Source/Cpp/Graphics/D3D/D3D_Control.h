@@ -6,7 +6,7 @@
 
 using namespace DirectX;
 
-class D3D_Control : public D3D_Engine
+class D3D_Control : public D3D_Engine, public Control
 {
 public: 
 	
@@ -20,9 +20,10 @@ public:
 	bool Resize(int left, int top, int width, int height);
 
 protected:
-	class Static_Control : public Control
-	{
-		virtual void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-	Static_Control static_control;
+	void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+
+	UINT uIdSubclass = 0;
+	static LRESULT CALLBACK MyWndProc(HWND hWnd, UINT msg,
+		WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass,
+		DWORD_PTR dwRefData);
 };

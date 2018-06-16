@@ -21,6 +21,7 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 	this->WindowObject::SetParameters(wo_init_params);
 	c_params.id = window->AddControl(this);
 	c_params.menu_arg = (HMENU)c_params.id; //menu argument for children is just their id for handling messages
+	
 	this->wo_params.handle = CreateWindow(
 		c_params.class_name.c_str(),
 		c_params.window_name.c_str(),
@@ -33,6 +34,7 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 		c_params.menu_arg,
 		hInst,
 		0);
+
 	if (this->Handle())
 	{
 		created = true;
@@ -86,16 +88,17 @@ std::wstring Control::Text()
 
 int WindowControls::AddControl(Control * control)
 {
-	controls[id_counter] = control;
-	return id_counter++;
+	int id = id_counter++;
+	controls[id] = control;
+	return id;
 }
 
-bool WindowControls::HandleMessage(int id, UINT message, WPARAM wParam, LPARAM lParam)
+bool WindowControls::Handle_WM_COMMAND(int wmId, WPARAM wParam, LPARAM lParam)
 {
-	Control* c = controls[id];
+	Control* c = controls[wmId];
 	if (c)
 	{
-		c->HandleMessage(message, wParam, lParam);
+		c->Handle_WM_COMMAND(wParam, lParam);
 		return true;
 	}
 	else

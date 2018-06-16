@@ -2,17 +2,17 @@
 
 
 
-void HoloLens_Coordinator_GUI::Connect_Button::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Connect_Button::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Test button clicked.");
 }
 
-void HoloLens_Coordinator_GUI::IP_Control::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::IP_Control::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("IP Control clicked.");
 }
 
-void HoloLens_Coordinator_GUI::Compression_Combobox::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Compression control clicked.");
 }
@@ -307,17 +307,17 @@ void HoloLens_Coordinator_GUI::Destroy()
 	DeleteObject(default_font);
 }
 
-void HoloLens_Coordinator_GUI::Framerate_Combobox::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::Framerate_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Framerate combobox");
 }
 
-void HoloLens_Coordinator_GUI::VideoSize_Combobox::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::VideoSize_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Video size combobox");
 }
 
-void HoloLens_Coordinator_GUI::VideoFormat_Combobox::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void HoloLens_Coordinator_GUI::VideoFormat_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Video format combobox");
 }

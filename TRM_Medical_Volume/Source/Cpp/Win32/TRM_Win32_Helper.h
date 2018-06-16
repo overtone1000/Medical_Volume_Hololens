@@ -3,6 +3,7 @@
 #include "..\Common\TRM.h"
 #include <map>
 #include "Windowsx.h"
+#include "Commctrl.h" //for subclassing
 
 class WindowControls;
 
@@ -50,7 +51,7 @@ protected:
 
 public:
 	bool Create(HINSTANCE hInst, WindowControls* window, Control_Params c_init_params, WindowObject_Params wo_init_params);
-	virtual void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam) = 0;
+	virtual void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam) = 0;
 	const int ID();
 	std::wstring Text();
 };
@@ -70,5 +71,5 @@ private:
 	static int id_counter;
 public:
 	int AddControl(Control* control); //returns the control ID
-	bool HandleMessage(int id, UINT message, WPARAM wParam, LPARAM lParam);
+	bool Handle_WM_COMMAND(int wmId, WPARAM wParam, LPARAM lParam);
 };

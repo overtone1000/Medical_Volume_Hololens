@@ -25,14 +25,23 @@ bool D3D_Control::Initialize(HWND main_window, WindowControls* parent, WindowObj
 		c_params.window_name = L"";
 		c_params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
 		
-		if (!static_control.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), parent, c_params, initial_parameters))
+		if (!Control::Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), parent, c_params, initial_parameters))
 		{
 			return false;
 		}
 		//SendMessage(static_control.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 	}
 
-	config.window_handle = static_control.Handle(); //set the configuration window handle to the static window handle that has been created
+	config.window_handle = Control::Handle(); //set the configuration window handle to the static window handle that has been created
+
+	if (!SetWindowSubclass(Control::Handle(),
+		&(D3D_Control::MyWndProc),
+		uIdSubclass,
+		(DWORD_PTR)this))
+	{
+		TRM::Output::debug("Couldn't set window subclass.");
+		return false;
+	}
 
 	if (!SetConigWidthHeightFromWindowHandle())
 	{
@@ -85,7 +94,7 @@ bool D3D_Control::Resize(int left, int top, int width, int height)
 	//Resize the control
 	//This approach can "dock" an object
 	SetWindowPos(
-		static_control.Handle(),
+		Control::Handle(),
 		NULL, //No insert after preference
 		left,
 		top,
@@ -141,8 +150,9 @@ bool D3D_Control::Resize(int left, int top, int width, int height)
 	initialized = true;
 }
 
-void D3D_Control::Static_Control::HandleMessage(UINT message, WPARAM wParam, LPARAM lParam)
+void D3D_Control::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
+	UINT message = 0;
 	switch (message)
 	{
 	case WM_LBUTTONDOWN:
@@ -158,4 +168,19 @@ void D3D_Control::Static_Control::HandleMessage(UINT message, WPARAM wParam, LPA
 	int xPos = GET_X_LPARAM(lParam);
 	int yPos = GET_Y_LPARAM(lParam);
 	TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
+}
+
+LRESULT D3D_Control::MyWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)
+{
+	D3D_Control* passed_this = (D3D_Control*)dwRefData; //Pointer to the object instance passed to this function here.
+
+	switch (msg)
+	{
+	case WM_PAINT:
+		break;
+	default:
+		break;
+	}
+	TRM::Output::debug("Subclass process called.");
+	return DefSubclassProc(hWnd, msg, wParam, lParam);
 }

@@ -145,19 +145,18 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	int wmId = LOWORD(wParam);
-
-	//This checks child controls to find out if the message is actually for one of them.
-	if (gui.HandleMessage(wmId, message, wParam, lParam))
-	{
-		return DefWindowProc(hWnd, message, wParam, lParam); //for now, when a child control handles the message, also do DefWindowProc. May need to move this into the message handler though.
-	}
-
 	//If no child control handles the message, handle it here.
+	int wmId = LOWORD(wParam);
 	switch (message)
 	{
 		case WM_COMMAND:
 		{
+			//This checks child controls to find out if the message is actually for one of them.
+			if (gui.Handle_WM_COMMAND(wmId, wParam, lParam))
+			{
+				return DefWindowProc(hWnd, message, wParam, lParam); //for now, when a child control handles the message, also do DefWindowProc. May need to move this into the message handler though.
+			}
+
 			// Parse the menu selections:
 			switch (wmId)
 			{
@@ -172,7 +171,10 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 				break;
 			}
 		}
-
+		case WM_LBUTTONDOWN:
+		{
+			TRM::Output::debug("Unprocessed mouse input.");
+		}
 		case WM_PAINT:
 		{
 			gui.Repaint();

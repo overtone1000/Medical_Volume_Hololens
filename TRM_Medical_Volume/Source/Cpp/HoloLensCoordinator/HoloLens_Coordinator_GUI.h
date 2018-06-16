@@ -15,27 +15,27 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 {
 	class Connect_Button : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 	class IP_Control : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 	class Compression_Combobox : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 	class VideoFormat_Combobox : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 	class VideoSize_Combobox : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 	class Framerate_Combobox : public Control
 	{
-		void HandleMessage(UINT message, WPARAM wParam, LPARAM lParam);
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 
 	Label vformat_label;
