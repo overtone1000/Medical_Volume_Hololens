@@ -31,8 +31,9 @@ void ImageScene::ReleaseResources()
 	}
 }
 
-bool ImageScene::Initialize(ID3D11Device* device)
+bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters)
 {
+	D3D_Control::Initialize(main_window, parent, initial_parameters);
 
 	//Create color shaders
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
@@ -40,7 +41,7 @@ bool ImageScene::Initialize(ID3D11Device* device)
 	std::wstring vs_filename = dir+L"Color_VS.cso";
 
 	if (!color_shader.Initialize(
-		device, 
+		this->GetDevice(), 
 		ShaderCommons::InputLayouts::PosCol::input_layout_description(),
 		ps_filename,
 		vs_filename))
@@ -54,7 +55,7 @@ bool ImageScene::Initialize(ID3D11Device* device)
 	vs_filename = dir + L"Texture_VS.cso";
 
 	if (!texture_shader.Initialize(
-		device, 
+		this->GetDevice(),
 		ShaderCommons::InputLayouts::PosTex2::input_layout_description(),
 		ps_filename, 
 		vs_filename))
@@ -64,7 +65,7 @@ bool ImageScene::Initialize(ID3D11Device* device)
 
 	D3D11_SAMPLER_DESC samplerDesc = ShaderCommons::Samplers::Default::description();
 	HRESULT hr;
-	hr = device->CreateSamplerState(&samplerDesc, &sampler);
+	hr = this->GetDevice()->CreateSamplerState(&samplerDesc, &sampler);
 	if (FAILED(hr))
 	{
 		TRM::Output::debug("Couldn't create sampler.");
@@ -75,7 +76,7 @@ bool ImageScene::Initialize(ID3D11Device* device)
 	//Create Texture from file
 	std::wstring image_file = dir + L"..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
 	bool result;
-	result = TRM::D3D::Textures::Create2DTextureFromFile(device, image_file, &texture, &texture_resourceview);
+	result = TRM::D3D::Textures::Create2DTextureFromFile(this->GetDevice(), image_file, &texture, &texture_resourceview);
 	if (!result)
 	{
 		TRM::Output::debug("Coulnd't create texture from file.");
@@ -89,8 +90,20 @@ bool ImageScene::Initialize(ID3D11Device* device)
 	return true;
 }
 
-void ImageScene::Update(ID3D11Device* device)
+void ImageScene::Update()
 {
+	if (!this->Engine_Enabled())
+	{
+		return;
+	}
+
+	if (!(update_matrices_flag || update_mesh_flag || resize_control_flag)) //If no flags, don't bother locking the engine.
+	{
+		return;
+	}
+
+	LockEngine();
+
 	if (update_matrices_flag)
 	{
 		D3D11_BUFFER_DESC matrices_description;
@@ -112,7 +125,7 @@ void ImageScene::Update(ID3D11Device* device)
 
 		HRESULT result;
 
-		result = device->CreateBuffer(
+		result = this->GetDevice()->CreateBuffer(
 			&matrices_description,
 			&matrices_data,
 			buffer_matrices_pp
@@ -186,30 +199,48 @@ void ImageScene::Update(ID3D11Device* device)
 		indices.push_back(1);
 		indices.push_back(3);
 
-		tri_mesh.Update(device, vertices, indices);
-		texture_mesh.Update(device, vertices_tex, indices);
+		tri_mesh.Update(this->GetDevice(), vertices, indices);
+		texture_mesh.Update(this->GetDevice(), vertices_tex, indices);
 		update_mesh_flag = false;
 	}
+
+	if (resize_control_flag)
+	{
+		D3D_Control::Resize(window_left, window_top, window_width, window_height);
+	}
+	
+	UnlockEngine();
 }
 
-void ImageScene::Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices)
+void ImageScene::Render()
 {
-	context->VSSetConstantBuffers(0, 1, &matrices_buffer);
+	LockEngine();
+
+	this->BeginScene(XMFLOAT4(0, 0, 0, 1));
+
+	this->GetDeviceContext()->VSSetConstantBuffers(0, 1, &matrices_buffer);
 
 	//color_shader.PushToContext(context);
 	//tri_mesh.Render(context, 1);
 
-	texture_shader.PushToContext(context);
-	context->PSSetSamplers(0,1,&sampler);
-	context->PSSetShaderResources(0, 1, &texture_resourceview);
-	texture_mesh.Render(context, 1);
+	texture_shader.PushToContext(this->GetDeviceContext());
+	this->GetDeviceContext()->PSSetSamplers(0,1,&sampler);
+	this->GetDeviceContext()->PSSetShaderResources(0, 1, &texture_resourceview);
+	texture_mesh.Render(this->GetDeviceContext(), 1);
+
+	this->EndScene();
+
+	UnlockEngine();
 }
 
-void ImageScene::Window_Resized(int width, int height)
+void ImageScene::Window_Resized(int left, int top, int width, int height)
 {
+	window_left = left;
+	window_top = top;
 	window_width = width;
 	window_height = height;
 	CalculateMatrices();
+	resize_control_flag = true;
 }
 
 void ImageScene::Image_Resized(int width, int height)
@@ -283,4 +314,34 @@ bool ImageScene::CalculateMatrices()
 
 	update_matrices_flag = true;
 	return true;
+}
+
+LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	switch (msg)
+	{
+	case WM_LBUTTONDOWN:
+		TRM::Output::debug("Static control left button down.");
+		break;
+	case WM_LBUTTONUP:
+		TRM::Output::debug("Static control left button up.");
+		break;
+	case WM_MOUSEMOVE:
+	{
+		int xPos = GET_X_LPARAM(lParam);
+		int yPos = GET_Y_LPARAM(lParam);
+		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
+		break;
+	}
+	case WM_PAINT:
+	{
+		Render();
+		break;
+	}
+	default:
+		//TRM::Output::debug("Unanticipated message " + TRM::Strings::tostring(msg));
+		break;
+	}
+
+	return DefSubclassProc(hWnd, msg, wParam, lParam);
 }

@@ -50,8 +50,6 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	Connect_Button connect_button;
 	IP_Control IP_box;
 	
-
-	D3D_Control image_window;
 	ImageScene image_scene;
 	
 	HFONT default_font = nullptr;

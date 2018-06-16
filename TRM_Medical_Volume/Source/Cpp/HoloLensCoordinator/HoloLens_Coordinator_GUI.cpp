@@ -38,7 +38,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES;
 	ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
-	if (!InitCommonControlsEx(&ccinit)) //Enable the IP control
+	if (!InitCommonControlsEx(&ccinit)) //LockEngine the IP control
 	{
 		TRM::Output::debug("Coulnd't initialize internet commmon controls.");
 	}
@@ -250,15 +250,11 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.top = window_margin;
 		wo_params.width = 120;
 		wo_params.height = 20;
-		if (!image_window.Initialize(main_window,this,wo_params))
+		if (!image_scene.Initialize(main_window,this,wo_params))
 		{
+			TRM::Output::debug("Couldn't initialize image scene.");
 			return false;
 		}
-	}
-
-	if (!image_scene.Initialize(image_window.GetDevice()))
-	{
-		return false;
 	}
 
 	return true;
@@ -267,10 +263,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 void HoloLens_Coordinator_GUI::Update()
 {
 	//TRM::Output::debug("Update called.");
-	if (image_window.Initialized())
-	{
-		image_scene.Update(image_window.GetDevice());
-	}
+	image_scene.Update();
 }
 
 void HoloLens_Coordinator_GUI::Repaint()
@@ -284,13 +277,6 @@ void HoloLens_Coordinator_GUI::Repaint()
 	comp_label.Repaint(default_font, hdc);
 
 	EndPaint(main_window, &ps);
-
-	if (image_window.Initialized())
-	{
-		image_window.BeginScene(XMFLOAT4(0, 0, 0, 1));
-		image_scene.Render(image_window.GetDeviceContext(), image_window.GetProjectionMatricesBuffer());
-		image_window.EndScene();
-	}
 }
 
 void HoloLens_Coordinator_GUI::Resize(int width, int height)
@@ -298,8 +284,7 @@ void HoloLens_Coordinator_GUI::Resize(int width, int height)
 	int static_width = width - column_2_left - window_margin;
 	int static_height = height - window_margin * 2;
 	
-	image_window.Resize(column_2_left,window_margin,static_width,static_height);
-	image_scene.Window_Resized(static_width, static_height);
+	image_scene.Window_Resized(column_2_left,window_margin,static_width,static_height);
 }
 
 void HoloLens_Coordinator_GUI::Destroy()

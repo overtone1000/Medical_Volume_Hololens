@@ -5,6 +5,7 @@
 #include <directxmath.h>
 #include "..\..\Common\TRM.h"
 #include <map>
+#include <mutex>
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "dxgi.lib")
@@ -60,26 +61,32 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialize_Components();
-	bool Initialized();
+	bool Initialize_Components(D3D_Engine_Configuration config);
+	bool ResizeSwapChain(int width, int height);
+	
+	bool Engine_Enabled();
+	void LockEngine();
+	void UnlockEngine();
 
-	void BeginScene(XMFLOAT4 background_color);
-	void EndScene();
+	bool BeginScene(XMFLOAT4 background_color);
+	bool EndScene();
 
 	ID3D11Device* GetDevice();
 	ID3D11DeviceContext* GetDeviceContext();
-
-	bool CreateMatrices();
 
 	ID3D11Buffer* GetProjectionMatricesBuffer();
 
 	void GetVideoCardInfo(char*, int&);
 
-protected:
+	D3D_Engine_Configuration GetConfiguration();
+
+private:
+	bool CreateMatrices();
 	D3D_Engine_Configuration config;
 	D3D_Engine_Components components;
 
 	ID3D11Buffer* buffer_matrices=nullptr;
 
+	std::mutex render_mutex;
 	bool initialized = false;
 };

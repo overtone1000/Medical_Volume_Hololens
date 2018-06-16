@@ -72,7 +72,6 @@ D3D_Engine::D3D_Engine()
 
 D3D_Engine::~D3D_Engine()
 {
-	initialized = false;
 	ReleaseResources();
 }
 
@@ -85,8 +84,10 @@ void D3D_Engine::ReleaseResources()
 	}
 }
 
-bool D3D_Engine::Initialize_Components()
+bool D3D_Engine::Initialize_Components(D3D_Engine_Configuration config)
 {
+	this->config = config;
+
 	HRESULT result;
 
 	// Create a DirectX graphics interface factory.
@@ -499,16 +500,79 @@ bool D3D_Engine::Initialize_Components()
 	return true;
 }
 
-bool D3D_Engine::Initialized()
+bool D3D_Engine::ResizeSwapChain(int width, int height)
+{
+	//https://msdn.microsoft.com/en-us/library/windows/desktop/bb205075%28v=vs.85%29.aspx#Handling_Window_Resizing
+
+	//SetConigWidthHeightFromWindowHandle(); //don't need to do this now that this class manages its own control
+	config.width = width;
+	config.height = height;
+
+	//Recreate transform matrices
+	CreateMatrices();
+
+	//Resize swap chain buffers
+	HRESULT result;
+
+	components.renderTargetView->Release(); //Have to release resources that reference the swap chain buffer
+	result = components.swapChain->ResizeBuffers(0, 0, 0, DXGI_FORMAT_UNKNOWN, 0); //Setting width and height (2nd and 3rd args respectively) to 0 automatically sets it to the width and height of the client window
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Couldn't resize swapchain buffers.");
+		return false;
+	}
+
+	// Get buffer and create a render-target-view.
+	ID3D11Texture2D* pBuffer;
+	result = components.swapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), (void**)&pBuffer);
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Couldn't get the swapchain buffer.");
+		return false;
+	}
+
+	result = components.device->CreateRenderTargetView(pBuffer, NULL, &(components.renderTargetView));
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Couldn't create rendertargetview.");
+		return false;
+	}
+
+	pBuffer->Release();
+
+	components.context->OMSetRenderTargets(1, &(components.renderTargetView), NULL);
+
+	// Set up the viewport.
+	D3D11_VIEWPORT vp;
+	vp.Width = config.width;
+	vp.Height = config.height;
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+	vp.TopLeftX = 0;
+	vp.TopLeftY = 0;
+	components.context->RSSetViewports(1, &vp);
+}
+
+bool D3D_Engine::Engine_Enabled()
 {
 	return initialized;
 }
 
-void D3D_Engine::BeginScene(XMFLOAT4 background_color)
+void D3D_Engine::LockEngine()
+{
+	render_mutex.lock();
+}
+
+void D3D_Engine::UnlockEngine()
+{
+	render_mutex.unlock();
+}
+
+bool D3D_Engine::BeginScene(XMFLOAT4 background_color)
 {
 	if (!initialized)
 	{
-		return;
+		return false;
 	}
 
 	// Clear the back buffer.
@@ -517,15 +581,12 @@ void D3D_Engine::BeginScene(XMFLOAT4 background_color)
 	// Clear the depth buffer.
 	components.context->ClearDepthStencilView(components.depthStencilView, D3D11_CLEAR_DEPTH, 1.0f, 0);
 
-	return;
+	return true;
 }
 
-void D3D_Engine::EndScene()
+bool D3D_Engine::EndScene()
 {
-	if (!initialized)
-	{
-		return;
-	}
+	//No need to check whether engine is enabled. That should have been done with BeginScene call.
 
 	HRESULT res;
 
@@ -544,9 +605,10 @@ void D3D_Engine::EndScene()
 	if (FAILED(res))
 	{
 		TRM::Output::debug("swapChain presentation failed.");
+		return false;
 	}
 
-	return;
+	return true;
 }
 
 ID3D11Device * D3D_Engine::GetDevice()
@@ -617,4 +679,9 @@ void D3D_Engine::GetVideoCardInfo(char* cardName, int& memory)
 	strcpy_s(cardName, 128, config.videoCardDescription);
 	memory = config.videoCardMemory;
 	return;
+}
+
+D3D_Engine::D3D_Engine_Configuration D3D_Engine::GetConfiguration()
+{
+	return config;
 }

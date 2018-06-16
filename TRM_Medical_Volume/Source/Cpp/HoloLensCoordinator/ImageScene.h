@@ -1,6 +1,9 @@
 #pragma once
 
 #include "DirectXMath.h"
+
+#include "..\Graphics\D3D\D3D_Control.h"
+
 #include "..\Graphics\Common\ShaderSet.h"
 #include "..\Graphics\Common\Mesh.h"
 
@@ -11,7 +14,7 @@
 
 using namespace DirectX;
 
-class ImageScene
+class ImageScene : public D3D_Control
 {
 public: 
 	ImageScene();
@@ -19,12 +22,14 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialize(ID3D11Device* device);
+	bool Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters);
 
-	void Update(ID3D11Device* device);
-	void Render(ID3D11DeviceContext* context, ID3D11Buffer* projection_matrices);
-	void Window_Resized(int width, int height);
+	void Update();
+	void Render();
+
+	void Window_Resized(int left, int top, int width, int height);
 	void Image_Resized(int width, int height);
+
 private:
 	ShaderSet color_shader;
 	ShaderSet texture_shader;
@@ -51,6 +56,7 @@ public:
 	};
 	static_assert((sizeof(Image_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 	ID3D11Buffer* GetMatrices();
+
 private:
 	ID3D11Buffer* matrices_buffer = nullptr;
 	Image_Matrices matrices_for_D3D;
@@ -60,9 +66,15 @@ private:
 	//Resizing
 	bool update_matrices_flag = true; //initialize to true so that dummy buffers are made before the first render call
 	bool update_mesh_flag = true; //initialize to true so dummy buffers are made before first render call
+	bool resize_control_flag = false;
+	int window_left = 0;
+	int window_top = 0;
 	int window_width = 1;
 	int window_height = 1;
 	//These are temporary and should later be replaced.
 	int image_width=400;
 	int image_height=200;
+
+protected:
+	LRESULT ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 };
