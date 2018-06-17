@@ -173,7 +173,7 @@ bool ImageScene::CalculateMatrices()
 		displacement.y = 1.0f - (2.0f - scale.y*(float)image_height) / 2.0f;
 
 		win_im_displacement.x = 0;
-		win_im_displacement.y = (win_im_scale*image_height - window_height) / 2.0f;
+		win_im_displacement.y = (window_height-win_im_scale*image_height) / 2.0f;
 	}
 	else
 	{
@@ -185,7 +185,7 @@ bool ImageScene::CalculateMatrices()
 		displacement.x = -1.0f + (2.0f - scale.x*(float)image_width) / 2.0f;
 
 		win_im_displacement.y = 0;
-		win_im_displacement.x = (win_im_scale*image_width - window_width) / 2.0f;
+		win_im_displacement.x = (window_width-win_im_scale*image_width) / 2.0f;
 	}
 
 	//x_displacement = 0;
@@ -306,16 +306,25 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	switch (msg)
 	{
 	case WM_LBUTTONDOWN:
-		TRM::Output::debug("Static control left button down.");
+	{
+		int xPos = GET_X_LPARAM(lParam);
+		int yPos = GET_Y_LPARAM(lParam);
+		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
+
+		XMVECTOR window_pos = XMVectorZero();
+		window_pos.m128_f32[0] = xPos;
+		window_pos.m128_f32[1] = yPos;
+
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, matrices_for_D3D.window_to_image);
+		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
+
 		break;
+	}
 	case WM_LBUTTONUP:
 		TRM::Output::debug("Static control left button up.");
 		break;
 	case WM_MOUSEMOVE:
 	{
-		int xPos = GET_X_LPARAM(lParam);
-		int yPos = GET_Y_LPARAM(lParam);
-		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
 		break;
 	}
 	case WM_PAINT:
