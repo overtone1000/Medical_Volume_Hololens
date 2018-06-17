@@ -91,8 +91,8 @@ bool D3D_Engine::Initialize_Components(D3D_Engine_Configuration config)
 	HRESULT result;
 
 	// Create a DirectX graphics interface factory.
-	IDXGIFactory* factory;
-	result = CreateDXGIFactory(__uuidof(IDXGIFactory), (void**)&factory);
+	IDXGIFactory2* factory;
+	result = CreateDXGIFactory(__uuidof(IDXGIFactory2), (void**)&factory);
 	if (FAILED(result))
 	{
 		TRM::Output::debug("DXGI Factory creation failed");
@@ -207,50 +207,40 @@ bool D3D_Engine::Initialize_Components(D3D_Engine_Configuration config)
 	TRM::Output::debug("Video card description: ");
 	TRM::Output::debug(config.videoCardDescription);
 
-	// Release the adapter output.
-	adapterOutput->Release();
-	adapterOutput = nullptr;
-
-	// Release the adapter.
-	adapter->Release();
-	adapter = nullptr;
-
-	// Release the factory.
-	factory->Release();
-	factory = nullptr;
+	
 
 	// Initialize_Components the swap chain description.
-	DXGI_SWAP_CHAIN_DESC swapChainDesc;
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc;
 	ZeroMemory(&swapChainDesc, sizeof(swapChainDesc));
 
 	// Set to a single back buffer.
 	swapChainDesc.BufferCount = 1;
 
 	// Set the width and height of the back buffer.
-	swapChainDesc.BufferDesc.Width = config.width;
-	swapChainDesc.BufferDesc.Height = config.height;
+	swapChainDesc.Width = config.width;
+	swapChainDesc.Height = config.height;
 
 	// Set regular 32-bit surface for the back buffer.
-	swapChainDesc.BufferDesc.Format = desiredmode;
+	swapChainDesc.Format = desiredmode;
 
 	// Set the refresh rate of the back buffer.
 	if (config.vsync_enabled)
 	{
-		swapChainDesc.BufferDesc.RefreshRate.Numerator = frame_rate_numerator;
-		swapChainDesc.BufferDesc.RefreshRate.Denominator = frame_rate_denominator;
+		//swapChainDesc.BufferDesc.RefreshRate.Numerator = frame_rate_numerator;
+		//swapChainDesc.BufferDesc.RefreshRate.Denominator = frame_rate_denominator;
 	}
 	else
 	{
-		swapChainDesc.BufferDesc.RefreshRate.Numerator = 0;
-		swapChainDesc.BufferDesc.RefreshRate.Denominator = 1;
+		//swapChainDesc.BufferDesc.RefreshRate.Numerator = 0;
+		//swapChainDesc.BufferDesc.RefreshRate.Denominator = 1;
 	}
 
 	// Set the usage of the back buffer.
 	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
 
 	// Set the handle for the window to render to.
-	swapChainDesc.OutputWindow = config.window_handle;
-
+	//swapChainDesc.OutputWindow = config.window_handle;
+	
 	// Turn multisampling off.
 	swapChainDesc.SampleDesc.Count = 1;
 	swapChainDesc.SampleDesc.Quality = 0;
@@ -258,17 +248,17 @@ bool D3D_Engine::Initialize_Components(D3D_Engine_Configuration config)
 	// Set to full screen or windowed mode.
 	if (config.fullscreen)
 	{
-		swapChainDesc.Windowed = false;
+		//swapChainDesc.Windowed = false;
 	}
 	else
 	{
-		swapChainDesc.Windowed = true;
+		//swapChainDesc.Windowed = true;
 	}
 
 	// Set the scan line ordering and scaling to unspecified.
-	swapChainDesc.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
-	swapChainDesc.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
-
+	//swapChainDesc.BufferDesc.ScanlineOrdering = DXGI_MODE_SCANLINE_ORDER_UNSPECIFIED;
+	//swapChainDesc.BufferDesc.Scaling = DXGI_MODE_SCALING_UNSPECIFIED;
+	
 	// Discard the back buffer contents after presenting.
 	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_DISCARD;
 
@@ -299,8 +289,29 @@ bool D3D_Engine::Initialize_Components(D3D_Engine_Configuration config)
 	UINT deviceCreationFlags = D3D11_CREATE_DEVICE_DEBUG;
 
 	// Create the swap chain, Direct3D device, and Direct3D device context.
-	result = D3D11CreateDeviceAndSwapChain(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, deviceCreationFlags, FeatureLevels, ARRAYSIZE(FeatureLevels),
-		D3D11_SDK_VERSION, &swapChainDesc, &(components.swapChain), &(components.device), &MaxSupportedFeatureLevel, &(components.context));
+
+	result = D3D11CreateDevice(NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, deviceCreationFlags, FeatureLevels, ARRAYSIZE(FeatureLevels),
+		D3D11_SDK_VERSION, &(components.device), &MaxSupportedFeatureLevel, &(components.context));
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Device creation failed");
+		return false;
+	}
+
+	result = factory->CreateSwapChainForHwnd(components.device, config.window_handle, &swapChainDesc, NULL, NULL, &(components.swapChain));
+
+	// Release the adapter output.
+	adapterOutput->Release();
+	adapterOutput = nullptr;
+
+	// Release the adapter.
+	adapter->Release();
+	adapter = nullptr;
+
+	// Release the factory.
+	factory->Release();
+	factory = nullptr;
+
 	if (FAILED(result))
 	{
 		TRM::Output::debug("Device and swap chain creation failed");

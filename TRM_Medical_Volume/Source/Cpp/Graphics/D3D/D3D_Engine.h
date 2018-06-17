@@ -35,7 +35,7 @@ public:
 		D3D_Engine_Components();
 		~D3D_Engine_Components();
 
-		IDXGISwapChain* swapChain = nullptr;
+		IDXGISwapChain1* swapChain = nullptr;
 		ID3D11Device* device = nullptr;
 		ID3D11DeviceContext* context = nullptr;
 		ID3D11RenderTargetView* renderTargetView = nullptr;
