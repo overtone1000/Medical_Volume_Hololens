@@ -96,120 +96,6 @@ void ImageScene::Update()
 	{
 		return;
 	}
-
-	if (!(update_matrices_flag || update_mesh_flag || resize_control_flag)) //If no flags, don't bother locking the engine.
-	{
-		return;
-	}
-
-	LockEngine();
-
-	if (update_matrices_flag)
-	{
-		D3D11_BUFFER_DESC matrices_description;
-		ZeroMemory(&matrices_description, sizeof(matrices_description));
-		matrices_description.ByteWidth = sizeof(matrices_for_HLSL);
-		matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
-		matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-		matrices_description.MiscFlags = 0;
-		matrices_description.CPUAccessFlags = 0;
-
-		D3D11_SUBRESOURCE_DATA matrices_data;
-		matrices_data.pSysMem = (const void*)(&matrices_for_HLSL);
-		matrices_data.SysMemPitch = 0;
-		matrices_data.SysMemSlicePitch = 0;
-
-		ID3D11Buffer** buffer_matrices_pp = &(matrices_buffer);
-
-		//TRM::Output::console("Creating buffers.");
-
-		HRESULT result;
-
-		result = this->GetDevice()->CreateBuffer(
-			&matrices_description,
-			&matrices_data,
-			buffer_matrices_pp
-		);
-		if (FAILED(result))
-		{
-			TRM::Output::debug("Projection matrix buffer creation failed.");
-		}
-
-		update_matrices_flag = false;
-	}
-
-	if (update_mesh_flag)
-	{
-		//float half_x;
-		//float half_y;
-		//float image_ratio = (float)image_width / (float)image_height;
-		//float window_ratio = (float)window_width / (float)window_height;
-		//if (image_ratio>window_ratio)
-		//{
-		//	half_x = (float)(window_width) / 2.0f;
-		//	half_y = half_x/image_ratio;
-		//}
-		//else
-		//{
-		//	half_y = (float)(window_height) / 2.0f;
-		//	half_x = half_y*image_ratio;
-		//}
-
-		tri_mesh.Clear();
-
-		std::vector<ShaderCommons::InputLayouts::PosCol::Vertex> vertices;
-		std::vector<ShaderCommons::InputLayouts::PosTex2::Vertex> vertices_tex;
-		std::vector<unsigned long> indices;
-
-		ShaderCommons::InputLayouts::PosCol::Vertex vert;
-		ShaderCommons::InputLayouts::PosTex2::Vertex vert_tex;
-
-		vert.color = XMFLOAT4(1, 0, 0, 1);
-		vert_tex.tex = XMFLOAT2(0, 0);
-		vert.position = XMFLOAT3(0, 0, 0);
-		vert_tex.position = vert.position;
-		vertices.push_back(vert);
-		vertices_tex.push_back(vert_tex);
-
-		vert.color = XMFLOAT4(0, 1, 0, 1);
-		vert_tex.tex = XMFLOAT2(1, 0);
-		vert.position = XMFLOAT3(image_width, 0, 0);
-		vert_tex.position = vert.position;
-		vertices.push_back(vert);
-		vertices_tex.push_back(vert_tex);
-
-		vert.color = XMFLOAT4(0, 0, 1, 1);
-		vert_tex.tex = XMFLOAT2(0, 1);
-		vert.position = XMFLOAT3(0, image_height, 0);
-		vert_tex.position = vert.position;
-		vertices.push_back(vert);
-		vertices_tex.push_back(vert_tex);
-
-		vert.color = XMFLOAT4(1, 1, 1, 1);
-		vert_tex.tex = XMFLOAT2(1, 1);
-		vert.position = XMFLOAT3(image_width, image_height, 0);
-		vert_tex.position = vert.position;
-		vertices.push_back(vert);
-		vertices_tex.push_back(vert_tex);
-
-		indices.push_back(0);
-		indices.push_back(1);
-		indices.push_back(2);
-		indices.push_back(2);
-		indices.push_back(1);
-		indices.push_back(3);
-
-		tri_mesh.Update(this->GetDevice(), vertices, indices);
-		texture_mesh.Update(this->GetDevice(), vertices_tex, indices);
-		update_mesh_flag = false;
-	}
-
-	if (resize_control_flag)
-	{
-		D3D_Control::Resize(window_left, window_top, window_width, window_height);
-	}
-	
-	UnlockEngine();
 }
 
 void ImageScene::Render()
@@ -239,16 +125,26 @@ void ImageScene::Window_Resized(int left, int top, int width, int height)
 	window_top = top;
 	window_width = width;
 	window_height = height;
+	
 	CalculateMatrices();
-	resize_control_flag = true;
+	
+	LockEngine();
+	UpdateMatrixBuffers();
+	D3D_Control::Resize(window_left, window_top, window_width, window_height);
+	UnlockEngine();
 }
 
 void ImageScene::Image_Resized(int width, int height)
 {
 	image_width = width;
 	image_height = height;
+
 	CalculateMatrices();
-	update_mesh_flag = true;
+
+	LockEngine();
+	UpdateMatrixBuffers();
+	UpdateMeshes(); //only need to resize meshes when image is resized.
+	UnlockEngine();
 }
 
 ID3D11Buffer * ImageScene::GetMatrices()
@@ -312,7 +208,96 @@ bool ImageScene::CalculateMatrices()
 	matrices_for_HLSL.image_to_window = XMMatrixTranspose(matrices_for_D3D.image_to_window);
 	matrices_for_HLSL.window_to_image = XMMatrixTranspose(matrices_for_D3D.window_to_image);
 
-	update_matrices_flag = true;
+	return true;
+}
+
+bool ImageScene::UpdateMatrixBuffers()
+{
+	//Now that the matrices are calculated, load them into the buffers.
+
+	D3D11_BUFFER_DESC matrices_description;
+	ZeroMemory(&matrices_description, sizeof(matrices_description));
+	matrices_description.ByteWidth = sizeof(matrices_for_HLSL);
+	matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
+	matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
+	matrices_description.MiscFlags = 0;
+	matrices_description.CPUAccessFlags = 0;
+
+	D3D11_SUBRESOURCE_DATA matrices_data;
+	matrices_data.pSysMem = (const void*)(&matrices_for_HLSL);
+	matrices_data.SysMemPitch = 0;
+	matrices_data.SysMemSlicePitch = 0;
+
+	ID3D11Buffer** buffer_matrices_pp = &(matrices_buffer);
+
+	//TRM::Output::console("Creating buffers.");
+
+	HRESULT result;
+
+	result = this->GetDevice()->CreateBuffer(
+		&matrices_description,
+		&matrices_data,
+		buffer_matrices_pp
+	);
+
+	if (FAILED(result))
+	{
+		TRM::Output::debug("Projection matrix buffer creation failed.");
+		return false;
+	}
+
+	return true;
+}
+
+bool ImageScene::UpdateMeshes()
+{
+	tri_mesh.Clear();
+
+	std::vector<ShaderCommons::InputLayouts::PosCol::Vertex> vertices;
+	std::vector<ShaderCommons::InputLayouts::PosTex2::Vertex> vertices_tex;
+	std::vector<unsigned long> indices;
+
+	ShaderCommons::InputLayouts::PosCol::Vertex vert;
+	ShaderCommons::InputLayouts::PosTex2::Vertex vert_tex;
+
+	vert.color = XMFLOAT4(1, 0, 0, 1);
+	vert_tex.tex = XMFLOAT2(0, 0);
+	vert.position = XMFLOAT3(0, 0, 0);
+	vert_tex.position = vert.position;
+	vertices.push_back(vert);
+	vertices_tex.push_back(vert_tex);
+
+	vert.color = XMFLOAT4(0, 1, 0, 1);
+	vert_tex.tex = XMFLOAT2(1, 0);
+	vert.position = XMFLOAT3(image_width, 0, 0);
+	vert_tex.position = vert.position;
+	vertices.push_back(vert);
+	vertices_tex.push_back(vert_tex);
+
+	vert.color = XMFLOAT4(0, 0, 1, 1);
+	vert_tex.tex = XMFLOAT2(0, 1);
+	vert.position = XMFLOAT3(0, image_height, 0);
+	vert_tex.position = vert.position;
+	vertices.push_back(vert);
+	vertices_tex.push_back(vert_tex);
+
+	vert.color = XMFLOAT4(1, 1, 1, 1);
+	vert_tex.tex = XMFLOAT2(1, 1);
+	vert.position = XMFLOAT3(image_width, image_height, 0);
+	vert_tex.position = vert.position;
+	vertices.push_back(vert);
+	vertices_tex.push_back(vert_tex);
+
+	indices.push_back(0);
+	indices.push_back(1);
+	indices.push_back(2);
+	indices.push_back(2);
+	indices.push_back(1);
+	indices.push_back(3);
+
+	tri_mesh.Update(this->GetDevice(), vertices, indices);
+	texture_mesh.Update(this->GetDevice(), vertices_tex, indices);
+
 	return true;
 }
 

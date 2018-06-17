@@ -61,12 +61,16 @@ private:
 	ID3D11Buffer* matrices_buffer = nullptr;
 	Image_Matrices matrices_for_D3D;
 	Image_Matrices matrices_for_HLSL;
+
 	bool CalculateMatrices();
 
+	bool UpdateMatrixBuffers();
+	bool UpdateMeshes();
+
 	//Resizing
-	bool update_matrices_flag = true; //initialize to true so that dummy buffers are made before the first render call
-	bool update_mesh_flag = true; //initialize to true so dummy buffers are made before first render call
-	bool resize_control_flag = false;
+	//bool update_matrices_flag = true; //initialize to true so that dummy buffers are made before the first render call
+	//bool update_mesh_flag = true; //initialize to true so dummy buffers are made before first render call
+	//bool resize_control_flag = false;
 	int window_left = 0;
 	int window_top = 0;
 	int window_width = 1;
