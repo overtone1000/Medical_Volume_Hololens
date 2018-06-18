@@ -25,12 +25,16 @@ public:
 	bool Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters);
 
 	void Update();
-	void Render();
 
 	void Window_Resized(int left, int top, int width, int height);
 	void Image_Resized(int width, int height);
 
 private:
+	std::thread render_thread;
+	bool continue_rendering = true;
+	bool render_frame = false;
+	void Render();
+
 	ShaderSet color_shader;
 	ShaderSet texture_shader;
 

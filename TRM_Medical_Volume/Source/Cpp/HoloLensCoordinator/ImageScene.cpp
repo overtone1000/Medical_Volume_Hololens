@@ -4,11 +4,13 @@ ImageScene::ImageScene():
 	tri_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK),
 	texture_mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_TRIANGLELIST, D3D11_CULL_MODE::D3D11_CULL_BACK)
 {
-	
+	continue_rendering = true;
+	render_thread = std::thread(&ImageScene::Render,this);
 }
 
 ImageScene::~ImageScene()
 {
+	continue_rendering = false;
 	ReleaseResources();
 }
 
@@ -100,23 +102,35 @@ void ImageScene::Update()
 
 void ImageScene::Render()
 {
-	LockEngine();
+	while (continue_rendering)
+	{
+		if (render_frame)
+		{
+			LockEngine();
 
-	this->BeginScene(XMFLOAT4(0, 0, 0, 1));
+			this->BeginScene(XMFLOAT4(0, 0, 0, 1));
 
-	this->GetDeviceContext()->VSSetConstantBuffers(0, 1, &matrices_buffer);
+			this->GetDeviceContext()->VSSetConstantBuffers(0, 1, &matrices_buffer);
 
-	//color_shader.PushToContext(context);
-	//tri_mesh.Render(context, 1);
+			//color_shader.PushToContext(context);
+			//tri_mesh.Render(context, 1);
 
-	texture_shader.PushToContext(this->GetDeviceContext());
-	this->GetDeviceContext()->PSSetSamplers(0,1,&sampler);
-	this->GetDeviceContext()->PSSetShaderResources(0, 1, &texture_resourceview);
-	texture_mesh.Render(this->GetDeviceContext(), 1);
+			texture_shader.PushToContext(this->GetDeviceContext());
+			this->GetDeviceContext()->PSSetSamplers(0, 1, &sampler);
+			this->GetDeviceContext()->PSSetShaderResources(0, 1, &texture_resourceview);
+			texture_mesh.Render(this->GetDeviceContext(), 1);
 
-	this->EndScene();
+			this->EndScene();
 
-	UnlockEngine();
+			render_frame = false;
+
+			UnlockEngine();
+		}
+		else
+		{
+			std::this_thread::yield();
+		}
+	}
 }
 
 void ImageScene::Window_Resized(int left, int top, int width, int height)
@@ -129,6 +143,7 @@ void ImageScene::Window_Resized(int left, int top, int width, int height)
 	CalculateMatrices();
 	
 	LockEngine();
+	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
 	UpdateMatrixBuffers();
 	D3D_Control::Resize(window_left, window_top, window_width, window_height);
 	UnlockEngine();
@@ -142,6 +157,7 @@ void ImageScene::Image_Resized(int width, int height)
 	CalculateMatrices();
 
 	LockEngine();
+	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
 	UpdateMatrixBuffers();
 	UpdateMeshes(); //only need to resize meshes when image is resized.
 	UnlockEngine();
@@ -329,7 +345,9 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	}
 	case WM_PAINT:
 	{
-		Render();
+		LockEngine();
+		render_frame = true;
+		UnlockEngine();
 		break;
 	}
 	default:
