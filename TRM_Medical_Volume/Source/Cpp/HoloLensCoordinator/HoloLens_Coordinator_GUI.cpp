@@ -49,16 +49,54 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	Control::Control_Params c_params;
 	c_params.parent_handle = main_window;
 
-	//Video format combobox label
+	//Device combobox label
 	{
 		wo_params.left = column_1_left;
 		wo_params.top = window_margin;
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 	}
+	device_cb_label.text = L"Video device:";
+	device_cb_label.SetParameters(wo_params);
+
+	//Device combobox
+	{
+		c_params.class_name = WC_COMBOBOX;
+		c_params.window_name = L"";
+		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		wo_params.left = column_1_left;
+		wo_params.top = device_cb_label.Bottom() + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin * 4;
+
+		if (!device_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		{
+			return false;
+		}
+		SendMessage(device_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
+
+		devices.push_back(L"Device 1");
+		devices.push_back(L"Device 2");
+
+		for (auto it = devices.begin(); it != devices.end(); it++)
+		{
+			SendMessage(device_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
+		}
+
+		// Send the CB_SETCURSEL message to display an initial item 
+		//  in the selection field  
+		SendMessage(device_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
+	}
+
+	//Video format combobox label
+	{
+		wo_params.left = column_1_left;
+		wo_params.top = device_cb.Top() + font_plus_margin + window_margin;
+		wo_params.width = column_1_width;
+		wo_params.height = font_plus_margin;
+	}
 	vformat_label.text = L"Video format:";
 	vformat_label.SetParameters(wo_params);
-
 	//Video format combobox
 	{
 		c_params.class_name = WC_COMBOBOX;
@@ -271,6 +309,7 @@ void HoloLens_Coordinator_GUI::Repaint()
 	PAINTSTRUCT ps;
 	HDC hdc = BeginPaint(main_window, &ps);
 
+	device_cb_label.Repaint(default_font, hdc);
 	vformat_label.Repaint(default_font, hdc);
 	vsize_label.Repaint(default_font, hdc);
 	vframerate_label.Repaint(default_font, hdc);
@@ -305,4 +344,9 @@ void HoloLens_Coordinator_GUI::VideoSize_Combobox::Handle_WM_COMMAND(WPARAM wPar
 void HoloLens_Coordinator_GUI::VideoFormat_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Video format combobox");
+}
+
+void HoloLens_Coordinator_GUI::Device_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+{
+	TRM::Output::debug("Combobox device control clicked.");
 }

@@ -13,6 +13,10 @@
 
 class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowControls
 {
+	class Device_Combobox : public Control
+	{
+		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+	};
 	class Connect_Button : public Control
 	{
 		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
@@ -38,6 +42,8 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
 	};
 
+	Label device_cb_label;
+	Device_Combobox device_cb;
 	Label vformat_label;
 	VideoFormat_Combobox vformat_cb;
 	Label vsize_label;
@@ -66,6 +72,7 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 
 	HWND main_window;
 
+	std::vector<std::wstring> devices;
 	std::vector<std::wstring> formats;
 	std::vector<std::wstring> sizes;
 	std::vector<std::wstring> framerates;
