@@ -44,6 +44,6 @@ public:
 	//std::vector<MF_Grabber::Stream>* GetStreams(std::wstring* format, std::wstring* size, std::wstring* framerate);
 	//void SetStream(MF_Grabber::Stream* selected_stream);
 
-private:
+protected:
 	MF_Grabber mfg;
 };

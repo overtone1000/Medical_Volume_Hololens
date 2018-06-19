@@ -83,4 +83,7 @@ public:
 	void Repaint();
 	void Resize(int width, int height);
 	void Destroy();
+
+private:
+	bool UpdateDeviceList();
 };

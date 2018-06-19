@@ -22,7 +22,6 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 {
 	this->main_window = application_main_window;
 
-
 	LOGFONTW font_params;
 	ZeroMemory(&font_params, sizeof(font_params));
 	font_params.lfHeight = font_height;
@@ -74,19 +73,9 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 			return false;
 		}
 		SendMessage(device_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-		devices.push_back(L"Device 1");
-		devices.push_back(L"Device 2");
-
-		for (auto it = devices.begin(); it != devices.end(); it++)
-		{
-			SendMessage(device_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
-		}
-
-		// Send the CB_SETCURSEL message to display an initial item 
-		//  in the selection field  
-		SendMessage(device_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
 	}
+
+	UpdateDeviceList();
 
 	//Video format combobox label
 	{
@@ -329,6 +318,40 @@ void HoloLens_Coordinator_GUI::Resize(int width, int height)
 void HoloLens_Coordinator_GUI::Destroy()
 {
 	DeleteObject(default_font);
+}
+
+bool HoloLens_Coordinator_GUI::UpdateDeviceList()
+{
+	if (!mfg.FindDevices())
+	{
+		return false;
+	}
+	std::vector<std::string>* new_devices = mfg.GetDeviceList();
+	devices.clear();
+
+	for (auto it = new_devices->begin(); it != new_devices->end(); it++)
+	{
+		devices.push_back(TRM::Strings::towstring(*it));
+	}
+
+	LRESULT res;
+	res = SendMessage(device_cb.Handle(), CB_RESETCONTENT, 0, 0);
+	if (res < 0)
+	{
+		TRM::Output::debug("Couldn't empty combobox.");
+		return false;
+	}
+
+	for (auto it = devices.begin(); it != devices.end(); it++)
+	{
+		SendMessage(device_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
+	}
+
+	// Send the CB_SETCURSEL message to display an initial item 
+	//  in the selection field  
+	SendMessage(device_cb.Handle(), CB_SETCURSEL, (WPARAM)0, (LPARAM)0);
+
+	return true;
 }
 
 void HoloLens_Coordinator_GUI::Framerate_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
