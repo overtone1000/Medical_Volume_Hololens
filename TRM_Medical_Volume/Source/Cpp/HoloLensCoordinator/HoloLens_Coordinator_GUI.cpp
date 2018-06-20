@@ -2,19 +2,22 @@
 
 
 
-void HoloLens_Coordinator_GUI::Connect_Button::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool HoloLens_Coordinator_GUI::Connect_Button::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Test button clicked.");
+	return true;
 }
 
-void HoloLens_Coordinator_GUI::IP_Control::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool HoloLens_Coordinator_GUI::IP_Control::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("IP Control clicked.");
+	return true;
 }
 
-void HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Compression control clicked.");
+	return true;
 }
 
 
@@ -35,7 +38,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	}
 
 	INITCOMMONCONTROLSEX  ccinit;
-	ccinit.dwICC = ICC_INTERNET_CLASSES;
+	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
 	ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
 	if (!InitCommonControlsEx(&ccinit)) //LockEngine the IP control
 	{
@@ -77,128 +80,86 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 	UpdateDeviceList();
 
-	//Video format combobox label
+	//Stream listview label
 	{
 		wo_params.left = column_1_left;
 		wo_params.top = device_cb.Top() + font_plus_margin + window_margin;
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 	}
-	vformat_label.text = L"Video format:";
-	vformat_label.SetParameters(wo_params);
-	//Video format combobox
+	stream_lv_label.text = L"Video format:";
+	stream_lv_label.SetParameters(wo_params);
+
+	//Stream listview
 	{
-		c_params.class_name = WC_COMBOBOX;
+		c_params.class_name = WC_LISTVIEW;
 		c_params.window_name = L"";
-		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
+		c_params.style = WS_CHILD | WS_VISIBLE | LVS_REPORT | LVS_EDITLABELS;
+		//c_params.menu_arg = (HMENU)IDM_CODE_SAMPLES;
 		wo_params.left = column_1_left;
-		wo_params.top = vformat_label.Bottom() + window_margin;
+		wo_params.top = stream_lv_label.Bottom() + window_margin;
 		wo_params.width = column_1_width;
-		wo_params.height = font_plus_margin*4;
-		
-		if (!vformat_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		wo_params.height = font_plus_margin * 6;
+
+		if (!stream_lv.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
-		SendMessage(vformat_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		formats.push_back(L"Format 1");
-		formats.push_back(L"Format 2");
+		SendMessage(stream_lv.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 
-		for (auto it = formats.begin(); it != formats.end(); it++)
+		//Create the columns
+		LVCOLUMN lvc;
+		// Initialize the LVCOLUMN structure.
+		// The mask specifies that the format, width, text,
+		// and subitem members of the structure are valid.
+		lvc.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
+
+		// Add the columns.
+		std::vector<std::wstring> columns;
+		columns.push_back(L"Resolution");
+		columns.push_back(L"Format");
+		columns.push_back(L"Framerate");
+		int iCol = 0;
+		for (auto it = columns.begin();it!=columns.end();it++)
 		{
-			SendMessage(vformat_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
+			lvc.iSubItem = iCol++;
+			lvc.pszText = (WCHAR*)(it->data());
+			lvc.cx = 20;               // Width of column in pixels.
+
+			lvc.fmt = LVCFMT_LEFT;  // Left-aligned column.
+										// Load the names of the column headings from the string resources.
+			// Insert the columns into the list view.
+			if (ListView_InsertColumn(stream_lv.Handle(), iCol, &lvc) == -1)
+				return FALSE;
 		}
 
-		// Send the CB_SETCURSEL message to display an initial item 
-		//  in the selection field  
-		SendMessage(vformat_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
-	}
+		LVITEM lvI;
 
-	//Video size combobox label
-	{
-		wo_params.left = column_1_left;
-		wo_params.top = vformat_cb.Top() + font_plus_margin + window_margin;
-		wo_params.width = column_1_width;
-		wo_params.height = font_plus_margin;
-	}
-	vsize_label.text = L"Video size:";
-	vsize_label.SetParameters(wo_params);
+		// Initialize LVITEM members that are common to all items.
+		lvI.pszText = LPSTR_TEXTCALLBACK; // Sends an LVN_GETDISPINFO message.
+		lvI.mask = LVIF_TEXT | LVIF_IMAGE | LVIF_STATE;
+		lvI.stateMask = 0;
+		lvI.iSubItem = 0;
+		lvI.state = 0;
 
-	//Video size combobox
-	{
-		c_params.class_name = WC_COMBOBOX;
-		c_params.window_name = L"";
-		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		wo_params.left = column_1_left;
-		wo_params.top = vsize_label.Bottom() + window_margin;
-		wo_params.width = column_1_width;
-		wo_params.height = font_plus_margin * 4;
-		
-		if (!vsize_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		// Initialize LVITEM members that are different for each item.
+		for (int index = 0; index < 3; index++)
 		{
-			return false;
+			lvI.iItem = index;
+			lvI.iImage = index;
+
+			// Insert items into the list.
+			if (ListView_InsertItem(stream_lv.Handle(), &lvI) == -1)
+				return FALSE;
 		}
-		SendMessage(vsize_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-		sizes.push_back(L"1x2");
-		sizes.push_back(L"2x4");
-		sizes.push_back(L"4x8");
-
-		for (auto it = sizes.begin(); it != sizes.end(); it++)
-		{
-			SendMessage(vsize_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
-		}
-
-		// Send the CB_SETCURSEL message to display an initial item 
-		//  in the selection field  
-		SendMessage(vsize_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
 	}
-
-	//Video framerate combobox label
-	{
-		wo_params.left = column_1_left;
-		wo_params.top = vsize_cb.Top() + font_plus_margin + window_margin;
-		wo_params.width = column_1_width;
-		wo_params.height = font_plus_margin;
-	}
-	vframerate_label.text = L"Video framerate:";
-	vframerate_label.SetParameters(wo_params);
-
-	//Framerate combobox
-	{
-		c_params.class_name = WC_COMBOBOX;
-		c_params.window_name = L"";
-		c_params.style = CBS_DROPDOWN | CBS_HASSTRINGS | WS_CHILD | WS_OVERLAPPED | WS_VISIBLE | WS_VSCROLL;
-		wo_params.left = column_1_left;
-		wo_params.top = vframerate_label.Bottom() + window_margin;
-		wo_params.width = column_1_width;
-		wo_params.height = font_plus_margin * 4;
-		
-		if (!vframerate_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
-		{
-			return false;
-		}
-		SendMessage(vframerate_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-
-		framerates.push_back(L"2");
-		framerates.push_back(L"3");
-		framerates.push_back(L"4");
-
-		for (auto it = framerates.begin(); it != framerates.end(); it++)
-		{
-			SendMessage(vframerate_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
-		}
-
-		// Send the CB_SETCURSEL message to display an initial item 
-		//  in the selection field  
-		SendMessage(vframerate_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
-	}
+	
 
 	//Compression combobox label
 	{
 		wo_params.left = column_1_left;
-		wo_params.top = vframerate_cb.Top() + font_plus_margin + window_margin;
+		wo_params.top = stream_lv.Bottom() + window_margin;
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 	}
@@ -299,10 +260,9 @@ void HoloLens_Coordinator_GUI::Repaint()
 	HDC hdc = BeginPaint(main_window, &ps);
 
 	device_cb_label.Repaint(default_font, hdc);
-	vformat_label.Repaint(default_font, hdc);
-	vsize_label.Repaint(default_font, hdc);
-	vframerate_label.Repaint(default_font, hdc);
+	stream_lv_label.Repaint(default_font, hdc);
 	comp_label.Repaint(default_font, hdc);
+	
 
 	EndPaint(main_window, &ps);
 }
@@ -354,22 +314,56 @@ bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 	return true;
 }
 
-void HoloLens_Coordinator_GUI::Framerate_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool HoloLens_Coordinator_GUI::Stream_ListView::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
-	TRM::Output::debug("Framerate combobox");
+	NMLVDISPINFO* plvdi;
+
+	switch (message)
+	{
+	case WM_NOTIFY:
+	{
+		switch (((LPNMHDR)lParam)->code)
+		
+		case LVN_GETDISPINFO:
+		{
+			plvdi = (NMLVDISPINFO*)lParam;
+			TRM::Output::debug("Received listview notify.");
+			switch (plvdi->item.iSubItem)
+			{
+			case 0:
+				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szKind;
+				break;
+
+			case 1:
+				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szBreed;
+				break;
+
+			case 2:
+				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szPrice;
+				break;
+
+			default:
+				break;
+			}
+			break;
+		}
+		return true;
+	}
+	default:
+		return false;
+	}
+	
+	// NOTE: In addition to setting pszText to point to the item text, you could 
+	// copy the item text into pszText using StringCchCopy. For example:
+	//
+	// StringCchCopy(plvdi->item.pszText, 
+	//                         plvdi->item.cchTextMax, 
+	//                         rgPetInfo[plvdi->item.iItem].szKind);
 }
 
-void HoloLens_Coordinator_GUI::VideoSize_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
-{
-	TRM::Output::debug("Video size combobox");
-}
 
-void HoloLens_Coordinator_GUI::VideoFormat_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
-{
-	TRM::Output::debug("Video format combobox");
-}
-
-void HoloLens_Coordinator_GUI::Device_Combobox::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool HoloLens_Coordinator_GUI::Device_Combobox::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
 	TRM::Output::debug("Combobox device control clicked.");
+	return true;
 }

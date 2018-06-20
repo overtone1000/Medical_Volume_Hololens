@@ -99,8 +99,9 @@ bool D3D_Control::Resize(int left, int top, int width, int height)
 	return retval;
 }
 
-void D3D_Control::Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam)
+bool D3D_Control::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
+	return false;
 }
 
 LRESULT D3D_Control::MyWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)

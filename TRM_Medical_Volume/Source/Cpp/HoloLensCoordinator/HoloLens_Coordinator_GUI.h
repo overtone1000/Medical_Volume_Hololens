@@ -15,41 +15,45 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 {
 	class Device_Combobox : public Control
 	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class Connect_Button : public Control
 	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class IP_Control : public Control
 	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class Compression_Combobox : public Control
 	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
-	class VideoFormat_Combobox : public Control
+	class Stream_ListView : public Control
 	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
-	};
-	class VideoSize_Combobox : public Control
-	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
-	};
-	class Framerate_Combobox : public Control
-	{
-		void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+
+		struct PETINFO
+		{
+			TCHAR szKind[10];
+			TCHAR szBreed[50];
+			TCHAR szPrice[20];
+		};
+
+		PETINFO rgPetInfo[5] =
+		{
+			{ TEXT("Dog"),  TEXT("Poodle"),     TEXT("$300.00") },
+			{ TEXT("Cat"),  TEXT("Siamese"),    TEXT("$100.00") },
+			{ TEXT("Fish"), TEXT("Angel Fish"), TEXT("$10.00") },
+			{ TEXT("Bird"), TEXT("Parakeet"),   TEXT("$5.00") },
+			{ TEXT("Toad"), TEXT("Woodhouse"),  TEXT("$0.25") },
+		};
 	};
 
 	Label device_cb_label;
 	Device_Combobox device_cb;
-	Label vformat_label;
-	VideoFormat_Combobox vformat_cb;
-	Label vsize_label;
-	VideoSize_Combobox vsize_cb;
-	Label vframerate_label;
-	Framerate_Combobox vframerate_cb;
+	Label stream_lv_label;
+	Stream_ListView stream_lv;
 	Label comp_label;
 	Compression_Combobox comp_cb;
 
@@ -73,10 +77,8 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	HWND main_window;
 
 	std::vector<std::wstring> devices;
-	std::vector<std::wstring> formats;
-	std::vector<std::wstring> sizes;
-	std::vector<std::wstring> framerates;
-
+	std::vector<MF_Grabber::Stream*> streams;
+	
 public:
 	bool Initialize(HWND main_window);
 	void Update();

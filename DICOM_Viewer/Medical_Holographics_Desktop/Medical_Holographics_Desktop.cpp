@@ -145,18 +145,18 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	//If no child control handles the message, handle it here.
+	//This checks child controls to find out if the message is actually for one of them.
 	int wmId = LOWORD(wParam);
+	if (gui.Handle_WM(wmId, message, wParam, lParam))
+	{
+		return DefWindowProc(hWnd, message, wParam, lParam); //for now, when a child control handles the message, also do DefWindowProc. May need to move this into the message handler though.
+	}
+
+	//If no child control handles the message, handle it here.
 	switch (message)
 	{
 		case WM_COMMAND:
 		{
-			//This checks child controls to find out if the message is actually for one of them.
-			if (gui.Handle_WM_COMMAND(wmId, wParam, lParam))
-			{
-				return DefWindowProc(hWnd, message, wParam, lParam); //for now, when a child control handles the message, also do DefWindowProc. May need to move this into the message handler though.
-			}
-
 			// Parse the menu selections:
 			switch (wmId)
 			{

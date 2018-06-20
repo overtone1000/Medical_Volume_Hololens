@@ -20,7 +20,7 @@ protected:
 
 	bool SetConigWidthHeightFromWindowHandle();
 
-	void Handle_WM_COMMAND(WPARAM wParam, LPARAM lParam);
+	bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 
 	UINT uIdSubclass = 0;
 

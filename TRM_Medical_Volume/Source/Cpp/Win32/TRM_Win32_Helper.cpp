@@ -93,13 +93,12 @@ int WindowControls::AddControl(Control * control)
 	return id;
 }
 
-bool WindowControls::Handle_WM_COMMAND(int wmId, WPARAM wParam, LPARAM lParam)
+bool WindowControls::Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	Control* c = controls[wmId];
 	if (c)
 	{
-		c->Handle_WM_COMMAND(wParam, lParam);
-		return true;
+		return c->Handle_WM(message, wParam, lParam);
 	}
 	else
 	{
