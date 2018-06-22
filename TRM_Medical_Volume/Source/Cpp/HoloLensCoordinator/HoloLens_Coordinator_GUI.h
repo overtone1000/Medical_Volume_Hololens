@@ -50,12 +50,39 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 		};
 	};
 
+	class MI_Device_Parent : public WM_Child
+	{
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+		HMENU menu = CreateMenu();
+	};
+
+	class MI_Device : public WM_Child
+	{
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+	};
+
+	class MI_Stream_Parent : public WM_Child
+	{
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+		HMENU menu = CreateMenu();
+	};
+
+	class MI_Stream : public WM_Child
+	{
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+	};
+
 	Label device_cb_label;
 	Device_Combobox device_cb;
 	Label stream_lv_label;
 	Stream_ListView stream_lv;
 	Label comp_label;
 	Compression_Combobox comp_cb;
+
+	HMENU video;
+	MI_Device_Parent mi_device_parent;
+	std::vector<MI_Device> mi_devices;
+	MI_Stream_Parent mi_stream_parent;
 
 	Connect_Button connect_button;
 	IP_Control IP_box;

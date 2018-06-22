@@ -7,6 +7,14 @@
 
 class WindowControls;
 
+class WM_Child
+{
+public:
+	virtual bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam) = 0;
+	const int ID();
+	int wm_id;
+};
+
 class WindowObject
 {
 public:
@@ -29,7 +37,7 @@ public:
 	int Bottom();
 };
 
-class Control : public WindowObject
+class Control : public WindowObject, public WM_Child
 {
 private:
 	bool created = false;
@@ -43,7 +51,6 @@ public:
 		std::wstring window_name;
 		long style;
 		HWND parent_handle;
-		int id;
 		HMENU menu_arg; //menu argument for children is just their id for handling messages, so keep this private until the need arises to do this differently...but this class is intended to make window controls easier to use
 	};
 protected:
@@ -51,8 +58,6 @@ protected:
 
 public:
 	bool Create(HINSTANCE hInst, WindowControls* window, Control_Params c_init_params, WindowObject_Params wo_init_params);
-	virtual bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam) = 0;
-	const int ID();
 	std::wstring Text();
 };
 
@@ -67,9 +72,9 @@ public:
 class WindowControls
 {
 private:
-	std::map<int, Control*> controls;
+	std::map<int, WM_Child*> controls;
 	static int id_counter;
 public:
-	int AddControl(Control* control); //returns the control ID
+	void AddControl(WM_Child* control); //returns the control ID
 	bool Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam);
 };

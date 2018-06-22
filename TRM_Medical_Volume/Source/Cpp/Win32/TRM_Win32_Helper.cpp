@@ -19,8 +19,8 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 	}
 	this->c_params = c_init_params;
 	this->WindowObject::SetParameters(wo_init_params);
-	c_params.id = window->AddControl(this);
-	c_params.menu_arg = (HMENU)c_params.id; //menu argument for children is just their id for handling messages
+	window->AddControl(this);
+	c_params.menu_arg = (HMENU)this->ID(); //menu argument for children is just their id for handling messages
 	
 	this->wo_params.handle = CreateWindow(
 		c_params.class_name.c_str(),
@@ -56,9 +56,9 @@ HWND WindowObject::Handle()
 	return wo_params.handle;
 }
 
-const int Control::ID()
+const int WM_Child::ID()
 {
-	return c_params.id;
+	return wm_id;
 }
 
 int WindowObject::Left()
@@ -86,16 +86,15 @@ std::wstring Control::Text()
 	return c_params.window_name;
 }
 
-int WindowControls::AddControl(Control * control)
+void WindowControls::AddControl(WM_Child * control)
 {
-	int id = id_counter++;
-	controls[id] = control;
-	return id;
+	control->wm_id = id_counter++;
+	controls[control->ID()] = control;
 }
 
 bool WindowControls::Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	Control* c = controls[wmId];
+	WM_Child* c = controls[wmId];
 	if (c)
 	{
 		return c->Handle_WM(message, wParam, lParam);

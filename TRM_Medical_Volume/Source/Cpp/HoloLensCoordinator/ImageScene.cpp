@@ -11,6 +11,10 @@ ImageScene::ImageScene():
 ImageScene::~ImageScene()
 {
 	continue_rendering = false;
+	if (render_thread.joinable())
+	{
+		render_thread.join();
+	}
 	ReleaseResources();
 }
 

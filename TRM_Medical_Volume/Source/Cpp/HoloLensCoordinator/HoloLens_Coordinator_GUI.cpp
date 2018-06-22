@@ -37,6 +37,26 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		TRM::Output::debug("Font creation failed.");
 	}
 
+	HMENU top = GetMenu(application_main_window);
+
+	//Clear the menu
+	int menu_item_count = GetMenuItemCount(top);
+	for (int n = 0; n < menu_item_count; n++)
+	{
+		DeleteMenu(top, 0, MF_BYPOSITION);
+	}
+
+	//Add menu bar items
+	HMENU video = CreateMenu();
+
+	AppendMenuW(top, MF_POPUP, (UINT_PTR)video, L"Video");
+
+	this->AddControl(&mi_device_parent);
+	AppendMenuW(video, MF_POPUP, mi_device_parent.ID(), L"Device");
+
+	this->AddControl(&mi_device_parent);
+	AppendMenuW(video, MF_POPUP, mi_stream_parent.ID(), L"Stream");
+
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
 	ccinit.dwSize = sizeof(INITCOMMONCONTROLSEX);
@@ -366,4 +386,80 @@ bool HoloLens_Coordinator_GUI::Device_Combobox::Handle_WM(UINT message, WPARAM w
 {
 	TRM::Output::debug("Combobox device control clicked.");
 	return true;
+}
+
+bool HoloLens_Coordinator_GUI::MI_Device_Parent::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_NOTIFY:
+	{
+		break;
+	}
+	case WM_COMMAND:
+	{
+		break;
+	}
+	default:
+		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		break;
+	}
+	return false;
+}
+
+bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_NOTIFY:
+	{
+		break;
+	}
+	case WM_COMMAND:
+	{
+		break;
+	}
+	default:
+		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		break;
+	}
+	return false;
+}
+
+bool HoloLens_Coordinator_GUI::MI_Stream_Parent::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_NOTIFY:
+	{
+		break;
+	}
+	case WM_COMMAND:
+	{
+		break;
+	}
+	default:
+		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		break;
+	}
+	return false;
+}
+
+bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_NOTIFY:
+	{
+		break;
+	}
+	case WM_COMMAND:
+	{
+		break;
+	}
+	default:
+		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		break;
+	}
+	return false;
 }
