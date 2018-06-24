@@ -92,6 +92,11 @@ void WindowControls::AddControl(WM_Child * control)
 	controls[control->ID()] = control;
 }
 
+void WindowControls::AddMenuParent(MenuParent * menuparent)
+{
+	menu_parents[menuparent->menu] = menuparent;
+}
+
 bool WindowControls::Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	WM_Child* c = controls[wmId];
@@ -99,10 +104,14 @@ bool WindowControls::Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lPa
 	{
 		return c->Handle_WM(message, wParam, lParam);
 	}
-	else
+	
+	c = menu_parents[(HMENU)wmId];
+	if (c)
 	{
-		return false;
+		return c->Handle_WM(message, wParam, lParam);
 	}
+
+	return false;
 }
 
 void Label::Repaint(HFONT font, HDC hdc)

@@ -50,21 +50,28 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 		};
 	};
 
-	class MI_Device_Parent : public WM_Child
-	{
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-		HMENU menu = CreateMenu();
-	};
-
 	class MI_Device : public WM_Child
 	{
+	public:
+		int index = -1;
+		HoloLens_Coordinator_GUI* parent;
+		MI_Device(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
+		~MI_Device() {};
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 
-	class MI_Stream_Parent : public WM_Child
+	class MI_Device_Parent : public MenuParentEx<MI_Device, HoloLens_Coordinator_GUI>
+	{
+	public:
+		MI_Device_Parent(HoloLens_Coordinator_GUI* parent_windows_controls) {
+			this->parent = parent_windows_controls;
+		};
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+	};
+
+	class MI_Stream_Parent : public MenuParentEx<MI_Device, HoloLens_Coordinator_GUI>
 	{
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-		HMENU menu = CreateMenu();
 	};
 
 	class MI_Stream : public WM_Child
@@ -80,8 +87,7 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	Compression_Combobox comp_cb;
 
 	HMENU video;
-	MI_Device_Parent mi_device_parent;
-	std::vector<MI_Device> mi_devices;
+	MI_Device_Parent mi_device_parent = MI_Device_Parent(this);
 	MI_Stream_Parent mi_stream_parent;
 
 	Connect_Button connect_button;

@@ -15,6 +15,36 @@ public:
 	int wm_id;
 };
 
+class MenuParent : public WM_Child
+{
+public:
+	HMENU menu=CreateMenu();
+};
+
+template<typename Child_Type, typename Parent_Type> class MenuParentEx : public MenuParent
+{
+public:
+	Parent_Type* parent = nullptr;
+	std::vector<Child_Type*> children;
+	MenuParentEx() {};
+	~MenuParentEx() {
+		for (auto it = children.begin(); it != children.end(); it++)
+		{
+			delete (*it);
+			(*it) = nullptr;
+		}
+	};
+	void ClearMenu()
+	{
+		int menu_item_count = GetMenuItemCount(this->menu);
+		for (int n = 0; n < menu_item_count; n++)
+		{
+			DeleteMenu(this->menu, 0, MF_BYPOSITION);
+		}
+	};
+	bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam) { return false; };
+};
+
 class WindowObject
 {
 public:
@@ -73,8 +103,10 @@ class WindowControls
 {
 private:
 	std::map<int, WM_Child*> controls;
+	std::map<HMENU, WM_Child*> menu_parents;
 	static int id_counter;
 public:
 	void AddControl(WM_Child* control); //returns the control ID
+	void AddMenuParent(MenuParent* menuparent);
 	bool Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam);
 };

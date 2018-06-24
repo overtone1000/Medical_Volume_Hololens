@@ -51,11 +51,11 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 	AppendMenuW(top, MF_POPUP, (UINT_PTR)video, L"Video");
 
-	this->AddControl(&mi_device_parent);
-	AppendMenuW(video, MF_POPUP, mi_device_parent.ID(), L"Device");
+	this->AddMenuParent(&mi_device_parent);
+	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_device_parent.menu, L"Device");
 
-	this->AddControl(&mi_device_parent);
-	AppendMenuW(video, MF_POPUP, mi_stream_parent.ID(), L"Stream");
+	this->AddMenuParent(&mi_device_parent);
+	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_stream_parent.menu, L"Stream");
 
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
@@ -71,6 +71,9 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	Control::Control_Params c_params;
 	c_params.parent_handle = main_window;
 
+	UpdateDeviceList();
+
+	/*
 	//Device combobox label
 	{
 		wo_params.left = column_1_left;
@@ -97,9 +100,11 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		}
 		SendMessage(device_cb.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 	}
+	*/
 
-	UpdateDeviceList();
+	
 
+	/*
 	//Stream listview label
 	{
 		wo_params.left = column_1_left;
@@ -174,12 +179,12 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 				return FALSE;
 		}
 	}
-	
+	*/
 
 	//Compression combobox label
 	{
 		wo_params.left = column_1_left;
-		wo_params.top = stream_lv.Bottom() + window_margin;
+		wo_params.top = window_margin;
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 	}
@@ -314,6 +319,8 @@ bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 		devices.push_back(TRM::Strings::towstring(*it));
 	}
 
+	
+	/*
 	LRESULT res;
 	res = SendMessage(device_cb.Handle(), CB_RESETCONTENT, 0, 0);
 	if (res < 0)
@@ -330,7 +337,24 @@ bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 	// Send the CB_SETCURSEL message to display an initial item 
 	//  in the selection field  
 	SendMessage(device_cb.Handle(), CB_SETCURSEL, (WPARAM)0, (LPARAM)0);
+	*/
 
+	//Clear the menu
+	mi_device_parent.ClearMenu();
+
+	while (mi_device_parent.children.size()<devices.size())
+	{
+		MI_Device* new_dev = new MI_Device(this);
+		new_dev->index = mi_device_parent.children.size();
+		this->AddControl(new_dev);
+		mi_device_parent.children.push_back(new_dev);
+	}
+
+	for (int n = 0; n<devices.size(); n++)
+	{
+		AppendMenuW(mi_device_parent.menu, NULL, mi_device_parent.children[n]->wm_id, devices[n].c_str());
+	}
+	
 	return true;
 }
 
@@ -392,16 +416,14 @@ bool HoloLens_Coordinator_GUI::MI_Device_Parent::Handle_WM(UINT message, WPARAM 
 {
 	switch (message)
 	{
-	case WM_NOTIFY:
-	{
-		break;
-	}
 	case WM_COMMAND:
 	{
-		break;
+		
+
+		return true;
 	}
 	default:
-		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		TRM::Output::debug("MI_Device message " + TRM::Strings::tohex(message));
 		break;
 	}
 	return false;
@@ -417,6 +439,10 @@ bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam,
 	}
 	case WM_COMMAND:
 	{
+		if (!this->parent->mfg.InitializeDevice(this->index))
+		{
+			TRM::Output::debug("Device initialization failed.");
+		}
 		break;
 	}
 	default:
@@ -458,7 +484,7 @@ bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam,
 		break;
 	}
 	default:
-		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
+		TRM::Output::debug("MI_Stream clicked, message " + TRM::Strings::tostring(message));
 		break;
 	}
 	return false;

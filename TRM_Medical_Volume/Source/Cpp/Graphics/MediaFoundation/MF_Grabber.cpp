@@ -687,6 +687,7 @@ bool MF_Grabber::FindDeviceStreams()
 		hr = pReader->GetNativeMediaType(dwStreamIndex, dwMediaTypeIndex, &pType);
 		if (hr == MF_E_INVALIDSTREAMNUMBER)
 		{
+			TRM::Output::debug("Finished reading streams. Previous exception was due to attempt at reading too many streams");
 			keepchecking = false;
 			break;
 		}

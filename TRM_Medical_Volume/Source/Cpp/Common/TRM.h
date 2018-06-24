@@ -47,6 +47,20 @@ namespace TRM
 			buff << o;
 			return buff.str();
 		}
+
+		template<typename T>
+		std::string tohex(T n)
+		{
+			std::stringstream stream;
+			stream << std::hex << n;
+			std::string retval(stream.str());
+			while(retval.length() < (sizeof(n) * 2))
+			{
+				retval = "0" + retval;
+			}
+			retval = "0x" + retval;
+			return retval;
+		}
 	}
 
 	namespace FileSystem
