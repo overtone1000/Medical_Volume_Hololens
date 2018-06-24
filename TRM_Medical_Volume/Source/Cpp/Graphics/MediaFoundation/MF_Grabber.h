@@ -44,6 +44,69 @@ public:
 		unsigned int length;
 	};
 
+public:
+	struct Stream
+	{
+		int index;
+		float output_max_framerate;
+		unsigned int output_dimensions[2];
+		IMFMediaType* mediatype;
+		GUID media_subtype;
+		void Release()
+		{
+			if (mediatype)
+			{
+				mediatype->Release();
+				mediatype = nullptr;
+			}
+		}
+		std::wstring Format() { return TRM::Strings::towstring(MF_Grabber::VideoSubtype_to_String(media_subtype)); };
+		std::wstring Size() { return TRM::Strings::towstring(output_dimensions[0]) + L"x" + TRM::Strings::towstring(output_dimensions[1]); };
+		std::wstring Framerate() { return TRM::Strings::towstring(output_max_framerate); };
+
+		std::string StringRepresentation()
+		{
+			std::string retval = "";
+
+			GUID mt;
+			HRESULT hr;
+			hr = this->mediatype->GetGUID(MF_MT_MAJOR_TYPE, &mt);
+			if (mt == MFMediaType_Video)
+			{
+				hr = this->mediatype->GetGUID(MF_MT_SUBTYPE, &mt);
+
+				if (hr == S_OK)
+				{
+					this->media_subtype = mt;
+
+					retval += VideoSubtype_to_String(mt);
+					BOOL compressed;
+					this->mediatype->IsCompressedFormat(&compressed);
+					if (compressed)
+					{
+						retval += "(comp)";
+					}
+
+					retval += ": ";
+
+
+					retval += TRM::Strings::tostring(this->output_dimensions[0]) + "x" + TRM::Strings::tostring(this->output_dimensions[1]) + " ";
+
+					retval += TRM::Strings::tostring(this->output_max_framerate) + "(fps)";
+
+					UINT32 bitrate;
+					hr = this->mediatype->GetUINT32(MF_MT_AVG_BITRATE, &bitrate);
+					if (hr == S_OK)
+					{
+						retval += TRM::Strings::tostring(bitrate) + "(bps) ";
+					}
+				}
+			}
+
+			return retval;
+		}
+	};
+
 	MF_Grabber();
 	~MF_Grabber();
 
@@ -55,6 +118,7 @@ private:
 public:
 	bool FindDevices();
 	std::vector<std::string>* GetDeviceList();
+	std::vector<Stream>* GetStreamList();
 	void EnumerateVideoDevicesToConsole();
 	bool InitializeDevice(int device_index);
 	void EnumerateDeviceStreamsToConsole();
@@ -138,26 +202,7 @@ private:
 	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
 
 	//Compressed General
-public:
-	struct Stream
-	{
-		int index;
-		float output_max_framerate;
-		unsigned int output_dimensions[2];
-		IMFMediaType* mediatype;
-		GUID media_subtype;
-		void Release()
-		{
-			if (mediatype)
-			{
-				mediatype->Release();
-				mediatype = nullptr;
-			}
-		}
-		std::wstring Format() { return TRM::Strings::towstring(MF_Grabber::VideoSubtype_to_String(media_subtype)); };
-		std::wstring Size() { return TRM::Strings::towstring(output_dimensions[0]) + L"x" + TRM::Strings::towstring(output_dimensions[1]); };
-		std::wstring Framerate() { return TRM::Strings::towstring(output_max_framerate); };
-	};
+
 
 private:
 	static int Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform);

@@ -307,6 +307,8 @@ void HoloLens_Coordinator_GUI::Destroy()
 
 bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 {
+	std::vector<std::wstring> devices;
+
 	if (!mfg.FindDevices())
 	{
 		return false;
@@ -355,6 +357,36 @@ bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 		AppendMenuW(mi_device_parent.menu, NULL, mi_device_parent.children[n]->wm_id, devices[n].c_str());
 	}
 	
+	return true;
+}
+
+bool HoloLens_Coordinator_GUI::UpdateStreamList()
+{
+	std::vector<std::wstring> streams;
+
+	std::vector<MF_Grabber::Stream>* new_streams = mfg.GetStreamList();
+	streams.clear();
+
+	for (auto it = new_streams->begin(); it != new_streams->end(); it++)
+	{
+		streams.push_back(TRM::Strings::towstring(it->StringRepresentation()));
+	}
+
+	mi_stream_parent.ClearMenu();
+
+	while (mi_stream_parent.children.size()<streams.size())
+	{
+		MI_Device* new_dev = new MI_Device(this);
+		new_dev->index = mi_stream_parent.children.size();
+		this->AddControl(new_dev);
+		mi_stream_parent.children.push_back(new_dev);
+	}
+
+	for (int n = 0; n<streams.size(); n++)
+	{
+		AppendMenuW(mi_stream_parent.menu, NULL, mi_stream_parent.children[n]->wm_id, streams[n].c_str());
+	}
+
 	return true;
 }
 
@@ -442,6 +474,12 @@ bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam,
 		if (!this->parent->mfg.InitializeDevice(this->index))
 		{
 			TRM::Output::debug("Device initialization failed.");
+			return false;
+		}
+		if (!this->parent->UpdateStreamList())
+		{
+			TRM::Output::debug("Stream ist update failed.");
+			return false;
 		}
 		break;
 	}

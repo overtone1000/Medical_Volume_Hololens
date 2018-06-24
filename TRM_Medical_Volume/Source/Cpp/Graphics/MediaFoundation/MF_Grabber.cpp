@@ -159,6 +159,11 @@ std::vector<std::string>* MF_Grabber::GetDeviceList()
 	return &device_list;
 }
 
+std::vector<MF_Grabber::Stream>* MF_Grabber::GetStreamList()
+{
+	return &input_streams;
+}
+
 void MF_Grabber::EnumerateVideoDevicesToConsole()
 {	
 	int index = 0;
@@ -812,6 +817,10 @@ std::string MF_Grabber::VideoSubtype_to_String(GUID subtype)
 	{
 		return "YVYU";
 	}
+	else if (subtype == MFVideoFormat_MJPG)
+	{
+		return "MJPG";
+	}
 	else
 	{
 		return "Other unrecognized subtype";
@@ -838,27 +847,7 @@ void MF_Grabber::EnumerateDeviceStreamsToConsole()
 				consolestr += TRM::Strings::tostring(number) + ". " + "Stream=" + TRM::Strings::tostring(it->index) + " ";
 				number++;
 
-				consolestr += VideoSubtype_to_String(mt);
-				BOOL compressed;
-				it->mediatype->IsCompressedFormat(&compressed);
-				if (compressed)
-				{
-					consolestr += "(compressed type)";
-				}
-
-				consolestr += ": ";
-
-				
-				consolestr += TRM::Strings::tostring(it->output_dimensions[0]) + "x" + TRM::Strings::tostring(it->output_dimensions[1]) + " ";
-				
-				consolestr += TRM::Strings::tostring(it->output_max_framerate) + "(fps)";
-
-				UINT32 bitrate;
-				hr = it->mediatype->GetUINT32(MF_MT_AVG_BITRATE, &bitrate);
-				if (hr == S_OK)
-				{
-					consolestr += TRM::Strings::tostring(bitrate) + "(bps) ";
-				}				
+				consolestr += it->StringRepresentation();
 
 				TRM::Output::console(consolestr);
 			}
