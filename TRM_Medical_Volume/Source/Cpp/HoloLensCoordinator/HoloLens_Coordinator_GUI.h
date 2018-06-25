@@ -69,15 +69,6 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 
-	class MI_Stream_Parent : public MenuParentEx<MI_Device, HoloLens_Coordinator_GUI>
-	{
-	public:
-		MI_Stream_Parent(HoloLens_Coordinator_GUI* parent_windows_controls) {
-			this->parent = parent_windows_controls;
-		};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-
 	class MI_Stream : public WM_Child
 	{
 	public:
@@ -87,6 +78,17 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 		~MI_Stream() {};
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
+
+	class MI_Stream_Parent : public MenuParentEx<MI_Stream, HoloLens_Coordinator_GUI>
+	{
+	public:
+		MI_Stream_Parent(HoloLens_Coordinator_GUI* parent_windows_controls) {
+			this->parent = parent_windows_controls;
+		};
+		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
+	};
+
+	
 
 	Label device_cb_label;
 	Device_Combobox device_cb;

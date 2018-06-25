@@ -42,6 +42,39 @@ public:
 			DeleteMenu(this->menu, 0, MF_BYPOSITION);
 		}
 	};
+	void ClearChecks()
+	{
+		int menu_item_count = GetMenuItemCount(this->menu);
+		MENUITEMINFO info;
+		ZeroMemory(&info, sizeof(info));
+		info.cbSize = sizeof(MENUITEMINFO);
+		info.fMask = MIIM_STATE;
+		info.fState = MFS_UNCHECKED;
+		bool result;
+		
+		for (int n = 0; n < menu_item_count; n++)
+		{
+			result = SetMenuItemInfo(this->menu, n, true, &info);
+			if (!result)
+			{
+				TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+			}
+		}
+	}
+	void SetCheck(int checked_index)
+	{
+		MENUITEMINFO info;
+		ZeroMemory(&info, sizeof(info));
+		info.cbSize = sizeof(MENUITEMINFO);
+		info.fMask = MIIM_STATE;
+		info.fState = MFS_CHECKED;
+		bool result;
+		result = SetMenuItemInfo(this->menu, checked_index, true, &info);
+		if (!result)
+		{
+			TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+		}
+	}
 	bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam) { return false; };
 };
 

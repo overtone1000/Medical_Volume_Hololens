@@ -376,7 +376,7 @@ bool HoloLens_Coordinator_GUI::UpdateStreamList()
 
 	while (mi_stream_parent.children.size()<streams.size())
 	{
-		MI_Device* new_dev = new MI_Device(this);
+		MI_Stream* new_dev = new MI_Stream(this);
 		new_dev->index = mi_stream_parent.children.size();
 		this->AddControl(new_dev);
 		mi_stream_parent.children.push_back(new_dev);
@@ -471,6 +471,9 @@ bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam,
 	}
 	case WM_COMMAND:
 	{
+		parent->mi_stream_parent.ClearChecks();
+		parent->mi_stream_parent.SetCheck(this->index);
+
 		if (!this->parent->mfg.InitializeDevice(this->index))
 		{
 			TRM::Output::debug("Device initialization failed.");
@@ -519,6 +522,8 @@ bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam,
 	}
 	case WM_COMMAND:
 	{
+		parent->mi_stream_parent.ClearChecks();
+		parent->mi_stream_parent.SetCheck(this->index);
 		break;
 	}
 	default:
