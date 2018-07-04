@@ -1,5 +1,4 @@
 #include "MF_Functions.h"
-#include "MF_Functions.h"
 
 bool MF_Functions::sample_to_array_compressedgeneric(std::vector<unsigned char>* databuffer, IMFSample * pSample, int* size)
 {

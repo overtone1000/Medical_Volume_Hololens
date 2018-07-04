@@ -1,6 +1,6 @@
 #pragma once
 
-#include "d3d11_1.h"
+#include <d3d11_1.h>
 #include "..\Common\TRM.h"
 #include "..\Medical_Volume\Medical_Texture2D.h"
 #include "..\Graphics\Spatial\transform_transition.h" //Transform_Transition.h"
@@ -11,17 +11,14 @@
 #include "..\Network\UDP.h"
 #include "..\Medical_Volume\ImageStream_TCPConstants2.h"
 #include "..\Graphics\MediaFoundation\MF_Functions.h"
+#include "..\Graphics\MediaFoundation\Decoders.h"
 #include "..\Graphics\Common\DebugRenderer.h"
 #include "..\Graphics\Common\Renderable.h"
 #include "ButtonTypes.h"
 #include "UserInputInterface.h"
 #include "TreeMenu.h"
 
-//For video decoder
-#include "Mfapi.h"
-#include "Mftransform.h"
-#pragma comment(lib, "Mfuuid.lib") //resolves several external declarations (GUIDs mostly...)
-#include "Mferror.h"
+
 
 //Trying MF...not all of these are totally necessary...
 
@@ -43,8 +40,6 @@ using namespace Windows::Graphics::Holographic;
 using namespace Windows::UI::Input::Spatial;
 using namespace WindowsHolographicCodeSamples;
 
-
-DEFINE_GUID(D3D11_DECODER_PROFILE_H264_IDCT_tesNOFGT, 0x1b81be66, 0xa0c7, 0x11d3, 0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5);
 
 
 class ImageStream:
@@ -118,9 +113,6 @@ private:
 	ID3D11VideoDevice* p_videodevice;
 	ID3D11VideoContext* p_videocontext; //To avoid thread safety, don't keep a reference to this.
 
-	//Generic video decompression
-	static bool CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count, IMFTransform** p_videodecoder);
-	
 
 	//Video decoding stuff
 	//For converting H264 to NV12
@@ -135,45 +127,13 @@ private:
 	long lastsampletime=0;
 
 	//For converting MJPEG to NV12
-	IMFTransform* p_MF_MJPEGdecoder;
-	void Create_MJPEGtoNV12_SoftwareVideoDecoder();
-	void Update_MJPEGtoNV12_SoftwareVideoDecoder();
-	bool DecodeMJPEG(unsigned char* data, int data_length);
-	bool ProcessMJPGOutput();
-
-	//Video processor stuff. This was a previous attempt to convert NV12 to RGB.
-	//The object creation succeeded on the HoloLens but failed on the emulator.
-	//This was abandoned in favor of simply loading NV12 directly into textures.
-	ID3D11VideoProcessorEnumerator1* p_vpe;
-	ID3D11VideoProcessor* p_NV12toRGB32processor;
-	ID3D11VideoProcessorOutputView* p_vpov;
-	ID3D11VideoProcessorInputView* p_vpiv;
-	ID3D11Texture2D* p_inputtex;
-	ID3D11Texture2D* p_outputtex;
-	D3D11_VIDEO_PROCESSOR_STREAM vpstream;
-	int video_stream_index = 0;
-	unsigned long video_processor_index = 0;
-	unsigned int video_stream_count = 0;
-	unsigned int rate_conversion_index = 0;
-	unsigned int output_frame = 0;
-	bool perform_blit = false;
-	void CreateVideoProcessor(ID3D11Device* device);
-	void ConfigureVideoProcessorTextures(ID3D11Device* device);
-	bool video_processor_context_initialized = false;
-	void ConfigureVideoProcessorContext(ID3D11DeviceContext* devcon);
-	void ConfigureVideoProcessorSRVs(ID3D11DeviceContext* devcon);	
-
-	//Raw NV12 texture stuff
 	bool update_texture_NV12 = true;
-	ID3D11Texture2D* tex_NV12 = nullptr;
-	ID3D11ShaderResourceView* srv_NV12_luma = nullptr;
-	ID3D11ShaderResourceView* srv_NV12_chroma = nullptr;
-	D3D11_TEXTURE2D_DESC pDesc_NV12;
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_NV12_luma;
-	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_NV12_chroma;
-	std::vector<unsigned char> imagedata_NV12;
-	std::mutex image_data_buffer_mutex_NV12;
-	void CreateNV12ImageDataBuffer();
+	Decoders::NV12_Resources nv12_resources;
+	Decoders::Decoder_MJPEG_to_NV12 mjpeg_decoder;
+
+	
+	
+	
 
 	//Generic objects and functions used by any given method
 	bool accepting_image_updates = false;
@@ -222,6 +182,4 @@ private:
 	ID3D11SamplerState* GetSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* CreateSamplerState(ID3D11Device* dev);
 	ID3D11SamplerState* sampler = nullptr;
-
-	HRESULT FindBOBProcessorIndex(DWORD* pIndex);
 };

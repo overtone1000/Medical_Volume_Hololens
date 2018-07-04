@@ -198,6 +198,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp">
       <Filter>TRM</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.cpp">
+      <Filter>TRM</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="pch.h" />
@@ -366,6 +369,9 @@
       <Filter>TRM</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h">
+      <Filter>TRM</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.h">
       <Filter>TRM</Filter>
     </ClInclude>
   </ItemGroup>

@@ -30,5 +30,5 @@ int main(int argc, char* argv[])
 		return init;
 	}
 
-	return coordinator.ConsoleLoop(argv[1]);
+	return coordinator.StreamImage_Loop(argv[1]);
 }

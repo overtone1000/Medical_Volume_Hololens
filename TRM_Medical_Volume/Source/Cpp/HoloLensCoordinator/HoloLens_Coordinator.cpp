@@ -6,6 +6,7 @@ void HoloLens_Coordinator::main_maintain(TCP * connection)
 	TCP::CommandHeader ch;
 	ch.command = ImageStream_TCPConstants::Commands::handshake;
 	ch.command_length = 0;
+
 	while (continue_tcp)
 	{
 		tcp_connection_good = connection->SendToServer(ch, nullptr);
@@ -71,7 +72,7 @@ int HoloLens_Coordinator::ConsoleInitialization()
 	return 0;
 }
 
-int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
+int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 {
 	int current_n = 0;
 	int current_color = 0;
@@ -195,7 +196,7 @@ int HoloLens_Coordinator::ConsoleLoop(std::string IP_address)
 				if (messagetime > message_millis)
 				{
 					//Console output was slowing down TCP comm, so moved to another thread.
-					asynchronous_console(framecount, thisimage.length * 8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+					Async_TCP_Output(framecount, thisimage.length * 8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
 
 					sw_message.reset();
 					sw_image_grab.reset();
@@ -241,7 +242,7 @@ void HoloLens_Coordinator::main_console(int framecount, int bits_per_frame, int 
 	sending_message = false;
 }
 
-void HoloLens_Coordinator::asynchronous_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
+void HoloLens_Coordinator::Async_TCP_Output(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis)
 {
 	if (!sending_message)
 	{

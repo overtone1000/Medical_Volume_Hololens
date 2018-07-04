@@ -19,7 +19,7 @@ protected:
 	bool sending_message = false;
 	void main_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis);
 	std::thread t_console;
-	void asynchronous_console(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis);
+	void Async_TCP_Output(int framecount, int bits_per_frame, int messagetime, int image_grab_millis, int tcp_millis, int idle_millis);
 
 	//Main networking loop
 	std::thread tcp_maintainer;
@@ -36,7 +36,7 @@ protected:
 	int scale_ratio = 1; //this is imposed in post-processing; leave as 1 to disable
 public:
 	int ConsoleInitialization();
-	int ConsoleLoop(std::string IP_address);
+	int StreamImage_Loop(std::string IP_address);
 
 	void FindDevices();
 	//std::vector<std::wstring> GetDeviceList();

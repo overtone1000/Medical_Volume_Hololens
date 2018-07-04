@@ -68,17 +68,17 @@ void ImageStream::Initialize(ID3D11Device * device, bool devicesupportsVPRT, Win
 	TRM::Output::debug("Creating dummy image.");
 	image_width = 50;
 	image_height = 50;
-	SetTextureParameters(device, 0.5f);
 	
-	CreateNV12ImageDataBuffer();
+	SetTextureParameters(device, 0.5f);
+
+	mjpeg_decoder.Initialize();
+
 	Create_h264toNV12_SoftwareVideoDecoder();
-	Create_MJPEGtoNV12_SoftwareVideoDecoder();
+	
+	
 
 	//CreateHardwareVideoDecoder(device);
 
-	CreateVideoProcessor(device);
-	ConfigureVideoProcessorTextures(device);
-		
 	TCP::StartTCPServer(ImageStream_TCPConstants::TCP_Port);
 	UDP::StartUDPListener(ImageStream_TCPConstants::UDP_Port);
 	//Don't do this. Causes a noticeable artifact.
@@ -121,34 +121,6 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 		context_initialized = true;
 		TRM::Output::debug("Context initialized.");
 	}
-
-	if (!video_processor_context_initialized)
-	{
-		if (!set_texture_parameters_flag)//Don't do this if we're waiting for texture parameters to be set.
-		{
-			ConfigureVideoProcessorContext(deviceContext);
-			ConfigureVideoProcessorSRVs(deviceContext);
-			video_processor_context_initialized = true;
-			//perform_blit = true; //Blit at least once, even with dummy data.
-		}
-	}
-	else if (perform_blit) //Only perform blit if video processor context is initialized.
-	{
-		TRM::Output::debug("Performing blit.");
-
-		HRESULT hr = S_FALSE;
-		//This succeeds (although never resulted in a functional image) on the HoloLens but not the emulator
-		//hr = p_videocontext->VideoProcessorBlt(p_NV12toRGB32processor, p_vpov, output_frame, video_stream_count, &vpstream);
-		if (hr != S_OK)
-		{
-			TRM::Output::debug("Problem with blit.");
-		}
-		else
-		{
-			TRM::Output::debug("Blit reports success.");
-		}
-		perform_blit = false;
-	}
 	
 
 	//TRM::Output::debug("Setting context.");
@@ -176,8 +148,8 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	//t_shader.PushToContext(deviceContext);
 	//mesh_image.Render(deviceContext, 2);
 	
-	deviceContext->PSSetShaderResources(0, 1, &srv_NV12_luma);
-	deviceContext->PSSetShaderResources(1, 1, &srv_NV12_chroma);
+	deviceContext->PSSetShaderResources(0, 1, &(nv12_resources.srv_NV12_luma));
+	deviceContext->PSSetShaderResources(1, 1, &(nv12_resources.srv_NV12_chroma));
 	//TRM::Output::debug("Rendering NV12 texture.");
 	tNV12_shader_hl.PushToContext(deviceContext);
 	mesh_image.Render(deviceContext, 2);
@@ -205,7 +177,6 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 	{
 		SetTextureParameters(device, 0.5f);
 		set_texture_parameters_flag = false;
-		video_processor_context_initialized = false;
 	}
 
 	if (face_me_flag)
@@ -260,292 +231,7 @@ void ImageStream::Update(ID3D11Device * device, PerspectiveTransform* head_persp
 	
 }
 
-void ImageStream::CreateVideoProcessor(ID3D11Device* device)
-{		
 
-	TRM::Output::debug("Creating video processor.");
-
-	HRESULT hr;
-	hr = device->QueryInterface<ID3D11VideoDevice>(&p_videodevice);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create video device. Cannot create video processor context.");
-		return;
-	}
-
-	if (p_vpe)
-	{
-		p_vpe->Release();
-		p_vpe = nullptr;
-	}
-
-	if (p_NV12toRGB32processor)
-	{
-		p_NV12toRGB32processor->Release();
-		p_NV12toRGB32processor = nullptr;
-	}
-
-	D3D11_VIDEO_PROCESSOR_CONTENT_DESC vpcd;
-	vpcd.InputWidth = image_width;
-	vpcd.InputHeight = image_height;
-	vpcd.OutputWidth = vpcd.InputWidth;
-	vpcd.OutputHeight = vpcd.InputHeight;
-	vpcd.InputFrameFormat = D3D11_VIDEO_FRAME_FORMAT::D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE;
-	vpcd.Usage = D3D11_VIDEO_USAGE::D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;
-	vpcd.InputFrameRate.Numerator = 10;
-	vpcd.InputFrameRate.Denominator = 1;
-	vpcd.OutputFrameRate.Numerator = 10;
-	vpcd.OutputFrameRate.Denominator = 1;
-	
-	hr = p_videodevice->CreateVideoProcessorEnumerator(&vpcd, (ID3D11VideoProcessorEnumerator**)&p_vpe);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create video processor enumerator.");
-	}
-
-	
-
-	UINT pflags;
-	p_vpe->CheckVideoProcessorFormat(DXGI_FORMAT::DXGI_FORMAT_NV12, &pflags);
-	TRM::Output::debug("Checking DXGI_FORMAT_NV12 support.");
-	if (pflags & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT)
-	{
-		TRM::Output::debug("Input supported.");
-	}
-	else
-	{
-		TRM::Output::debug("Input not supported.");
-	}
-	if (pflags & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT)
-	{
-		TRM::Output::debug("Output supported.");
-	}
-	else
-	{
-		TRM::Output::debug("Output not supported.");
-	}
-	p_vpe->CheckVideoProcessorFormat(DXGI_FORMAT::DXGI_FORMAT_B8G8R8X8_UNORM, &pflags);
-	TRM::Output::debug("Checking DXGI_FORMAT_B8G8R8X8_UNORM support.");
-	if (pflags & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_INPUT)
-	{
-		TRM::Output::debug("Input supported.");
-	}
-	else
-	{
-		TRM::Output::debug("Input not supported.");
-	}
-	if (pflags & D3D11_VIDEO_PROCESSOR_FORMAT_SUPPORT_OUTPUT)
-	{
-		TRM::Output::debug("Output supported.");
-	}
-	else
-	{
-		TRM::Output::debug("Output not supported.");
-	}
-
-	FindBOBProcessorIndex(&video_processor_index);
-
-	hr = p_videodevice->CreateVideoProcessor(p_vpe, video_processor_index, &p_NV12toRGB32processor);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create video processor.");
-	}
-
-	TRM::Output::debug("Finished creating video processor.");
-}
-
-void ImageStream::ConfigureVideoProcessorContext(ID3D11DeviceContext * devcon)
-{
-	TRM::Output::debug("Configuring video processor.");
-
-	HRESULT hr = devcon->QueryInterface<ID3D11VideoContext>(&p_videocontext);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create video context.");
-	}
-
-	ID3D10Multithread* mt;
-	hr = devcon->QueryInterface<ID3D10Multithread>(&mt);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create multithread context.");
-	}
-	else
-	{
-		if (mt->SetMultithreadProtected(true))
-		{
-			TRM::Output::debug("Could not set multithread context.");
-		}
-	}
-	
-	p_videocontext->VideoProcessorSetOutputStereoMode(p_NV12toRGB32processor,
-		false);
-
-
-	p_videocontext->VideoProcessorSetStreamStereoFormat(p_NV12toRGB32processor,
-		0, false, D3D11_VIDEO_PROCESSOR_STEREO_FORMAT_SEPARATE, TRUE, TRUE, D3D11_VIDEO_PROCESSOR_STEREO_FLIP_NONE, 0);
-
-	D3D11_VIDEO_COLOR bgcol;
-	bgcol.RGBA.A = 1.0;
-	bgcol.RGBA.R = 0.0;
-	bgcol.RGBA.G = 1.0;
-	bgcol.RGBA.B = 0.0;
-
-
-	p_videocontext->VideoProcessorSetOutputBackgroundColor(p_NV12toRGB32processor, false, &bgcol);
-
-	RECT targetrect;
-	targetrect.left = 0;
-	targetrect.top = 0;
-	targetrect.right = image_width;
-	targetrect.bottom = image_height;
-	p_videocontext->VideoProcessorSetOutputTargetRect(p_NV12toRGB32processor, true, &targetrect);
-
-	//This just fine tunes the color spaces.
-	D3D11_VIDEO_PROCESSOR_COLOR_SPACE cs;
-	cs.YCbCr_xvYCC = 1;
-	p_videocontext->VideoProcessorSetOutputColorSpace(p_NV12toRGB32processor, &cs);
-	p_videocontext->VideoProcessorSetStreamColorSpace(p_NV12toRGB32processor, video_stream_index, &cs); //Again with the stream index...
-
-	p_videocontext->VideoProcessorSetStreamOutputRate(p_NV12toRGB32processor, video_stream_index, D3D11_VIDEO_PROCESSOR_OUTPUT_RATE_NORMAL, TRUE, NULL);
-
-	p_videocontext->VideoProcessorSetStreamSourceRect(p_NV12toRGB32processor, video_stream_index, true, &targetrect); //Again with the stream index...
-
-	p_videocontext->VideoProcessorSetStreamDestRect(p_NV12toRGB32processor, video_stream_index, true, &targetrect); //Again with the stream index...
-
-	p_videocontext->VideoProcessorSetStreamFrameFormat(p_NV12toRGB32processor, video_stream_index, D3D11_VIDEO_FRAME_FORMAT::D3D11_VIDEO_FRAME_FORMAT_PROGRESSIVE);
-
-	TRM::Output::debug("Finished configuring video processor.");
-}
-
-void ImageStream::ConfigureVideoProcessorTextures(ID3D11Device * device)
-{
-	TRM::Output::debug("Updating video processor textures.");
-
-	if (p_inputtex)
-	{
-		p_inputtex->Release();
-		p_inputtex = nullptr;
-	}
-
-	if (p_outputtex)
-	{
-		p_outputtex->Release();
-		p_outputtex = nullptr;
-	}
-
-	D3D11_TEXTURE2D_DESC texdesc;
-	texdesc.Width = image_width;
-	texdesc.Height = image_height;
-	texdesc.MipLevels = 1;
-	texdesc.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
-	texdesc.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
-	texdesc.BindFlags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_RENDER_TARGET;
-	texdesc.CPUAccessFlags = 0;
-	texdesc.MiscFlags = 0;
-	texdesc.ArraySize = 1;
-	texdesc.SampleDesc.Count = 1;
-	texdesc.SampleDesc.Quality = 0;
-
-	D3D11_SUBRESOURCE_DATA pInitialData;
-	pInitialData.SysMemPitch = image_width;
-	pInitialData.SysMemSlicePitch = imagedata_NV12.size();
-	pInitialData.pSysMem = imagedata_NV12.data();
-
-	HRESULT res = device->CreateTexture2D(&texdesc, &pInitialData, &p_inputtex);
-	if (res != S_OK)
-	{
-		TRM::Output::debug("Could not create video processor input texture.");
-	}
-
-	/*
-	D3D11_MAPPED_SUBRESOURCE mapped;
-	deviceContext->Map(p_inputtex, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-
-	mapped.RowPitch = pDesc.Width; //I think the bytes in each row is equal to the width in bytes
-	mapped.DepthPitch = imagedata_NV12.size(); //...but there are 50% more rows, so 50% more bytes....
-	memcpy(mapped.pData, imagedata_NV12.data(), imagedata_NV12.size());
-
-	deviceContext->Unmap(p_inputtex, 0);
-	*/
-
-	texdesc.Format = DXGI_FORMAT::DXGI_FORMAT_B8G8R8A8_UNORM;
-	res = device->CreateTexture2D(&texdesc, nullptr, &p_outputtex);
-	if (res != S_OK)
-	{
-		TRM::Output::debug("Could not create video processor input texture.");
-	}
-}
-
-void ImageStream::ConfigureVideoProcessorSRVs(ID3D11DeviceContext * devcon)
-{
-	if (p_videodevice == nullptr)
-	{
-		return;
-	}
-	if (p_vpiv)
-	{
-		p_vpiv->Release();
-		p_vpiv = nullptr;
-	}
-
-	if (p_vpov)
-	{
-		p_vpov->Release();
-		p_vpov = nullptr;
-	}
-
-	D3D11_VIDEO_PROCESSOR_INPUT_VIEW_DESC vpivdesc;
-	D3D11_TEX2D_VPIV vpivtex2d;
-	vpivtex2d.MipSlice = 0;
-	vpivtex2d.ArraySlice = 0;
-	vpivdesc.ViewDimension = D3D11_VPIV_DIMENSION::D3D11_VPIV_DIMENSION_TEXTURE2D;
-	vpivdesc.Texture2D = vpivtex2d;
-	vpivdesc.FourCC = 0; //Using zero should automatically use the texture's format.
-	HRESULT hr = p_videodevice->CreateVideoProcessorInputView(p_inputtex, p_vpe, &vpivdesc, &p_vpiv);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create Video Processor Input View");
-	}
-
-	D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC vpovdesc;
-	D3D11_TEX2D_VPOV vpovtex2d;
-	vpovtex2d.MipSlice = 0;
-	vpovdesc.ViewDimension = D3D11_VPOV_DIMENSION::D3D11_VPOV_DIMENSION_TEXTURE2D;
-	vpovdesc.Texture2D = vpovtex2d;
-	hr = p_videodevice->CreateVideoProcessorOutputView(p_outputtex, p_vpe, &vpovdesc, &p_vpov);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Could not create Video Processor Output View");
-	}
-
-	ZeroMemory(&vpstream, sizeof(vpstream));
-	vpstream.Enable = true;
-	vpstream.pInputSurface = p_vpiv;
-	vpstream.OutputIndex = 0;
-	vpstream.InputFrameOrField = 0;
-	vpstream.PastFrames = 0;
-	vpstream.FutureFrames = 0;
-	vpstream.ppPastSurfaces = NULL;
-	vpstream.ppFutureSurfaces = NULL;
-	vpstream.ppPastSurfacesRight = NULL;
-	vpstream.ppFutureSurfacesRight = NULL;
-
-	TRM::Output::debug("Finished updating video processor textures.");
-}
-
-void ImageStream::CreateNV12ImageDataBuffer()
-{
-	image_data_buffer_mutex_NV12.lock();
-	imagedata_NV12.clear();
-	int nv12bytes = ceil(image_width*image_height*1.5); //12 bits per pixel for NV12
-	imagedata_NV12.resize(nv12bytes);
-	for (int n = 0; n < nv12bytes; n++)
-	{
-		imagedata_NV12[n] = (unsigned char)(((float)rand() / (float)RAND_MAX) * 255);
-	}
-	image_data_buffer_mutex_NV12.unlock();
-}
 
 void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 {
@@ -622,66 +308,7 @@ void ImageStream::SetTextureParameters(ID3D11Device* device, float width)
 
 	//Create Texture2D (dynamic buffer)
 	//texture_parameters_mutex.lock();
-
-	pDesc_NV12.Width = image_width;
-	pDesc_NV12.Height = image_height;
-	pDesc_NV12.MipLevels = 1;
-	pDesc_NV12.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
-	pDesc_NV12.Usage = D3D11_USAGE_DYNAMIC;
-	pDesc_NV12.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	pDesc_NV12.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	pDesc_NV12.MiscFlags = 0; //was 0 in old program
-	pDesc_NV12.ArraySize = 1;
-	pDesc_NV12.SampleDesc.Count = 1;
-	pDesc_NV12.SampleDesc.Quality = 0;
-	
-	srvDesc_NV12_luma.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srvDesc_NV12_luma.Texture3D.MostDetailedMip = 0;
-	srvDesc_NV12_luma.Texture3D.MipLevels = -1;
-	srvDesc_NV12_luma.Format = DXGI_FORMAT_R8_UNORM;
-
-	srvDesc_NV12_chroma = srvDesc_NV12_luma;
-	srvDesc_NV12_chroma.Format = DXGI_FORMAT_R8G8_UNORM;
-
-	if (tex_NV12)
-	{
-		tex_NV12->Release();
-		tex_NV12 = nullptr;
-	}
-	HRESULT res = device->CreateTexture2D(&pDesc_NV12, nullptr, &tex_NV12);
-	if (res != S_OK)
-	{
-		TRM::Output::debug("Error: Problem with texture 2D creation");
-	}
-
-	
-
-	if (srv_NV12_luma)
-	{
-		srv_NV12_luma->Release();
-		srv_NV12_luma = nullptr;
-	}
-
-	if (srv_NV12_chroma)
-	{
-		srv_NV12_chroma->Release();
-		srv_NV12_chroma = nullptr;
-	}
-
-	if (tex_NV12 != nullptr)
-	{
-		HRESULT res = device->CreateShaderResourceView(tex_NV12, &srvDesc_NV12_luma, &srv_NV12_luma);
-		if (res != S_OK)
-		{
-			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
-		}
-
-		res = device->CreateShaderResourceView(tex_NV12, &srvDesc_NV12_chroma, &srv_NV12_chroma);
-		if (res != S_OK)
-		{
-			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
-		}
-	}
+	nv12_resources.CreateTextures(device);
 
 	//Initialize the image transform
 	RegularGrid::RegularGridSpatialParameters sp;
@@ -710,18 +337,7 @@ void ImageStream::UpdateTexture(ID3D11DeviceContext* deviceContext)
 	if (deviceContext != nullptr && !set_texture_parameters_flag) {
 		if (update_texture_NV12)
 		{
-			image_data_buffer_mutex_NV12.lock();
-			D3D11_MAPPED_SUBRESOURCE mapped;
-			deviceContext->Map(tex_NV12, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-
-			mapped.RowPitch = image_width;
-			mapped.DepthPitch = image_height*image_width;
-			memcpy(mapped.pData, imagedata_NV12.data(), imagedata_NV12.size());
-
-			deviceContext->Unmap(tex_NV12, 0);
-			image_data_buffer_mutex_NV12.unlock();
-			//texture_parameters_mutex.unlock();
-			//TRM::Output::debug("Texture updated.");
+			nv12_resources.UpdateTextures(deviceContext);
 			update_texture_NV12 = false;
 		}
 	}
@@ -823,79 +439,12 @@ ID3D11SamplerState * ImageStream::CreateSamplerState(ID3D11Device * dev)
 	return retval;
 }
 
-HRESULT ImageStream::FindBOBProcessorIndex(DWORD * pIndex)
-{
-	HRESULT hr = S_OK;
-	D3D11_VIDEO_PROCESSOR_CAPS caps = {};
-	D3D11_VIDEO_PROCESSOR_RATE_CONVERSION_CAPS convCaps = {};
-	
-	*pIndex = 0;
-	hr = p_vpe->GetVideoProcessorCaps(&caps);
-	if (FAILED(hr))
-	{
-		return hr;
-	}
-
-	for (DWORD i = 0; i < caps.RateConversionCapsCount; i++)
-	{
-		hr = p_vpe->GetVideoProcessorRateConversionCaps(i, &convCaps);
-		if (FAILED(hr))
-		{
-			return hr;
-		}
-
-		// Check the caps to see which deinterlacer is supported
-		if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_DEINTERLACE_BOB) != 0)
-		{
-			TRM::Output::debug("BOB blend video processor found.");
-			*pIndex = i;
-			return hr;
-		}
-		else if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_DEINTERLACE_BLEND) != 0)
-		{
-			TRM::Output::debug("Deinterlace blend video processor found.");
-		}
-		else if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_DEINTERLACE_ADAPTIVE) != 0)
-		{
-			TRM::Output::debug("Deinterlace adaptive video processor found.");
-		}
-		else if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_DEINTERLACE_MOTION_COMPENSATION) != 0)
-		{
-			TRM::Output::debug("Deinterlace motion compensated video processor found.");
-		}
-		else if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_INVERSE_TELECINE) != 0)
-		{
-			TRM::Output::debug("Inverse telecine video processor found.");
-		}
-		else if ((convCaps.ProcessorCaps & D3D11_VIDEO_PROCESSOR_PROCESSOR_CAPS_FRAME_RATE_CONVERSION) != 0)
-		{
-			TRM::Output::debug("Frame rate conversion video processor found.");
-		}
-	}
-
-	return E_FAIL;
-}
-
 void ImageStream::ReleaseResources()
 {
 	resources_initialized = false;
 	model.ReleaseResources();
 
-	if (tex_NV12)
-	{
-		tex_NV12->Release();
-		tex_NV12 = nullptr;
-	}
-	if (srv_NV12_luma)
-	{
-		srv_NV12_luma->Release();
-		srv_NV12_luma = nullptr;
-	}
-	if (srv_NV12_chroma)
-	{
-		srv_NV12_chroma->Release();
-		srv_NV12_chroma = nullptr;
-	}
+
 
 }
 
@@ -1084,8 +633,8 @@ void ImageStream::HandleTCPCommand(SOCKET command_received_socket, int command, 
 		data_as_ints = (int*)data.data();
 		image_width = data_as_ints[0];
 		image_height = data_as_ints[1];
-		CreateNV12ImageDataBuffer();
-		Update_MJPEGtoNV12_SoftwareVideoDecoder();
+		nv12_resources.UpdateSize(image_width, image_height); 
+		mjpeg_decoder.Update(image_width, image_height);
 		UDP::Reset();
 		set_texture_parameters_flag = true;
 		accepting_image_updates = true;
@@ -1138,9 +687,7 @@ void ImageStream::HandleUDPCommand(int command, const char* data, int data_lengt
 		//TRM::Output::debug("Received NV12 image.");
 		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
-			image_data_buffer_mutex_NV12.lock();
-			imagedata_NV12.assign((const byte*)data, (const byte*)(data + data_length));
-			image_data_buffer_mutex_NV12.unlock();
+			nv12_resources.UpdateData(data,  data_length);
 			update_texture_NV12 = true;
 		}
 		break;
@@ -1156,7 +703,7 @@ void ImageStream::HandleUDPCommand(int command, const char* data, int data_lengt
 	case ImageStream_TCPConstants::Commands::update_image_dataMJPG:
 		if (!set_texture_parameters_flag && accepting_image_updates)
 		{
-			if (DecodeMJPEG((unsigned char*)data, data_length))
+			if (mjpeg_decoder.Tranform(&nv12_resources,(unsigned char*)data, data_length))
 			{
 				update_texture_NV12 = true;
 			}
@@ -1192,7 +739,7 @@ void ImageStream::Create_h264toNV12_SoftwareVideoDecoder()
 	else
 	{
 		TRM::Output::console(TRM::Strings::tostring(results_count) + " decoders found.");
-		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count, &p_MFh264decoder);
+		decoder_created = Decoders::CreateSoftwareVideoDecoderFromActivate(results, results_count, &p_MFh264decoder);
 	}
 	for (UINT32 n = 0; n < results_count; n++)
 	{
@@ -1310,52 +857,6 @@ void ImageStream::Create_h264toNV12_SoftwareVideoDecoder()
 			}
 		}
 	}
-}
-
-bool ImageStream::CreateSoftweVideoDecoderFromActivate(IMFActivate** decoders, UINT32 decoder_count, IMFTransform** p_videodecoder)
-{
-	bool retval = false;
-
-	//Create H.264 Encoder MFT instance
-	if (*p_videodecoder)
-	{
-		(*p_videodecoder)->Release();
-		(*p_videodecoder) = nullptr;
-	}
-
-	for (UINT32 n = 0; n < decoder_count; n++)
-	{
-		//MFT_REGISTER_TYPE_INFO
-		UINT8* outputtypes;
-		UINT32 outputtypes_count;
-		decoders[n]->GetAllocatedBlob(MFT_OUTPUT_TYPES_Attributes, &outputtypes, &outputtypes_count);
-		MFT_REGISTER_TYPE_INFO* castoutputtypes = (MFT_REGISTER_TYPE_INFO*)(outputtypes);
-
-		for (int m = 0; m < outputtypes_count / sizeof(MFT_REGISTER_TYPE_INFO); m++)
-		{
-			//TRM::Output::console(TRM::Strings::tostring(n) + "." + TRM::Strings::tostring(m) + ":" + VideoSubtype_to_String(castinputtypes[m].guidSubtype));
-			if (castoutputtypes[m].guidSubtype == MFVideoFormat_NV12)
-			{
-				//TRM::Output::console("H.264 encoder matching selected input type of " + VideoSubtype_to_String(castinputtypes[m].guidSubtype) + " detected. Selecting encoder.");
-				HRESULT hr = decoders[n]->ActivateObject(IID_PPV_ARGS(p_videodecoder));
-				if (hr != S_OK)
-				{
-					TRM::Output::console("Decoder creation failed.");
-				}
-				else
-				{
-					TRM::Output::console("Decoder creation successful.");
-					retval = true;
-					n = decoder_count;
-					break;
-				}
-			}
-		}
-
-		CoTaskMemFree(outputtypes);
-	}
-
-	return retval;
 }
 
 bool ImageStream::Create_h264toNV12_HardwareVideoDecoder(ID3D11Device * device)
@@ -1800,9 +1301,9 @@ bool ImageStream::ProcessH264Output()
 
 		if (valid_image_acquired)
 		{
-			image_data_buffer_mutex_NV12.lock();
-			success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
-			image_data_buffer_mutex_NV12.unlock();
+			nv12_resources.image_data_buffer_mutex_NV12.lock();
+			success = MF_Functions::sample_to_array_uncompressedgeneric(&(nv12_resources.imagedata_NV12), pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			nv12_resources.image_data_buffer_mutex_NV12.unlock();
 
 			if (!success)
 			{
@@ -1905,385 +1406,4 @@ bool ImageStream::HandleH264StreamChange()
 	}
 
 	return retval;
-}
-
-void ImageStream::Create_MJPEGtoNV12_SoftwareVideoDecoder()
-{
-	UINT32 results_count;
-	IMFActivate** results;
-	MFT_REGISTER_TYPE_INFO input_decoderInfo;
-	input_decoderInfo.guidMajorType = MFMediaType_Video;
-	input_decoderInfo.guidSubtype = MFVideoFormat_MJPG;
-	MFT_REGISTER_TYPE_INFO output_decoderInfo;
-	output_decoderInfo.guidMajorType = MFMediaType_Video;
-	output_decoderInfo.guidSubtype = MFVideoFormat_NV12;
-
-	bool decoder_created = false;
-
-	HRESULT hr = MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER, MFT_ENUM_FLAG_ALL, &input_decoderInfo, &output_decoderInfo, &results, &results_count);
-	if (hr != S_OK)
-	{
-		TRM::Output::console("Couldn't enumerate video decoders.");
-	}
-	if (results_count <= 0) {
-		TRM::Output::console("No MJPG decoder found.");
-	}
-	else
-	{
-		TRM::Output::console(TRM::Strings::tostring(results_count) + " decoders found.");
-		decoder_created = CreateSoftweVideoDecoderFromActivate(results, results_count, &p_MF_MJPEGdecoder);
-	}
-	for (UINT32 n = 0; n < results_count; n++)
-	{
-		results[n]->ShutdownObject();
-		results[n]->Release();
-		results[n] = nullptr;
-	}
-	CoTaskMemFree(results);
-}
-
-void ImageStream::Update_MJPEGtoNV12_SoftwareVideoDecoder()
-{
-	if (!p_MF_MJPEGdecoder)
-	{
-		TRM::Output::debug("No valid MJPEG decoder.");
-		return;
-	}
-
-	DWORD flags = 0;
-
-	IMFMediaType* inputtype;
-	HRESULT hr = MFCreateMediaType(&inputtype);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't create media type.");
-	}
-	inputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	inputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_MJPG);
-
-	hr = MFSetAttributeSize(inputtype, MF_MT_FRAME_SIZE, image_width, image_height);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't set frame size.");
-	}
-
-	hr = p_MF_MJPEGdecoder->SetInputType(0, inputtype, flags);
-	if (hr == MF_E_INVALIDTYPE)
-	{
-		TRM::Output::debug("Invalid input type.");
-	}
-	else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
-	{
-		TRM::Output::debug("Need to set output type first");
-	}
-	else if (hr == MF_E_INVALIDSTREAMNUMBER)
-	{
-		TRM::Output::debug("Invalid stream number.");
-	}
-	else if (hr == MF_E_INVALIDMEDIATYPE)
-	{
-		TRM::Output::debug("Invalid media type.");
-	}
-	else if (hr == MF_E_UNSUPPORTED_D3D_TYPE)
-	{
-		TRM::Output::debug("Unsupported D3D type");
-	}
-	else if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't set input type.");
-	}
-
-	IMFMediaType* outputtype;
-	hr = MFCreateMediaType(&outputtype);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't create media type.");
-	}
-	outputtype->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	outputtype->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
-	hr = p_MF_MJPEGdecoder->GetOutputAvailableType(0, 0, &outputtype);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't get output available type.");
-	}
-	hr = p_MF_MJPEGdecoder->SetOutputType(0, outputtype, flags);
-	if (hr != S_OK)
-	{
-		TRM::Output::debug("Couldn't set output type.");
-	}
-}
-
-bool ImageStream::DecodeMJPEG(unsigned char * data, int data_length)
-{
-	HRESULT hr;
-
-	IMFSample * pMJPGsample = nullptr;
-
-	IMFMediaBuffer* pmedbufMJPG = nullptr;
-
-	bool continue_function = true;
-
-	bool success = false;
-
-	if (continue_function)
-	{
-		hr = MFCreateSample(&pMJPGsample);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error creating sample.");
-			continue_function = false;
-		}
-	}
-
-	if (continue_function)
-	{
-		hr = MFCreateMemoryBuffer(data_length, &pmedbufMJPG);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error creating memory buffer.");
-			continue_function = false;
-		}
-	}
-
-	if (continue_function)
-	{
-		hr = pMJPGsample->RemoveAllBuffers();
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Couldn't remove buffers.");
-			continue_function = false;
-		}
-	}
-
-	if (continue_function)
-	{
-		BYTE* p_dest;
-		DWORD maxsize = 0;
-		DWORD length = 0;
-		hr = pmedbufMJPG->Lock(&p_dest, &maxsize, &length);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error locking buffer.");
-			continue_function = false;
-		}
-
-		memcpy(p_dest, data, data_length);
-
-		hr = pmedbufMJPG->Unlock();
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error unlocking buffer.");
-			continue_function = false;
-		}
-
-		hr = pmedbufMJPG->SetCurrentLength(data_length);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Couldn't set buffer length.");
-			continue_function = false;
-		}
-
-		hr = pMJPGsample->AddBuffer(pmedbufMJPG);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error adding buffer.");
-			continue_function = false;
-		}
-	}
-
-	if (continue_function)
-	{
-		hr = p_MF_MJPEGdecoder->ProcessInput(0, pMJPGsample, 0);
-		if (hr != S_OK)
-		{
-			TRM::Output::console("Error processing input.");
-			//continue_function = false;
-		}
-	}
-
-	if (continue_function)
-	{
-		success=ProcessMJPGOutput();
-	}
-
-	if (pMJPGsample)
-	{
-		pMJPGsample->Release();
-		pMJPGsample = nullptr;
-	}
-
-	if (pmedbufMJPG)
-	{
-		pmedbufMJPG->Release();
-		pmedbufMJPG = nullptr;
-	}
-
-
-	return success;
-}
-
-bool ImageStream::ProcessMJPGOutput()
-{
-	bool continue_function = true;
-	bool success = false;
-	HRESULT hr;
-
-	IMFSample * pNV12sample = nullptr;
-	IMFMediaType* poutputtype = nullptr;
-	IMFMediaBuffer* pbackbuffer = nullptr;
-
-	DWORD outputstatus;
-	hr = p_MF_MJPEGdecoder->GetOutputStatus(&outputstatus);
-	if (hr != S_OK)
-	{
-		if (hr == MF_E_NOTACCEPTING)
-		{
-			TRM::Output::console("MF_E_NOTACCEPTING");
-		}
-		else if (hr == E_NOTIMPL)
-		{
-			TRM::Output::console("GetOutputStatus not implemented. Call to ProcessOutput will determine whether ouptut is available.");
-		}
-		else if (hr == MF_E_TRANSFORM_TYPE_NOT_SET)
-		{
-			TRM::Output::console("Transform type not set.");
-			continue_function = false;
-		}
-		else
-		{
-			TRM::Output::console("Couldn't get output status.");
-		}
-	}
-	else if (outputstatus != MFT_OUTPUT_STATUS_SAMPLE_READY)
-	{
-		TRM::Output::console("Output isn't available.");
-		//continue_function = false; //one sample described that this flag never gets set.
-	}
-
-	MFT_OUTPUT_STREAM_INFO osi;
-	hr = p_MF_MJPEGdecoder->GetOutputStreamInfo(0, &osi);
-
-	if (continue_function)
-	{
-		if (osi.dwFlags & (MFT_OUTPUT_STREAM_PROVIDES_SAMPLES | MFT_OUTPUT_STREAM_CAN_PROVIDE_SAMPLES))
-		{
-			//Transform should be able to allocate samples on its own
-		}
-		else
-		{
-			hr = MFCreateSample(&pNV12sample);
-			if (hr != S_OK)
-			{
-				TRM::Output::console("Error creating sample.");
-				continue_function = false;
-			}
-
-			hr = p_MF_MJPEGdecoder->GetOutputCurrentType(0, &poutputtype);
-			if (hr != S_OK)
-			{
-				TRM::Output::console("Error getting urrent output type");
-				continue_function = false;
-			}
-
-			hr = MFCreateMediaBufferFromMediaType(poutputtype, 0, 0, 0, &pbackbuffer);
-			if (hr != S_OK)
-			{
-				TRM::Output::console("Error creating media backbuffer.");
-				continue_function = false;
-			}
-
-			hr = pNV12sample->RemoveAllBuffers();
-			if (hr != S_OK)
-			{
-				TRM::Output::console("Error removing buffers.");
-				continue_function = false;
-			}
-
-			hr = pNV12sample->AddBuffer(pbackbuffer);
-			if (hr != S_OK)
-			{
-				TRM::Output::console("Error adding backbuffer");
-				continue_function = false;
-			}
-		}
-	}
-
-	MFT_OUTPUT_DATA_BUFFER pNV12data;
-	pNV12data.dwStreamID = 0;
-	pNV12data.dwStatus = 0;
-	pNV12data.pEvents = NULL;
-	pNV12data.pSample = pNV12sample;
-	DWORD dwDSPStatus = 0;
-
-	if (continue_function)
-	{
-		bool keep_processing = true;
-		bool valid_image_acquired = false;
-		while (keep_processing && continue_function)
-		{
-			hr = p_MF_MJPEGdecoder->ProcessOutput(0, 1, &pNV12data, &dwDSPStatus);
-			if (hr == E_FAIL)
-			{
-				TRM::Output::debug("Not sure why process output is failing here.");
-				continue_function = false;
-			}
-			else if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
-			{
-				continue_function = false;
-				keep_processing = false;
-			}
-			else if (hr == MF_E_TRANSFORM_STREAM_CHANGE)
-			{
-				TRM::Output::console("Stream renegotiation required. This shouldn't have happened.");
-				//continue_function = false;
-			}
-			else if (hr != S_OK)
-			{
-				TRM::Output::console("Error processing output.");
-				continue_function = false;
-			}
-			else if (hr == S_OK)
-			{
-				valid_image_acquired = true;
-			}
-
-			if (dwDSPStatus & MFT_PROCESS_OUTPUT_STATUS_NEW_STREAMS)
-			{
-				//continue_function = HandleH264StreamChange();
-				TRM::Output::console("Stream renegotiation required. This shouldn't have happened.");
-			}
-		}
-
-		if (valid_image_acquired)
-		{
-			image_data_buffer_mutex_NV12.lock();
-			success = MF_Functions::sample_to_array_uncompressedgeneric(&imagedata_NV12, pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
-			image_data_buffer_mutex_NV12.unlock();
-
-			if (!success)
-			{
-				TRM::Output::console("Error converting sample to array.");
-				continue_function = false;
-			}
-		}
-	}
-
-
-	if (pNV12sample)
-	{
-		pNV12sample->Release();
-		pNV12sample = nullptr;
-	}
-	if (poutputtype)
-	{
-		poutputtype->Release();
-		poutputtype = nullptr;
-	}
-	if (pbackbuffer)
-	{
-		pbackbuffer->Release();
-		pbackbuffer = nullptr;
-	}
-
-	return success;
 }

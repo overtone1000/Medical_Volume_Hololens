@@ -108,6 +108,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeCases.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubeDictionary.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubes.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Raycasting\Raycaster.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Spatial\IntersectableObject.h" />
@@ -198,6 +199,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Marching_Cubes\MarchingCubes.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>

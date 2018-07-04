@@ -368,7 +368,7 @@ long long  ParentNode::HideChildren(long long currenttime)
 {
 	long long retval = currenttime;
 	long long next_time = currenttime;
-	long long split = transition_length / (children.size() - 1);
+	long long split = transition_length / children.size();
 	for (auto it = children.begin(); it != children.end(); it++)
 	{
 		long long child_result = (*it)->Hide(next_time);

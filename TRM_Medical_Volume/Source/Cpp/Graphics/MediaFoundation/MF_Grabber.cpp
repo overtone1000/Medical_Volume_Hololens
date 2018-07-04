@@ -1151,7 +1151,7 @@ bool MF_Grabber::CreateD3DDevice()
 
 	if (dev->GetFeatureLevel() < D3D_FEATURE_LEVEL_10_1)
 	{
-		TRM::Output::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing. Streaming will likely fail.");
+		TRM::Output::console("Feature levels less than 10.1 are unlikely to allow hardware accelerated video processing.");
 	}
 	else
 	{

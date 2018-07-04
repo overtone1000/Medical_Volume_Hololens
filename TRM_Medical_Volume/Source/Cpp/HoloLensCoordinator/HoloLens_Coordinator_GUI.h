@@ -19,6 +19,10 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	};
 	class Connect_Button : public Control
 	{
+	public:
+		HoloLens_Coordinator_GUI* parent;
+		Connect_Button(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
+		~Connect_Button() {};
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class IP_Control : public Control
@@ -101,8 +105,10 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	MI_Device_Parent mi_device_parent = MI_Device_Parent(this);
 	MI_Stream_Parent mi_stream_parent = MI_Stream_Parent(this);
 
-	Connect_Button connect_button;
+	Connect_Button connect_button = Connect_Button(this);
 	IP_Control IP_box;
+
+
 	
 	ImageScene image_scene;
 	
@@ -132,4 +138,11 @@ public:
 private:
 	bool UpdateDeviceList();
 	bool UpdateStreamList();
+	void ImageLoop();
+	void StartImageAcquisition();
+	void StartImageStream();
+private:
+	bool continue_stream = false;
+	bool continue_acquisition = false;
+	std::thread image_thread;
 };

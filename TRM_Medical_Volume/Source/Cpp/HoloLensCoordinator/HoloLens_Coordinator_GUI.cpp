@@ -4,7 +4,8 @@
 
 bool HoloLens_Coordinator_GUI::Connect_Button::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
-	TRM::Output::debug("Test button clicked.");
+	parent->StartImageStream();
+	
 	return true;
 }
 
@@ -54,7 +55,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	this->AddMenuParent(&mi_device_parent);
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_device_parent.menu, L"Device");
 
-	this->AddMenuParent(&mi_device_parent);
+	this->AddMenuParent(&mi_stream_parent);
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_stream_parent.menu, L"Stream");
 
 	INITCOMMONCONTROLSEX  ccinit;
@@ -390,6 +391,49 @@ bool HoloLens_Coordinator_GUI::UpdateStreamList()
 	return true;
 }
 
+void HoloLens_Coordinator_GUI::ImageLoop()
+{
+	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
+	while (continue_acquisition)
+	{
+		if (mfg.New_Asynchronous_Image_Available())
+		{
+			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageData();
+		}
+	}
+}
+
+void HoloLens_Coordinator_GUI::StartImageAcquisition()
+{
+	continue_acquisition = false;
+	if (image_thread.joinable())
+	{
+		image_thread.join();
+	}
+	
+	continue_acquisition = true;
+	image_thread = std::thread(&HoloLens_Coordinator_GUI::ImageLoop);
+}
+
+void HoloLens_Coordinator_GUI::StartImageStream()
+{
+	DWORD CurAddress;
+
+	LRESULT SM = SendMessage(IP_box.Handle(), IPM_GETADDRESS, 0,
+		(LPARAM)(LPDWORD)&CurAddress);
+
+	int IPPart1 = FIRST_IPADDRESS((LPARAM)CurAddress);
+	int IPPart2 = SECOND_IPADDRESS((LPARAM)CurAddress);
+	int IPPart3 = THIRD_IPADDRESS((LPARAM)CurAddress);
+	int IPPart4 = FOURTH_IPADDRESS((LPARAM)CurAddress);
+
+	std::string IP_as_string =
+		TRM::Strings::tostring(IPPart1) + '.' +
+		TRM::Strings::tostring(IPPart2) + '.' +
+		TRM::Strings::tostring(IPPart3) + '.' +
+		TRM::Strings::tostring(IPPart4);
+}
+
 bool HoloLens_Coordinator_GUI::Stream_ListView::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
 	NMLVDISPINFO* plvdi;
@@ -471,8 +515,8 @@ bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam,
 	}
 	case WM_COMMAND:
 	{
-		parent->mi_stream_parent.ClearChecks();
-		parent->mi_stream_parent.SetCheck(this->index);
+		parent->mi_device_parent.ClearChecks();
+		parent->mi_device_parent.SetCheck(this->index);
 
 		if (!this->parent->mfg.InitializeDevice(this->index))
 		{
@@ -481,7 +525,7 @@ bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam,
 		}
 		if (!this->parent->UpdateStreamList())
 		{
-			TRM::Output::debug("Stream ist update failed.");
+			TRM::Output::debug("Stream list update failed.");
 			return false;
 		}
 		break;
@@ -524,6 +568,13 @@ bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam,
 	{
 		parent->mi_stream_parent.ClearChecks();
 		parent->mi_stream_parent.SetCheck(this->index);
+
+		parent->mfg.SetScaleRatio(1.0f);
+
+		if (!parent->mfg.InitializeStream(this->index)) //This needs to be called after ScaleRatio
+		{
+			return EXIT_FAILURE;
+		}
 		break;
 	}
 	default:
