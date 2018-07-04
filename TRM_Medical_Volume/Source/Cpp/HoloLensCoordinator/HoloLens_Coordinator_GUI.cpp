@@ -393,12 +393,15 @@ bool HoloLens_Coordinator_GUI::UpdateStreamList()
 
 void HoloLens_Coordinator_GUI::ImageLoop()
 {
+	TRM::Output::debug("Starting acquisition.");
 	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 	while (continue_acquisition)
 	{
+		//TRM::Output::debug("Continuing.");
 		if (mfg.New_Asynchronous_Image_Available())
 		{
 			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageData();
+			TRM::Output::debug("Image acquired.");
 		}
 	}
 }
@@ -412,7 +415,7 @@ void HoloLens_Coordinator_GUI::StartImageAcquisition()
 	}
 	
 	continue_acquisition = true;
-	image_thread = std::thread(&HoloLens_Coordinator_GUI::ImageLoop);
+	image_thread = std::thread(&HoloLens_Coordinator_GUI::ImageLoop, this);
 }
 
 void HoloLens_Coordinator_GUI::StartImageStream()
@@ -575,6 +578,9 @@ bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam,
 		{
 			return EXIT_FAILURE;
 		}
+
+		parent->StartImageAcquisition();
+
 		break;
 	}
 	default:

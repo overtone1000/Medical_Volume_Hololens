@@ -139,8 +139,11 @@ private:
 	bool UpdateDeviceList();
 	bool UpdateStreamList();
 	void ImageLoop();
+
+public:
 	void StartImageAcquisition();
 	void StartImageStream();
+
 private:
 	bool continue_stream = false;
 	bool continue_acquisition = false;
