@@ -20,15 +20,15 @@ ImageScene::~ImageScene()
 
 void ImageScene::ReleaseResources()
 {
-	if (texture)
+	if (texture_screensave)
 	{
-		texture->Release();
-		texture = nullptr;
+		texture_screensave->Release();
+		texture_screensave = nullptr;
 	}
-	if (texture_resourceview)
+	if (texture_screensave_resourceview)
 	{
-		texture_resourceview->Release();
-		texture = nullptr;
+		texture_screensave_resourceview->Release();
+		texture_screensave = nullptr;
 	}
 	if (sampler)
 	{
@@ -56,7 +56,7 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 	}
 
 
-	//Create texture shaders
+	//Create texture_screensave shaders
 	ps_filename = dir + L"Texture_PS.cso";
 	vs_filename = dir + L"Texture_VS.cso";
 
@@ -82,14 +82,17 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 	//Create Texture from file
 	std::wstring image_file = dir + L"..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
 	bool result;
-	result = TRM::D3D::Textures::Create2DTextureFromFile(this->GetDevice(), image_file, &texture, &texture_resourceview);
+	result = TRM::D3D::Textures::Create2DTextureFromFile(this->GetDevice(), image_file, &texture_screensave, &texture_screensave_resourceview);
 	if (!result)
 	{
 		TRM::Output::debug("Coulnd't create texture from file.");
 		return false;
 	}
+
+	texture_current_resourceview = &texture_screensave_resourceview; //initially just show the screensave texture
+
 	D3D11_TEXTURE2D_DESC desc;
-	texture->GetDesc(&desc);
+	texture_screensave->GetDesc(&desc);
 
 	Image_Resized(desc.Width, desc.Height);
 
@@ -121,7 +124,7 @@ void ImageScene::Render()
 
 			texture_shader.PushToContext(this->GetDeviceContext());
 			this->GetDeviceContext()->PSSetSamplers(0, 1, &sampler);
-			this->GetDeviceContext()->PSSetShaderResources(0, 1, &texture_resourceview);
+			this->GetDeviceContext()->PSSetShaderResources(0, 1, texture_current_resourceview);
 			texture_mesh.Render(this->GetDeviceContext(), 1);
 
 			this->EndScene();
@@ -165,6 +168,21 @@ void ImageScene::Image_Resized(int width, int height)
 	UpdateMatrixBuffers();
 	UpdateMeshes(); //only need to resize meshes when image is resized.
 	UnlockEngine();
+}
+
+void ImageScene::SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height)
+{
+	continue_rendering = false;
+	if (render_thread.joinable())
+	{
+		render_thread.join();
+	}
+
+	Image_Resized(image_width, image_height);
+	this->texture_current_resourceview = new_resourceview;
+
+	continue_rendering = true;
+	render_thread = std::thread(&ImageScene::Render, this);
 }
 
 ID3D11Buffer * ImageScene::GetMatrices()

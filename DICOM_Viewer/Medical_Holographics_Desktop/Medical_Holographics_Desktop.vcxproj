@@ -150,6 +150,7 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Grabber.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\HoloLensCoordinator\ImageScene.h" />
@@ -173,6 +174,7 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\MF_Functions.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">NotUsing</PrecompiledHeader>
     </ClCompile>

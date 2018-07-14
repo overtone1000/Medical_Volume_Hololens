@@ -172,7 +172,7 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 
 			if (mfg.New_Asynchronous_Image_Available())
 			{
-				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageData();
+				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
 
 				ch.command_length = thisimage.length;
 

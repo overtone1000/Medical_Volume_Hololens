@@ -136,7 +136,8 @@ public:
 	void Start_Asynchronous_Acquisition(ImageStream_OutputFormat output_format);
 	bool New_Asynchronous_Image_Available();
 
-	Image_For_Comm GetCurrentImageData();
+	std::vector<unsigned char>* GetCurrentImageUncompressedBackbufferData();
+	Image_For_Comm GetCurrentImageDataAndAcquireNext();
 
 	unsigned int GetImageWidth();
 	unsigned int GetImageHeight();
@@ -199,6 +200,7 @@ private:
 	//Color space transforms
 	IMFTransform* m_p_to_NV12DSP;
 	IMFTransform* m_p_to_YV12DSP;
+	IMFTransform* m_p_to_RGB32DSP;
 	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
 
 	//Compressed General
@@ -220,10 +222,14 @@ private:
 	bool YV12_to_JPEG(IMFSample* p_sample_YV12);
 	tjhandle h_jpegCompressor;
 	unsigned long jpeg_buffer_size = 0;
+	std::vector<unsigned char> RGB32_buffer;
 	std::vector<unsigned char> YV12_buffer;
 	unsigned char* jpeg_buffer = nullptr;
 	const int JPEG_QUALITY = 75;
 	//TRM::Time::stopwatch jpegcompressortestor;
+
+	//This is for getting the uncompressed sample out as an NV12 buffer
+	std::vector<unsigned char> NV12_buffer;
 
 	//unsigned int devicecount = 0;
 

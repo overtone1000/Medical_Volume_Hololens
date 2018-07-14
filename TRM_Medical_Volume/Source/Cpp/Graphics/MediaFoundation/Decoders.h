@@ -31,14 +31,13 @@ namespace Decoders
 		void UpdateData(const char* data, int data_length);
 		//Raw NV12 texture stuff
 		
-		ID3D11Texture2D* tex_NV12 = nullptr;
-		ID3D11ShaderResourceView* srv_NV12_luma = nullptr;
-		ID3D11ShaderResourceView* srv_NV12_chroma = nullptr;
-		D3D11_TEXTURE2D_DESC pDesc_NV12;
-		D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_NV12_luma;
-		D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_NV12_chroma;
-		std::vector<unsigned char> imagedata_NV12;
-		std::mutex image_data_buffer_mutex_NV12;
+		ID3D11Texture2D* texture = nullptr;
+		ID3D11ShaderResourceView* srv_luma = nullptr;
+		ID3D11ShaderResourceView* srv_chroma = nullptr;
+		//
+		//
+		std::vector<unsigned char> image_data;
+		std::mutex image_data_mutex;
 
 		unsigned int image_width=50;
 		unsigned int image_height=50;

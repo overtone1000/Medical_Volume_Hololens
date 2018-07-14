@@ -52,68 +52,71 @@ Decoders::NV12_Resources::NV12_Resources()
 
 Decoders::NV12_Resources::~NV12_Resources()
 {
-	if (tex_NV12)
+	if (texture)
 	{
-		tex_NV12->Release();
-		tex_NV12 = nullptr;
+		texture->Release();
+		texture = nullptr;
 	}
-	if (srv_NV12_luma)
+	if (srv_luma)
 	{
-		srv_NV12_luma->Release();
-		srv_NV12_luma = nullptr;
+		srv_luma->Release();
+		srv_luma = nullptr;
 	}
-	if (srv_NV12_chroma)
+	if (srv_chroma)
 	{
-		srv_NV12_chroma->Release();
-		srv_NV12_chroma = nullptr;
+		srv_chroma->Release();
+		srv_chroma = nullptr;
 	}
 }
 
 void Decoders::NV12_Resources::UpdateSize(unsigned int image_width, unsigned int image_height)
 {
-	image_data_buffer_mutex_NV12.lock();
+	image_data_mutex.lock();
 	TRM::Output::debug("Updating NV12 size.");
 	this->image_width = image_width;
 	this->image_height = image_height;
 	int nv12bytes = ceil(image_width*image_height*1.5); //12 bits per pixel for NV12
 
-	imagedata_NV12.clear();
-	imagedata_NV12.resize(nv12bytes);
+	image_data.clear();
+	image_data.resize(nv12bytes);
 	for (int n = 0; n < nv12bytes; n++)
 	{
-		imagedata_NV12[n] = (unsigned char)(((float)rand() / (float)RAND_MAX) * 255);
+		image_data[n] = (unsigned char)(((float)rand() / (float)RAND_MAX) * 255);
 	}
-	image_data_buffer_mutex_NV12.unlock();
+	image_data_mutex.unlock();
 }
 
 void Decoders::NV12_Resources::CreateTextures(ID3D11Device* device)
 {
-	pDesc_NV12.Width = image_width;
-	pDesc_NV12.Height = image_height;
-	pDesc_NV12.MipLevels = 1;
-	pDesc_NV12.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
-	pDesc_NV12.Usage = D3D11_USAGE_DYNAMIC;
-	pDesc_NV12.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	pDesc_NV12.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	pDesc_NV12.MiscFlags = 0; //was 0 in old program
-	pDesc_NV12.ArraySize = 1;
-	pDesc_NV12.SampleDesc.Count = 1;
-	pDesc_NV12.SampleDesc.Quality = 0;
+	D3D11_TEXTURE2D_DESC pDesc;
+	pDesc.Width = image_width;
+	pDesc.Height = image_height;
+	pDesc.MipLevels = 1;
+	pDesc.Format = DXGI_FORMAT::DXGI_FORMAT_NV12;
+	pDesc.Usage = D3D11_USAGE_DYNAMIC;
+	pDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	pDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	pDesc.MiscFlags = 0; //was 0 in old program
+	pDesc.ArraySize = 1;
+	pDesc.SampleDesc.Count = 1;
+	pDesc.SampleDesc.Quality = 0;
 
-	srvDesc_NV12_luma.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srvDesc_NV12_luma.Texture3D.MostDetailedMip = 0;
-	srvDesc_NV12_luma.Texture3D.MipLevels = -1;
-	srvDesc_NV12_luma.Format = DXGI_FORMAT_R8_UNORM;
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_luma;
+	srvDesc_luma.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srvDesc_luma.Texture3D.MostDetailedMip = 0;
+	srvDesc_luma.Texture3D.MipLevels = -1;
+	srvDesc_luma.Format = DXGI_FORMAT_R8_UNORM;
 
-	srvDesc_NV12_chroma = srvDesc_NV12_luma;
-	srvDesc_NV12_chroma.Format = DXGI_FORMAT_R8G8_UNORM;
+	D3D11_SHADER_RESOURCE_VIEW_DESC srvDesc_chroma;
+	srvDesc_chroma = srvDesc_luma;
+	srvDesc_chroma.Format = DXGI_FORMAT_R8G8_UNORM;
 
-	if (tex_NV12)
+	if (texture)
 	{
-		tex_NV12->Release();
-		tex_NV12 = nullptr;
+		texture->Release();
+		texture = nullptr;
 	}
-	HRESULT res = device->CreateTexture2D(&pDesc_NV12, nullptr, &tex_NV12);
+	HRESULT res = device->CreateTexture2D(&pDesc, nullptr, &texture);
 	if (res != S_OK)
 	{
 		TRM::Output::debug("Error: Problem with texture 2D creation");
@@ -121,27 +124,27 @@ void Decoders::NV12_Resources::CreateTextures(ID3D11Device* device)
 
 
 
-	if (srv_NV12_luma)
+	if (srv_luma)
 	{
-		srv_NV12_luma->Release();
-		srv_NV12_luma = nullptr;
+		srv_luma->Release();
+		srv_luma = nullptr;
 	}
 
-	if (srv_NV12_chroma)
+	if (srv_chroma)
 	{
-		srv_NV12_chroma->Release();
-		srv_NV12_chroma = nullptr;
+		srv_chroma->Release();
+		srv_chroma = nullptr;
 	}
 
-	if (tex_NV12 != nullptr)
+	if (texture != nullptr)
 	{
-		HRESULT res = device->CreateShaderResourceView(tex_NV12, &srvDesc_NV12_luma, &srv_NV12_luma);
+		HRESULT res = device->CreateShaderResourceView(texture, &srvDesc_luma, &srv_luma);
 		if (res != S_OK)
 		{
 			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
 		}
 
-		res = device->CreateShaderResourceView(tex_NV12, &srvDesc_NV12_chroma, &srv_NV12_chroma);
+		res = device->CreateShaderResourceView(texture, &srvDesc_chroma, &srv_chroma);
 		if (res != S_OK)
 		{
 			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
@@ -157,13 +160,13 @@ void Decoders::NV12_Resources::UpdateTextures(ID3D11DeviceContext * context)
 	mapped.RowPitch = image_width;
 	mapped.DepthPitch = image_height*image_width;
 
-	image_data_buffer_mutex_NV12.lock();
+	image_data_mutex.lock();
 	//TRM::Output::debug("Updating textures.");
-	context->Map(tex_NV12, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-	memcpy(mapped.pData, imagedata_NV12.data(), imagedata_NV12.size());
+	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+	memcpy(mapped.pData, image_data.data(), image_data.size());
 
-	context->Unmap(tex_NV12, 0);
-	image_data_buffer_mutex_NV12.unlock();
+	context->Unmap(texture, 0);
+	image_data_mutex.unlock();
 	//texture_parameters_mutex.unlock();
 	//TRM::Output::debug("Texture updated.");
 	
@@ -171,10 +174,10 @@ void Decoders::NV12_Resources::UpdateTextures(ID3D11DeviceContext * context)
 
 void Decoders::NV12_Resources::UpdateData(const char* data, int data_length)
 {
-	image_data_buffer_mutex_NV12.lock();
+	image_data_mutex.lock();
 	//TRM::Output::debug("Updating data directly.");
-	imagedata_NV12.assign((const byte*)data, (const byte*)(data + data_length));
-	image_data_buffer_mutex_NV12.unlock();
+	image_data.assign((const byte*)data, (const byte*)(data + data_length));
+	image_data_mutex.unlock();
 }
 
 Decoders::Decoder_MJPEG_to_NV12::Decoder_MJPEG_to_NV12()
@@ -538,10 +541,10 @@ bool Decoders::Decoder_MJPEG_to_NV12::Process(NV12_Resources* nv12)
 
 		if (valid_image_acquired)
 		{
-			nv12->image_data_buffer_mutex_NV12.lock();
+			nv12->image_data_mutex.lock();
 			//TRM::Output::debug("Updating data via sample to uncompressed function.");
-			success = MF_Functions::sample_to_array_uncompressedgeneric(&(nv12->imagedata_NV12), pNV12data.pSample, MFVideoFormat_NV12, nv12->image_width, nv12->image_height);
-			nv12->image_data_buffer_mutex_NV12.unlock();
+			success = MF_Functions::sample_to_array_uncompressedgeneric(&(nv12->image_data), pNV12data.pSample, MFVideoFormat_NV12, nv12->image_width, nv12->image_height);
+			nv12->image_data_mutex.unlock();
 
 			if (!success)
 			{

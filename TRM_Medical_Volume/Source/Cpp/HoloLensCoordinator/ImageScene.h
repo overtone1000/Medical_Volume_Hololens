@@ -29,6 +29,8 @@ public:
 	void Window_Resized(int left, int top, int width, int height);
 	void Image_Resized(int width, int height);
 
+	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
+
 private:
 	std::thread render_thread;
 	bool continue_rendering = true;
@@ -43,8 +45,11 @@ private:
 	Mesh<ShaderCommons::InputLayouts::PosTex2::Vertex> texture_mesh;
 
 	ID3D11SamplerState* sampler = nullptr;
-	ID3D11Texture2D * texture = nullptr;
-	ID3D11ShaderResourceView * texture_resourceview = nullptr;
+
+	ID3D11Texture2D * texture_screensave = nullptr;
+	ID3D11ShaderResourceView * texture_screensave_resourceview = nullptr;
+
+	ID3D11ShaderResourceView ** texture_current_resourceview = nullptr;
 
 public:
 	struct Image_Matrices

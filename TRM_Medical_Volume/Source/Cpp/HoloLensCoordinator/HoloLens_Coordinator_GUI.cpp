@@ -22,6 +22,24 @@ bool HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM(UINT message, WPA
 }
 
 
+HoloLens_Coordinator_GUI::HoloLens_Coordinator_GUI()
+{
+}
+
+HoloLens_Coordinator_GUI::~HoloLens_Coordinator_GUI()
+{
+	if (texture)
+	{
+		texture->Release();
+		texture = nullptr;
+	}
+	if (texture_resourceview)
+	{
+		texture_resourceview->Release();
+		texture_resourceview = nullptr;
+	}
+}
+
 bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 {
 	this->main_window = application_main_window;
@@ -400,7 +418,9 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 		//TRM::Output::debug("Continuing.");
 		if (mfg.New_Asynchronous_Image_Available())
 		{
-			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageData();
+			std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
+
+			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
 			TRM::Output::debug("Image acquired.");
 		}
 	}

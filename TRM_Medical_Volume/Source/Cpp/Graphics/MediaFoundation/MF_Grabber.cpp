@@ -889,19 +889,21 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	}
 
 	//YV12 conversion
-	IMFMediaType* pColorDSPYV12OutputType;
-	hr = MFCreateMediaType(&pColorDSPYV12OutputType);
-	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPYV12OutputType);
-	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_YV12);
-	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_YV12DSP));
-	hr = m_p_to_YV12DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
-	hr = m_p_to_YV12DSP->SetOutputType(0, pColorDSPYV12OutputType, 0);
-	if (pColorDSPYV12OutputType)
+	IMFMediaType* pColorDSPRGB32OutputType;
+	hr = MFCreateMediaType(&pColorDSPRGB32OutputType);
+	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPRGB32OutputType);
+	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
+	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_RGB32DSP));
+	hr = m_p_to_RGB32DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
+	hr = m_p_to_RGB32DSP->SetOutputType(0, pColorDSPRGB32OutputType, 0);
+	if (pColorDSPRGB32OutputType)
 	{
-		pColorDSPYV12OutputType->Release();
-		pColorDSPYV12OutputType = nullptr;
+		pColorDSPRGB32OutputType->Release();
+		pColorDSPRGB32OutputType = nullptr;
 	}
+
+	//RGB32 conversion
 
 
 	//
@@ -1237,6 +1239,8 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 	}
 
 	IMFSample* p_inputsample;
+	IMFSample* p_uncompressedout_sample;
+
 	lastsourcesamplemutex.lock();
 	p_inputsample = p_lastsourcesample_frontbuffer;
 	p_lastsourcesample_frontbuffer = nullptr;
@@ -1245,6 +1249,20 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 	//sw_pixelspaceconversion.start();
 	if (p_inputsample)
 	{
+		//First fill the RGB32 buffer for rendering this on the serving workstation
+		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_RGB32)
+		{
+			p_uncompressedout_sample = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_RGB32DSP);
+		}
+		else
+		{
+			p_uncompressedout_sample = p_inputsample;
+		}
+		MF_Functions::sample_to_array_uncompressedgeneric(&RGB32_buffer, p_uncompressedout_sample, MFVideoFormat_RGB32, GetResizedImageWidth(), GetResizedImageHeight());
+		p_uncompressedout_sample->Release();
+		p_uncompressedout_sample = nullptr;
+
+		//Now convert to the necessary output format
 		switch (output_format)
 		{
 		case NV12:
@@ -1261,7 +1279,7 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 				p_inputsample = nullptr; //Don't dispose since the sample is being reused
 			}
 			break;
-		case MJPG:
+		case MJPG:			
 			//Pixel format conversion, libjpeg takes YV12 as input
 			//sw_pixelformatconversion.start();
 			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
@@ -1306,7 +1324,7 @@ bool MF_Grabber::ProcessSampleEncoding()
 			while (asynchronous_image_available)
 			{
 				std::this_thread::yield();
-				if (!continue_asynchronous_encoding)
+			if (!continue_asynchronous_encoding)
 				{
 					p_inputsample->Release();
 					return false;
@@ -1437,7 +1455,22 @@ bool MF_Grabber::New_Asynchronous_Image_Available()
 	return asynchronous_image_available;
 }
 
-MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageData()
+std::vector<unsigned char>* MF_Grabber::GetCurrentImageUncompressedBackbufferData()
+{
+	switch (output_format)
+	{
+	case MJPG:
+	{
+		return &RGB32_buffer;
+	}
+		break;
+	default:
+		return nullptr;
+		break;
+	}
+}
+
+MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageDataAndAcquireNext()
 {
 	//sw_getcurrentimagedata.start();
 	Image_For_Comm retval;

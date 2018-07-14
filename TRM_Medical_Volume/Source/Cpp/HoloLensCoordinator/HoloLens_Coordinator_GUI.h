@@ -129,6 +129,9 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	
 	
 public:
+	HoloLens_Coordinator_GUI();
+	~HoloLens_Coordinator_GUI();
+
 	bool Initialize(HWND main_window);
 	void Update();
 	void Repaint();
@@ -148,4 +151,14 @@ private:
 	bool continue_stream = false;
 	bool continue_acquisition = false;
 	std::thread image_thread;
+
+	ID3D11Texture2D * texture = nullptr;
+	ID3D11ShaderResourceView * texture_resourceview = nullptr;
+
+	start here
+		//Todo:
+		//initialize texture and texture_resourceview once the video stream dimensions are known
+		//call the new SetTextureResourceview function int he imagescene to switch to the texture for rendering
+		//make a function to make the imagescene render the texture when it is updated...or just make it update continuously
+		//map and update the texture data once the video is updated
 };
