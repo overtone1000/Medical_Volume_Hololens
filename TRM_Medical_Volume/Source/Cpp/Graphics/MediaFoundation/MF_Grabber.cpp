@@ -944,7 +944,7 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	return retval;
 }
 
-IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTransform* p_colorspace_transform)
+IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTransform* p_colorspace_transform, GUID output_format)
 {
 	//sw_colorspace_conversion_setup.start();
 
@@ -959,8 +959,7 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 		return nullptr;
 	}
 
-	the error is here, need to make this funcion handle other output types besides nv12
-	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufoutput);
+	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), output_format.Data1, false, &pmedbufoutput);
 	if (hr != S_OK)
 	{
 		TRM::Output::console("Error creating 2D media buffer.");
@@ -1278,10 +1277,12 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 	//sw_pixelspaceconversion.start();
 	if (p_inputsample)
 	{
+	//	this runs fine the first time but throws an error the second time through
+
 		//First fill the RGB32 buffer for rendering this on the serving workstation
 		if (input_streams[preserved_stream_index].media_subtype != Uncompressed_MF_Format)
 		{
-			p_uncompressedout_sample = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_uncompressedDSP);
+			p_uncompressedout_sample = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_uncompressedDSP, Uncompressed_MF_Format);
 		}
 		else
 		{
@@ -1298,7 +1299,7 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 		case H264:
 			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_NV12)
 			{
-				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_NV12DSP);
+				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_NV12DSP, MFVideoFormat_NV12);
 				p_inputsample->Release();
 				p_inputsample = nullptr;
 			}
@@ -1313,7 +1314,7 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 			//sw_pixelformatconversion.start();
 			if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_YV12)
 			{
-				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_YV12DSP);
+				p_colorspaceconvertedsample_backbuffer = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_YV12DSP, MFVideoFormat_YV12);
 				p_inputsample->Release();
 				p_inputsample = nullptr;
 			}

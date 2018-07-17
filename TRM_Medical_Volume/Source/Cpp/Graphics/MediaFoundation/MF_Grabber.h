@@ -201,7 +201,7 @@ private:
 	IMFTransform* m_p_to_NV12DSP;
 	IMFTransform* m_p_to_YV12DSP;
 	IMFTransform* m_p_to_uncompressedDSP;
-	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
+	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform, GUID output_format);
 
 	//Compressed General
 

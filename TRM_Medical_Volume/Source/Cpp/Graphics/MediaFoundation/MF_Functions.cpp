@@ -83,11 +83,11 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 		retval = false;
 	}
 
-	if (sample_format == MFVideoFormat_NV12)
-	{
-		void* pDest;
-		void* pSource;
+	void* pDest;
+	void* pSource;
 
+	if (sample_format == MFVideoFormat_NV12 || sample_format == MFVideoFormat_YV12)
+	{
 		int buffersize = width*height*1.5;
 		int bufferrows = height*1.5;
 		
@@ -102,6 +102,27 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 			pSource = rawbuffer + y*rbpitch;
 			memcpy(pDest, pSource, width); //for rows, bytes to copy is equal to image width
 		}
+	}
+	else if (sample_format == MFVideoFormat_RGB32)
+	{
+		TRM::Output::debug("Converting RGB32 to array - starting.");
+		int bytes_per_pixel = 4;//32 bpp
+		int rowwidth = width * bytes_per_pixel;
+		int buffersize = width*height*bytes_per_pixel; 
+		int bufferrows = height;
+
+		if (databuffer->size() != buffersize)
+		{
+			databuffer->resize(buffersize);
+		}
+
+		for (int y = 0; y < bufferrows; y++)
+		{
+			pDest = &((*databuffer)[y*rowwidth]);
+			pSource = rawbuffer + y*rbpitch;
+			memcpy(pDest, pSource, width); //for rows, bytes to copy is equal to image width
+		}
+		TRM::Output::debug("Converting RGB32 to array - finished.");
 	}
 	else
 	{
