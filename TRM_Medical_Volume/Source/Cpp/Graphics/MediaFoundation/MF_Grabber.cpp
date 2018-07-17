@@ -1,5 +1,8 @@
 #include "MF_Grabber.h"
 
+const DXGI_FORMAT MF_Grabber::Uncompressed_DXGI_Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+const GUID MF_Grabber::Uncompressed_MF_Format = MFVideoFormat_RGB32;
+
 MF_Grabber::MF_Grabber()
 {
 	CoInitialize(NULL);
@@ -882,6 +885,10 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_NV12DSP));
 	hr = m_p_to_NV12DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
 	hr = m_p_to_NV12DSP->SetOutputType(0, pColorDSPNV12OutputType, 0);
+	if (hr != S_OK)
+	{
+		TRM::Output::console("Couldn't create NV12 converter.");
+	}
 	if (pColorDSPNV12OutputType)
 	{
 		pColorDSPNV12OutputType->Release();
@@ -889,22 +896,42 @@ bool MF_Grabber::InitializeStream(int stream_index)
 	}
 
 	//YV12 conversion
-	IMFMediaType* pColorDSPRGB32OutputType;
-	hr = MFCreateMediaType(&pColorDSPRGB32OutputType);
-	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPRGB32OutputType);
-	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
-	hr = pColorDSPRGB32OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_RGB32);
-	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_RGB32DSP));
-	hr = m_p_to_RGB32DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
-	hr = m_p_to_RGB32DSP->SetOutputType(0, pColorDSPRGB32OutputType, 0);
-	if (pColorDSPRGB32OutputType)
+	IMFMediaType* pColorDSPYV12OutputType;
+	hr = MFCreateMediaType(&pColorDSPYV12OutputType);
+	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPYV12OutputType);
+	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pColorDSPYV12OutputType->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_YV12);
+	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_YV12DSP));
+	hr = m_p_to_YV12DSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
+	hr = m_p_to_YV12DSP->SetOutputType(0, pColorDSPYV12OutputType, 0);
+	if (hr != S_OK)
 	{
-		pColorDSPRGB32OutputType->Release();
-		pColorDSPRGB32OutputType = nullptr;
+		TRM::Output::console("Couldn't create YV12 converter.");
+	}
+	if (pColorDSPYV12OutputType)
+	{
+		pColorDSPYV12OutputType->Release();
+		pColorDSPYV12OutputType = nullptr;
 	}
 
-	//RGB32 conversion
-
+	//uncompressed conversion
+	IMFMediaType* pColorDSPuncompressedOutputType;
+	hr = MFCreateMediaType(&pColorDSPuncompressedOutputType);
+	input_streams[stream_index].mediatype->CopyAllItems(pColorDSPuncompressedOutputType);
+	hr = pColorDSPuncompressedOutputType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
+	hr = pColorDSPuncompressedOutputType->SetGUID(MF_MT_SUBTYPE, Uncompressed_MF_Format);
+	hr = CoCreateInstance(CLSID_CColorConvertDMO, NULL, CLSCTX_ALL, IID_PPV_ARGS(&m_p_to_uncompressedDSP));
+	hr = m_p_to_uncompressedDSP->SetInputType(0, input_streams[stream_index].mediatype, 0);
+	hr = m_p_to_uncompressedDSP->SetOutputType(0, pColorDSPuncompressedOutputType, 0);
+	if (hr != S_OK)
+	{
+		TRM::Output::console("Couldn't create uncompressed converter.");
+	}
+	if (pColorDSPuncompressedOutputType)
+	{
+		pColorDSPuncompressedOutputType->Release();
+		pColorDSPuncompressedOutputType = nullptr;
+	}
 
 	//
 	//H.264 Transform Initialization
@@ -932,6 +959,7 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 		return nullptr;
 	}
 
+	the error is here, need to make this funcion handle other output types besides nv12
 	hr = MFCreate2DMediaBuffer(GetImageWidth(), GetImageHeight(), MFVideoFormat_NV12.Data1, false, &pmedbufoutput);
 	if (hr != S_OK)
 	{
@@ -946,6 +974,7 @@ IMFSample* MF_Grabber::Convert_SourceSample_Colorspace(IMFSample * sample, IMFTr
 		return nullptr;
 	}
 
+	ZeroMemory(&poutputdata, sizeof(MFT_OUTPUT_DATA_BUFFER));
 	poutputdata.dwStreamID = 0;
 	poutputdata.dwStatus = 0;
 	poutputdata.pEvents = NULL;
@@ -1250,15 +1279,15 @@ bool MF_Grabber::ProcessSampleColorspaceConversion()
 	if (p_inputsample)
 	{
 		//First fill the RGB32 buffer for rendering this on the serving workstation
-		if (input_streams[preserved_stream_index].media_subtype != MFVideoFormat_RGB32)
+		if (input_streams[preserved_stream_index].media_subtype != Uncompressed_MF_Format)
 		{
-			p_uncompressedout_sample = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_RGB32DSP);
+			p_uncompressedout_sample = Convert_SourceSample_Colorspace(p_inputsample, m_p_to_uncompressedDSP);
 		}
 		else
 		{
 			p_uncompressedout_sample = p_inputsample;
 		}
-		MF_Functions::sample_to_array_uncompressedgeneric(&RGB32_buffer, p_uncompressedout_sample, MFVideoFormat_RGB32, GetResizedImageWidth(), GetResizedImageHeight());
+		MF_Functions::sample_to_array_uncompressedgeneric(&uncompressed_buffer, p_uncompressedout_sample, Uncompressed_MF_Format, GetResizedImageWidth(), GetResizedImageHeight());
 		p_uncompressedout_sample->Release();
 		p_uncompressedout_sample = nullptr;
 
@@ -1457,17 +1486,7 @@ bool MF_Grabber::New_Asynchronous_Image_Available()
 
 std::vector<unsigned char>* MF_Grabber::GetCurrentImageUncompressedBackbufferData()
 {
-	switch (output_format)
-	{
-	case MJPG:
-	{
-		return &RGB32_buffer;
-	}
-		break;
-	default:
-		return nullptr;
-		break;
-	}
+	return &uncompressed_buffer;
 }
 
 MF_Grabber::Image_For_Comm MF_Grabber::GetCurrentImageDataAndAcquireNext()

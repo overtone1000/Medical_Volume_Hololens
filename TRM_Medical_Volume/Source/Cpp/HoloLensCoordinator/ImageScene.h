@@ -26,8 +26,17 @@ public:
 
 	void Update();
 
+	void RenderFrame();
+
 	void Window_Resized(int left, int top, int width, int height);
 	void Image_Resized(int width, int height);
+
+	int ImageWidth();
+	int ImageHeight();
+	int WindowWidth();
+	int WindowHeight();
+
+	void SetDefaultTextureResourceView();
 
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
@@ -36,6 +45,8 @@ private:
 	bool continue_rendering = true;
 	bool render_frame = false;
 	void Render();
+
+	
 
 	ShaderSet color_shader;
 	ShaderSet texture_shader;

@@ -413,17 +413,82 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 {
 	TRM::Output::debug("Starting acquisition.");
 	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
+
+	D3D11_TEXTURE2D_DESC texture_description;
+	texture_description.Width = mfg.GetImageWidth();
+	texture_description.Height = mfg.GetImageHeight();
+	texture_description.MipLevels = 1;
+	texture_description.Format = MF_Grabber::Uncompressed_DXGI_Format;
+	texture_description.Usage = D3D11_USAGE_DYNAMIC;
+	texture_description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	texture_description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	texture_description.MiscFlags = 0; //was 0 in old program
+	texture_description.ArraySize = 1;
+	texture_description.SampleDesc.Count = 1;
+	texture_description.SampleDesc.Quality = 0;
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srv_description;
+	srv_description.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srv_description.Texture3D.MostDetailedMip = 0;
+	srv_description.Texture3D.MipLevels = -1;
+	srv_description.Format = texture_description.Format;
+
+	if (texture)
+	{
+		texture->Release();
+		texture = nullptr;
+	}
+
+	if (texture_resourceview)
+	{
+		texture_resourceview->Release();
+		texture_resourceview = nullptr;
+	}
+
+	image_scene.LockEngine();
+	HRESULT res = image_scene.GetDevice()->CreateTexture2D(&texture_description, nullptr, &texture);
+	image_scene.UnlockEngine();
+	if (res != S_OK)
+	{
+		TRM::Output::debug("Error: Problem with texture 2D creation");
+		return;
+	}
+
+	if (texture != nullptr)
+	{
+		image_scene.LockEngine();
+		HRESULT res = image_scene.GetDevice()->CreateShaderResourceView(texture, &srv_description, &texture_resourceview);
+		image_scene.UnlockEngine();
+		if (res != S_OK)
+		{
+			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
+			return;
+		}
+	}
+
+	image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth());
+	image_scene.SetTextureResourceview(&texture_resourceview, mfg.GetImageWidth(), mfg.GetImageHeight());
+
 	while (continue_acquisition)
 	{
 		//TRM::Output::debug("Continuing.");
 		if (mfg.New_Asynchronous_Image_Available())
 		{
 			std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
+			
+			memcpy(image_data.data(), raw_image->data(), raw_image->size());
+
+			image_scene.LockEngine();
+			UpdateTexture(image_scene.GetDeviceContext());
+			image_scene.RenderFrame();
+			image_scene.UnlockEngine();
 
 			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
 			TRM::Output::debug("Image acquired.");
 		}
 	}
+
+	image_scene.SetDefaultTextureResourceView();
 }
 
 void HoloLens_Coordinator_GUI::StartImageAcquisition()
@@ -455,6 +520,19 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 		TRM::Strings::tostring(IPPart2) + '.' +
 		TRM::Strings::tostring(IPPart3) + '.' +
 		TRM::Strings::tostring(IPPart4);
+}
+
+void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
+{
+	D3D11_MAPPED_SUBRESOURCE mapped;
+	mapped.RowPitch = mfg.GetImageWidth();
+	mapped.DepthPitch = mfg.GetImageHeight()*mfg.GetImageWidth();
+
+	//TRM::Output::debug("Updating textures.");
+	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
+	memcpy(mapped.pData, image_data.data(), image_data.size());
+
+	context->Unmap(texture, 0);
 }
 
 bool HoloLens_Coordinator_GUI::Stream_ListView::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)

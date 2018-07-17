@@ -101,10 +101,12 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 
 void ImageScene::Update()
 {
+	LockEngine();
 	if (!this->Engine_Enabled())
 	{
 		return;
 	}
+	UnlockEngine();
 }
 
 void ImageScene::Render()
@@ -115,6 +117,8 @@ void ImageScene::Render()
 		{
 			LockEngine();
 
+			render_frame = false;
+			
 			this->BeginScene(XMFLOAT4(0, 0, 0, 1));
 
 			this->GetDeviceContext()->VSSetConstantBuffers(0, 1, &matrices_buffer);
@@ -129,8 +133,6 @@ void ImageScene::Render()
 
 			this->EndScene();
 
-			render_frame = false;
-
 			UnlockEngine();
 		}
 		else
@@ -138,6 +140,11 @@ void ImageScene::Render()
 			std::this_thread::yield();
 		}
 	}
+}
+
+void ImageScene::RenderFrame()
+{
+	render_frame = true;
 }
 
 void ImageScene::Window_Resized(int left, int top, int width, int height)
@@ -170,6 +177,45 @@ void ImageScene::Image_Resized(int width, int height)
 	UnlockEngine();
 }
 
+int ImageScene::ImageWidth()
+{
+	return image_width;
+}
+
+int ImageScene::ImageHeight()
+{
+	return image_height;
+}
+
+int ImageScene::WindowWidth()
+{
+	return window_width;
+}
+
+int ImageScene::WindowHeight()
+{
+	return window_height;
+}
+
+void ImageScene::SetDefaultTextureResourceView()
+{
+	continue_rendering = false;
+	if (render_thread.joinable())
+	{
+		render_thread.join();
+	}
+
+	D3D11_TEXTURE2D_DESC desc;
+	texture_screensave->GetDesc(&desc);
+
+	Image_Resized(desc.Width, desc.Height);
+	this->texture_current_resourceview = &(this->texture_screensave_resourceview);
+
+	continue_rendering = true;
+	render_frame = true;
+	render_thread = std::thread(&ImageScene::Render, this);
+}
+
 void ImageScene::SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height)
 {
 	continue_rendering = false;
@@ -182,6 +228,7 @@ void ImageScene::SetTextureResourceview(ID3D11ShaderResourceView ** new_resource
 	this->texture_current_resourceview = new_resourceview;
 
 	continue_rendering = true;
+	render_frame = true;
 	render_thread = std::thread(&ImageScene::Render, this);
 }
 

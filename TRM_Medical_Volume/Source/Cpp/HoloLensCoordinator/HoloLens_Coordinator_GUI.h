@@ -152,13 +152,10 @@ private:
 	bool continue_acquisition = false;
 	std::thread image_thread;
 
+	std::vector<unsigned char> image_data;
+
 	ID3D11Texture2D * texture = nullptr;
 	ID3D11ShaderResourceView * texture_resourceview = nullptr;
 
-	start here
-		//Todo:
-		//initialize texture and texture_resourceview once the video stream dimensions are known
-		//call the new SetTextureResourceview function int he imagescene to switch to the texture for rendering
-		//make a function to make the imagescene render the texture when it is updated...or just make it update continuously
-		//map and update the texture data once the video is updated
+	void UpdateTexture(ID3D11DeviceContext* context);
 };

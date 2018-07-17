@@ -172,7 +172,7 @@ private:
 
 	void Asynchronous_ColorspaceConversion();
 	void Asynchronous_Encoding();
-	
+
 	std::mutex data_mutex;
 	std::vector<unsigned char> asynchronous_data_frontbuffer;
 	int current_frontbuffer_size = 0;
@@ -200,11 +200,14 @@ private:
 	//Color space transforms
 	IMFTransform* m_p_to_NV12DSP;
 	IMFTransform* m_p_to_YV12DSP;
-	IMFTransform* m_p_to_RGB32DSP;
+	IMFTransform* m_p_to_uncompressedDSP;
 	IMFSample* Convert_SourceSample_Colorspace(IMFSample* sample, IMFTransform* p_colorspace_transform);
 
 	//Compressed General
 
+public:
+	static const DXGI_FORMAT Uncompressed_DXGI_Format;
+	static const GUID Uncompressed_MF_Format;
 
 private:
 	static int Get_Max_Transform_Output_Sample_Size(IMFTransform* ptransform);
@@ -222,7 +225,7 @@ private:
 	bool YV12_to_JPEG(IMFSample* p_sample_YV12);
 	tjhandle h_jpegCompressor;
 	unsigned long jpeg_buffer_size = 0;
-	std::vector<unsigned char> RGB32_buffer;
+	std::vector<unsigned char> uncompressed_buffer;
 	std::vector<unsigned char> YV12_buffer;
 	unsigned char* jpeg_buffer = nullptr;
 	const int JPEG_QUALITY = 75;
