@@ -105,7 +105,7 @@ bool MF_Functions::sample_to_array_uncompressedgeneric(std::vector<unsigned char
 			memcpy(pDest, pSource, rowwidth); //for rows, bytes to copy is equal to image width
 		}
 	}
-	else if (sample_format == MFVideoFormat_RGB32)
+	else if (sample_format == MFVideoFormat_RGB32 || sample_format == MFVideoFormat_ARGB32)
 	{
 		//TRM::Output::debug("Converting RGB32 to array - starting.");
 		int bytes_per_pixel = 4;//32 bpp

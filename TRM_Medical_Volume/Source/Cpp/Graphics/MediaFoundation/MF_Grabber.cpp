@@ -1,7 +1,7 @@
 #include "MF_Grabber.h"
 
-const DXGI_FORMAT MF_Grabber::Uncompressed_DXGI_Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-const GUID MF_Grabber::Uncompressed_MF_Format = MFVideoFormat_RGB32;
+const DXGI_FORMAT MF_Grabber::Uncompressed_DXGI_Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+const GUID MF_Grabber::Uncompressed_MF_Format = MFVideoFormat_RGB32; //unfortunately, it doesn't seem that conversion to MFVideoFormat_ARGB32 is compatible.
 
 MF_Grabber::MF_Grabber()
 {
@@ -751,6 +751,10 @@ std::string MF_Grabber::VideoSubtype_to_String(GUID subtype)
 	else if (subtype == MFVideoFormat_RGB24)
 	{
 		return "RGB24";
+	}
+	else if (subtype == MFVideoFormat_ARGB32)
+	{
+		return "ARGB32";
 	}
 	else if (subtype == MFVideoFormat_RGB32)
 	{
