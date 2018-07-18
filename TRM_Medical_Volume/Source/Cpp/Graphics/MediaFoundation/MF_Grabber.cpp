@@ -1365,16 +1365,18 @@ bool MF_Grabber::ProcessSampleEncoding()
 		switch (output_format)
 		{
 		case NV12:
+		{
 			data_mutex.lock();
-			if (!MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_inputsample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight())) //YES this works!!
+			bool array_filled = MF_Functions::sample_to_array_uncompressedgeneric(&asynchronous_data_backbuffer, p_inputsample, MFVideoFormat_NV12, GetResizedImageWidth(), GetResizedImageHeight()); //This works
+			if (!array_filled)
 			{
 				TRM::Output::console("Contiguous buffer copy failed.");
 				return false;
 			}
 			current_backbuffer_size = Get_Frame_Size();
 			data_mutex.unlock();
-
 			break;
+		}
 		case H264:
 			CompressedSample_To_Array(p_H264transform, p_inputsample);
 

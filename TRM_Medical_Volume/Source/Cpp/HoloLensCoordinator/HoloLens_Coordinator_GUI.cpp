@@ -17,7 +17,14 @@ bool HoloLens_Coordinator_GUI::IP_Control::Handle_WM(UINT message, WPARAM wParam
 
 bool HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
 {
-	TRM::Output::debug("Compression control clicked.");
+	if (message == WM_COMMAND)
+	{
+		if (HIWORD(wParam) == CBN_SELCHANGE)
+		{
+			parent->user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)SendMessage(this->Handle(), CB_GETCURSEL, (WPARAM)0, (LPARAM)0);
+			TRM::Output::debug("Compression control clicked, output type now " + TRM::Strings::tostring(parent->user_selected_output_format));
+		}
+	}
 	return true;
 }
 
@@ -237,7 +244,8 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 		// Send the CB_SETCURSEL message to display an initial item 
 		//  in the selection field  
-		SendMessage(comp_cb.Handle(), CB_SETCURSEL, (WPARAM)2, (LPARAM)0);
+		user_selected_output_format = MF_Grabber::ImageStream_OutputFormat::MJPG;
+		SendMessage(comp_cb.Handle(), CB_SETCURSEL, (WPARAM)user_selected_output_format, (LPARAM)0);
 	}
 
 	//IP box
@@ -414,6 +422,7 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 	TRM::Output::debug("Starting acquisition.");
 	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 
+	TRM::Output::debug("Acquisition started.");
 	D3D11_TEXTURE2D_DESC texture_description;
 	texture_description.Width = mfg.GetImageWidth();
 	texture_description.Height = mfg.GetImageHeight();
@@ -445,6 +454,31 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 		texture_resourceview = nullptr;
 	}
 
+	int bytes_per_pixel = 4;
+
+	/*
+	TRM::Output::debug("Filling initial data.");
+	D3D11_SUBRESOURCE_DATA init;
+	
+	for (int n = 0; n < 3; n++)
+	{
+		initial_data[n].resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
+		unsigned char val[4] = { 0,0,0,0 };
+		val[3] = 255;
+		val[n] = 255;
+		for (auto it = initial_data[n].begin(); it != initial_data[n].end(); it+=4)
+		{
+			memcpy(&(*it), val, bytes_per_pixel);
+		}
+	}
+	
+	init.pSysMem = initial_data[0].data();
+	init.SysMemPitch = mfg.GetImageWidth()*bytes_per_pixel;
+	init.SysMemSlicePitch = mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel;
+
+	*/
+
+	TRM::Output::debug("Creating textures.");
 	image_scene.LockEngine();
 	HRESULT res = image_scene.GetDevice()->CreateTexture2D(&texture_description, nullptr, &texture);
 	image_scene.UnlockEngine();
@@ -465,15 +499,20 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			return;
 		}
 	}
-
-	image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth());
+	
+	
+	image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
 	image_scene.SetTextureResourceview(&texture_resourceview, mfg.GetImageWidth(), mfg.GetImageHeight());
+	image_scene.RenderFrame();
 
+	TRM::Output::debug("Starting acquisition loop.");
+	//int loopcount = 0;
 	while (continue_acquisition)
 	{
 		//TRM::Output::debug("Continuing.");
 		if (mfg.New_Asynchronous_Image_Available())
 		{
+			//TRM::Output::debug("Image available.");
 			std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
 			
 			memcpy(image_data.data(), raw_image->data(), raw_image->size());
@@ -484,10 +523,14 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			image_scene.UnlockEngine();
 
 			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
-			TRM::Output::debug("Image acquired.");
+			//TRM::Output::debug("Image acquired.");
+		}
+		else
+		{
+			std::this_thread::yield();
 		}
 	}
-
+	TRM::Output::debug("Exiting acquisition loop.");
 	image_scene.SetDefaultTextureResourceView();
 }
 
@@ -531,6 +574,9 @@ void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
 	//TRM::Output::debug("Updating textures.");
 	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
 	memcpy(mapped.pData, image_data.data(), image_data.size());
+	//memcpy(mapped.pData, initial_data[init_data_index].data(), image_data.size());
+	//init_data_index++;
+	//if (init_data_index > 2) { init_data_index = 0; }
 
 	context->Unmap(texture, 0);
 }

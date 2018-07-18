@@ -145,6 +145,8 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+	//TRM::Output::debug("received message " + TRM::Strings::tohex(message));
+
 	//This checks child controls to find out if the message is actually for one of them.
 	int wmId = LOWORD(wParam);
 	if (gui.Handle_WM(wmId, message, wParam, lParam))

@@ -102,6 +102,9 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -161,6 +164,9 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Medical_Holographics_Desktop.rc">
@@ -185,10 +191,10 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_PS.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS.hlsl">
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_VS.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_VS.hlsl">
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS_IgnoreAlpha.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
   </ItemGroup>

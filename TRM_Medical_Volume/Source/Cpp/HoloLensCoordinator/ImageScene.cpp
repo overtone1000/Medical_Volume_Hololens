@@ -57,7 +57,7 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 
 
 	//Create texture_screensave shaders
-	ps_filename = dir + L"Texture_PS.cso";
+	ps_filename = dir + L"Texture_PS_IgnoreAlpha.cso";
 	vs_filename = dir + L"Texture_VS.cso";
 
 	if (!texture_shader.Initialize(

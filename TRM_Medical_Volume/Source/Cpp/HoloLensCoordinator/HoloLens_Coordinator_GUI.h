@@ -31,6 +31,10 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	};
 	class Compression_Combobox : public Control
 	{
+	public:
+		HoloLens_Coordinator_GUI* parent;
+		Compression_Combobox(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
+		~Compression_Combobox() {};
 		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 	};
 	class Stream_ListView : public Control
@@ -99,7 +103,7 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 	Label stream_lv_label;
 	Stream_ListView stream_lv;
 	Label comp_label;
-	Compression_Combobox comp_cb;
+	Compression_Combobox comp_cb = Compression_Combobox(this);
 
 	HMENU video;
 	MI_Device_Parent mi_device_parent = MI_Device_Parent(this);
@@ -126,7 +130,8 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowContr
 
 	HWND main_window;
 
-	
+	//int init_data_index = 0;
+	//std::vector<unsigned char> initial_data[3];
 	
 public:
 	HoloLens_Coordinator_GUI();

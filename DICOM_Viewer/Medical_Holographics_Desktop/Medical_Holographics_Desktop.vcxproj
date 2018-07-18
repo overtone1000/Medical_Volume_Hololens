@@ -221,7 +221,7 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Color_VS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS.hlsl">
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS_IgnoreAlpha.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Pixel</ShaderType>
     </FxCompile>
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_VS.hlsl">

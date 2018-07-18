@@ -11,5 +11,6 @@ struct PixelShaderInput
 float4 main(PixelShaderInput input) : SV_TARGET
 {
 	float4 retval = shaderTexture.Sample(SampleType, input.tex);
+	retval.w = 1.0f;
 	return retval;
 }
