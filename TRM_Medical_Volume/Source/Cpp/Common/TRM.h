@@ -22,7 +22,7 @@ namespace TRM
 		//void odprintf(std::string s); //__cdecl
 		void debug(std::string s);
 		void console(std::string s);
-		void odprintf(const char *format, bool output_to_console = false); //__cdecl	
+		void odprintf(bool output_to_console, const char *format, ...); //__cdecl	
 	}
 
 	namespace Strings

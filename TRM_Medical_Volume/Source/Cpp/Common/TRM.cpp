@@ -2,13 +2,13 @@
 
 void TRM::Output::debug(std::string s)
 {
-	TRM::Output::odprintf(s.c_str(), false);
+	TRM::Output::odprintf(false, s.c_str());
 }
 void TRM::Output::console(std::string s)
 {
-	TRM::Output::odprintf(s.c_str(), true);
+	TRM::Output::odprintf(true, s.c_str());
 }
-void TRM::Output::odprintf(const char *format, bool output_to_console)
+void TRM::Output::odprintf(bool output_to_console, const char *format, ...)
 {
 	char    buf[4096], *p = buf;
 	va_list args;

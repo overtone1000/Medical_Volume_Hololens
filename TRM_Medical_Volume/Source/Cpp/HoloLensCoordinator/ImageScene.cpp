@@ -80,7 +80,7 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 
 
 	//Create Texture from file
-	std::wstring image_file = dir + L"..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
+	std::wstring image_file = dir + L"..\\..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
 	bool result;
 	result = TRM::D3D::Textures::Create2DTextureFromFile(this->GetDevice(), image_file, &texture_screensave, &texture_screensave_resourceview);
 	if (!result)

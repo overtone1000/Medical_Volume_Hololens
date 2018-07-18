@@ -30,8 +30,8 @@
 #pragma comment(lib, "Mfreadwrite.lib")
 
 //libjpeg-turbo
-#include <C:\libjpeg-turbo\include\turbojpeg.h>
-#pragma comment(lib, "C:\\libjpeg-turbo\\lib\\turbojpeg.lib")
+#include <turbojpeg.h>
+//#pragma comment(lib, "C:\\libjpeg-turbo64\\lib\\turbojpeg.lib") //Moved this to the project properties for linker
 
 #include "fstream"
 

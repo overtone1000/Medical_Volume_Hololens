@@ -25,7 +25,7 @@ bool D3D_Control::Initialize(HWND main_window, WindowControls* parent, WindowObj
 		c_params.window_name = L"";
 		c_params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
 		
-		if (!Control::Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), parent, c_params, initial_parameters))
+		if (!Control::Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), parent, c_params, initial_parameters))
 		{
 			return false;
 		}

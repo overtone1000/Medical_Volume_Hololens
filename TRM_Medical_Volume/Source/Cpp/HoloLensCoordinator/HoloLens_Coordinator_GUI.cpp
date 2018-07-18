@@ -227,7 +227,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin * 4;
 		
-		if (!comp_cb.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		if (!comp_cb.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -258,7 +258,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = IP_cont_width;
 		wo_params.height = font_plus_margin;
 		
-		if (!IP_box.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		if (!IP_box.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
@@ -277,7 +277,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 		
-		if (!connect_button.Create((HINSTANCE)GetWindowLong(main_window, GWL_HINSTANCE), this, c_params, wo_params))
+		if (!connect_button.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
 		{
 			return false;
 		}
