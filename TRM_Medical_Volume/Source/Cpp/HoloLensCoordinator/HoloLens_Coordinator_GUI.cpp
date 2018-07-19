@@ -501,7 +501,9 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 	}
 	
 	
-	image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
+	//image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
+	manipulated_image = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(),CV_8UC4,cv::Scalar(0,0,0,1));
+
 	image_scene.SetTextureResourceview(&texture_resourceview, mfg.GetImageWidth(), mfg.GetImageHeight());
 	image_scene.RenderFrame();
 
@@ -515,7 +517,39 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			//TRM::Output::debug("Image available.");
 			std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
 			
-			memcpy(image_data.data(), raw_image->data(), raw_image->size());
+			//memcpy(image_data.data(), raw_image->data(), raw_image->size());
+
+			memcpy(manipulated_image.data, raw_image->data(), raw_image->size());
+
+			//b8g8r8a8
+			
+			//Per-pixel manipulation is quite slow.
+			/*
+			for (int y = 0; y < manipulated_image.rows; y++) {
+				for (int x = 0; x < manipulated_image.cols; x++) {
+					manipulated_image.at<cv::Vec4b>(y, x)[0] = 0;
+					manipulated_image.at<cv::Vec4b>(y, x)[1] = 0;
+				}
+			}
+			*/
+
+			cv::Mat binary_mask;
+			cv::inRange(manipulated_image, cv::Scalar(0, 0, 100, 0), cv::Scalar(255, 255, 255, 255), binary_mask);
+			cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
+
+			/*
+			for (int y = 0; y < manipulated_image.rows; y++) {
+				for (int x = 0; x < manipulated_image.cols; x++) {
+					if (!binary_mask.at<unsigned char>(y, x))
+					{
+						manipulated_image.at<cv::Vec4b>(y, x) = cv::Vec4b(0,0,0,0);
+					}
+				}
+			}
+			*/
+			
+			//Bitwise operations are MUCH faster than per-pixel operations. Per-pixel will likely need to be avoided.
+			cv::bitwise_and(manipulated_image, binary_mask, manipulated_image);
 
 			image_scene.LockEngine();
 			UpdateTexture(image_scene.GetDeviceContext());
@@ -573,11 +607,8 @@ void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
 
 	//TRM::Output::debug("Updating textures.");
 	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-	memcpy(mapped.pData, image_data.data(), image_data.size());
-	//memcpy(mapped.pData, initial_data[init_data_index].data(), image_data.size());
-	//init_data_index++;
-	//if (init_data_index > 2) { init_data_index = 0; }
-
+	//memcpy(mapped.pData, image_data.data(), image_data.size());
+	memcpy(mapped.pData, manipulated_image.data, manipulated_image.dataend-manipulated_image.datastart);
 	context->Unmap(texture, 0);
 }
 

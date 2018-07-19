@@ -12,6 +12,7 @@
 #pragma comment(lib, "Gdi32.lib") //for SetBkMode function
 
 #include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp> //color space conversion
 //#pragma comment(lib, "opencv_world342d.lib") //This was instead added to the project linker sections
 
 class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowControls
@@ -160,7 +161,7 @@ private:
 	bool continue_acquisition = false;
 	std::thread image_thread;
 
-	std::vector<unsigned char> image_data;
+	//std::vector<unsigned char> image_data;
 	cv::Mat manipulated_image;
 
 	ID3D11Texture2D * texture = nullptr;
