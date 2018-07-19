@@ -13,6 +13,7 @@
 
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp> //color space conversion
+#include <opencv2/features2d.hpp> //blob detection
 //#pragma comment(lib, "opencv_world342d.lib") //This was instead added to the project linker sections
 
 class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowControls
@@ -162,6 +163,7 @@ private:
 	std::thread image_thread;
 
 	//std::vector<unsigned char> image_data;
+	cv::Mat initial_image;
 	cv::Mat manipulated_image;
 
 	ID3D11Texture2D * texture = nullptr;

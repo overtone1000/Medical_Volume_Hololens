@@ -502,7 +502,7 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 	
 	
 	//image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
-	manipulated_image = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(),CV_8UC4,cv::Scalar(0,0,0,1));
+	initial_image = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(),CV_8UC4, cv::Scalar(0,0,0,255));
 
 	image_scene.SetTextureResourceview(&texture_resourceview, mfg.GetImageWidth(), mfg.GetImageHeight());
 	image_scene.RenderFrame();
@@ -519,45 +519,73 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			
 			//memcpy(image_data.data(), raw_image->data(), raw_image->size());
 
-			memcpy(manipulated_image.data, raw_image->data(), raw_image->size());
+			memcpy(initial_image.data, raw_image->data(), raw_image->size());
 
-			//b8g8r8a8
+			try
+			{
+				//b8g8r8a8
 			
-			//Per-pixel manipulation is quite slow.
-			/*
-			for (int y = 0; y < manipulated_image.rows; y++) {
-				for (int x = 0; x < manipulated_image.cols; x++) {
-					manipulated_image.at<cv::Vec4b>(y, x)[0] = 0;
-					manipulated_image.at<cv::Vec4b>(y, x)[1] = 0;
-				}
-			}
-			*/
-
-			cv::Mat binary_mask;
-			cv::inRange(manipulated_image, cv::Scalar(0, 0, 100, 0), cv::Scalar(255, 255, 255, 255), binary_mask);
-			cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
-
-			/*
-			for (int y = 0; y < manipulated_image.rows; y++) {
-				for (int x = 0; x < manipulated_image.cols; x++) {
-					if (!binary_mask.at<unsigned char>(y, x))
-					{
-						manipulated_image.at<cv::Vec4b>(y, x) = cv::Vec4b(0,0,0,0);
+				//Per-pixel manipulation is quite slow.
+				/*
+				for (int y = 0; y < manipulated_image.rows; y++) {
+					for (int x = 0; x < manipulated_image.cols; x++) {
+						manipulated_image.at<cv::Vec4b>(y, x)[0] = 0;
+						manipulated_image.at<cv::Vec4b>(y, x)[1] = 0;
 					}
 				}
-			}
-			*/
+
+				if (!binary_mask.at<unsigned char>(y, x))
+				{
+				}
+				*/
+
+				cv::Mat binary_mask;
+				cv::inRange(initial_image, cv::Scalar(0, 0, 100, 0), cv::Scalar(255, 255, 255, 255), binary_mask);
+
+				cv::SimpleBlobDetector::Params detector_params;
+				detector_params.filterByColor = true;
+				detector_params.blobColor = 255;
+				detector_params.minDistBetweenBlobs = 1;
+				detector_params.filterByArea = true;
+				detector_params.minArea = 10;
+				detector_params.maxArea = mfg.GetImageHeight() * mfg.GetImageWidth();
+				detector_params.filterByCircularity = false;
+				detector_params.filterByConvexity = false;
+				detector_params.filterByInertia = false;
+
+				cv::Ptr<cv::SimpleBlobDetector> detector = cv::SimpleBlobDetector::create(detector_params);
+
+				std::vector<cv::KeyPoint> keypoints;
+				detector->detect(binary_mask,keypoints);
+
+				cv::drawKeypoints(
+					binary_mask,
+					keypoints,
+					manipulated_image,
+					cv::Scalar(255, 255, 255, 255),
+					cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
+
+				cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
+				
+				//Convert the binary mask to grayscale for bitwise operations
+				//cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
 			
-			//Bitwise operations are MUCH faster than per-pixel operations. Per-pixel will likely need to be avoided.
-			cv::bitwise_and(manipulated_image, binary_mask, manipulated_image);
+				//Bitwise operations are MUCH faster than per-pixel operations. Per-pixel will likely need to be avoided.
+				//cv::bitwise_and(manipulated_image, binary_mask, manipulated_image);
 
-			image_scene.LockEngine();
-			UpdateTexture(image_scene.GetDeviceContext());
-			image_scene.RenderFrame();
-			image_scene.UnlockEngine();
+				image_scene.LockEngine();
+				UpdateTexture(image_scene.GetDeviceContext());
+				image_scene.RenderFrame();
+				image_scene.UnlockEngine();
 
-			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
-			//TRM::Output::debug("Image acquired.");
+				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
+				//TRM::Output::debug("Image acquired.");
+
+			}
+			catch (cv::Exception & e)
+			{
+				TRM::Output::debug(e.msg); // output exception message
+			}
 		}
 		else
 		{
