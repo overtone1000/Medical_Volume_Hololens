@@ -165,6 +165,11 @@ private:
 	//std::vector<unsigned char> image_data;
 	cv::Mat initial_image;
 	cv::Mat manipulated_image;
+	cv::Ptr<cv::SimpleBlobDetector> detector;
+	int red_low = 125;
+	int red_high = 255;
+	int nonred_low = 0;
+	int nonred_high = 150;
 
 	ID3D11Texture2D * texture = nullptr;
 	ID3D11ShaderResourceView * texture_resourceview = nullptr;

@@ -297,6 +297,20 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		}
 	}
 
+	//Blob detector initialization
+	cv::SimpleBlobDetector::Params detector_params;
+	detector_params.filterByColor = true;
+	detector_params.blobColor = 255;
+	detector_params.minDistBetweenBlobs = 1;
+	detector_params.filterByArea = true;
+	detector_params.minArea = 5 * 5;
+	detector_params.maxArea = 100 * 100;
+	detector_params.filterByCircularity = false;
+	detector_params.filterByConvexity = false;
+	detector_params.filterByInertia = false;
+
+	detector = cv::SimpleBlobDetector::create(detector_params);
+
 	return true;
 }
 
@@ -540,20 +554,7 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 				*/
 
 				cv::Mat binary_mask;
-				cv::inRange(initial_image, cv::Scalar(0, 0, 100, 0), cv::Scalar(255, 255, 255, 255), binary_mask);
-
-				cv::SimpleBlobDetector::Params detector_params;
-				detector_params.filterByColor = true;
-				detector_params.blobColor = 255;
-				detector_params.minDistBetweenBlobs = 1;
-				detector_params.filterByArea = true;
-				detector_params.minArea = 10;
-				detector_params.maxArea = mfg.GetImageHeight() * mfg.GetImageWidth();
-				detector_params.filterByCircularity = false;
-				detector_params.filterByConvexity = false;
-				detector_params.filterByInertia = false;
-
-				cv::Ptr<cv::SimpleBlobDetector> detector = cv::SimpleBlobDetector::create(detector_params);
+				cv::inRange(initial_image, cv::Scalar(nonred_low, nonred_low, red_low, 0), cv::Scalar(nonred_high, nonred_high, red_high, 255), binary_mask);
 
 				std::vector<cv::KeyPoint> keypoints;
 				detector->detect(binary_mask,keypoints);
@@ -562,11 +563,13 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 					binary_mask,
 					keypoints,
 					manipulated_image,
-					cv::Scalar(255, 255, 255, 255),
+					cv::Scalar(0, 255, 0, 255),
 					cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
 
 				cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
 				
+				manipulated_image = initial_image + manipulated_image;
+
 				//Convert the binary mask to grayscale for bitwise operations
 				//cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
 			
