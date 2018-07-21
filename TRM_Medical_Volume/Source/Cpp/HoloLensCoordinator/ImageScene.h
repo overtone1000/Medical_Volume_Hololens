@@ -22,7 +22,7 @@ public:
 
 	void ReleaseResources();
 
-	bool Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters);
+	bool Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters);
 
 	void Update();
 

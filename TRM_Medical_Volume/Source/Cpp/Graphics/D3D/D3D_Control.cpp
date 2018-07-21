@@ -8,7 +8,7 @@ D3D_Control::~D3D_Control()
 {
 }
 
-bool D3D_Control::Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters)
+bool D3D_Control::Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters)
 {
 	if (!main_window)
 	{
@@ -25,7 +25,7 @@ bool D3D_Control::Initialize(HWND main_window, WindowControls* parent, WindowObj
 		c_params.window_name = L"";
 		c_params.style = WS_CHILD | SS_NOTIFY | SS_OWNERDRAW | SS_SUNKEN;
 		
-		if (!Control::Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), parent, c_params, initial_parameters))
+		if (!Control::Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), id, c_params, initial_parameters))
 		{
 			return false;
 		}
@@ -81,7 +81,7 @@ bool D3D_Control::SetConigWidthHeightFromWindowHandle()
 }
 
 bool D3D_Control::Resize(int left, int top, int width, int height)
-{	
+{
 	//Resize the control
 	//This approach can "dock" an object
 	SetWindowPos(
@@ -97,11 +97,6 @@ bool D3D_Control::Resize(int left, int top, int width, int height)
 	bool retval = ResizeSwapChain(width, height); //This will re-enabled the engine
 
 	return retval;
-}
-
-bool D3D_Control::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	return false;
 }
 
 LRESULT D3D_Control::MyWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData)

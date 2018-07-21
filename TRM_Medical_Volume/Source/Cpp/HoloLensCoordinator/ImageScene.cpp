@@ -37,9 +37,9 @@ void ImageScene::ReleaseResources()
 	}
 }
 
-bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters)
+bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters)
 {
-	D3D_Control::Initialize(main_window, parent, initial_parameters);
+	D3D_Control::Initialize(main_window, id, initial_parameters);
 
 	//Create color shaders
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
@@ -101,12 +101,6 @@ bool ImageScene::Initialize(HWND main_window, WindowControls* parent, WindowObje
 
 void ImageScene::Update()
 {
-	LockEngine();
-	if (!this->Engine_Enabled())
-	{
-		return;
-	}
-	UnlockEngine();
 }
 
 void ImageScene::Render()

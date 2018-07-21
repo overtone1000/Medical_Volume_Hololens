@@ -1,7 +1,5 @@
 #include "TRM_Win32_Helper.h"
 
-int WindowControls::id_counter = 200;
-
 Control::Control()
 {
 }
@@ -10,7 +8,7 @@ Control::~Control()
 {
 }
 
-bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_init_params, WindowObject_Params wo_init_params)
+bool Control::Create(HINSTANCE hInst, HMENU id, Control_Params c_init_params, WindowObject_Params wo_init_params)
 {
 	if (created)
 	{
@@ -19,8 +17,6 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 	}
 	this->c_params = c_init_params;
 	this->WindowObject::SetParameters(wo_init_params);
-	window->AddControl(this);
-	c_params.menu_arg = (HMENU)this->ID(); //menu argument for children is just their id for handling messages
 	
 	this->wo_params.handle = CreateWindow(
 		c_params.class_name.c_str(),
@@ -31,7 +27,7 @@ bool Control::Create(HINSTANCE hInst, WindowControls* window, Control_Params c_i
 		wo_params.width,
 		wo_params.height,
 		c_params.parent_handle,
-		c_params.menu_arg,
+		id,
 		hInst,
 		0);
 
@@ -54,11 +50,6 @@ void WindowObject::SetParameters(WindowObject_Params params)
 HWND WindowObject::Handle()
 {
 	return wo_params.handle;
-}
-
-const int WM_Child::ID()
-{
-	return wm_id;
 }
 
 int WindowObject::Left()
@@ -86,34 +77,6 @@ std::wstring Control::Text()
 	return c_params.window_name;
 }
 
-void WindowControls::AddControl(WM_Child * control)
-{
-	control->wm_id = id_counter++;
-	controls[control->ID()] = control;
-}
-
-void WindowControls::AddMenuParent(MenuParent * menuparent)
-{
-	menu_parents[menuparent->menu] = menuparent;
-}
-
-bool WindowControls::Handle_WM(int wmId, UINT message, WPARAM wParam, LPARAM lParam)
-{
-	WM_Child* c = controls[wmId];
-	if (c)
-	{
-		return c->Handle_WM(message, wParam, lParam);
-	}
-	
-	c = menu_parents[(HMENU)wmId];
-	if (c)
-	{
-		return c->Handle_WM(message, wParam, lParam);
-	}
-
-	return false;
-}
-
 void Label::Repaint(HFONT font, HDC hdc)
 {
 	SelectObject(hdc, font);
@@ -121,4 +84,76 @@ void Label::Repaint(HFONT font, HDC hdc)
 	SetTextColor(hdc, RGB(0, 0, 0));
 	SetBkMode(hdc, TRANSPARENT);
 	TextOut(hdc, Left(), Bottom(), this->text.c_str(), this->text.size());
+}
+
+void MenuParent::ClearMenu()
+{
+	int menu_item_count = GetMenuItemCount(this->menu);
+	for (int n = 0; n < menu_item_count; n++)
+	{
+		DeleteMenu(this->menu, 0, MF_BYPOSITION);
+	}
+}
+
+void MenuParent::ClearChecks()
+{
+	int menu_item_count = GetMenuItemCount(this->menu);
+	MENUITEMINFO info;
+	ZeroMemory(&info, sizeof(info));
+	info.cbSize = sizeof(MENUITEMINFO);
+	info.fMask = MIIM_STATE;
+	info.fState = MFS_UNCHECKED;
+	bool result;
+
+	for (int n = 0; n < menu_item_count; n++)
+	{
+		result = SetMenuItemInfo(this->menu, n, true, &info);
+		if (!result)
+		{
+			TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+		}
+	}
+}
+
+void MenuParent::SetCheck(int checked_index)
+{
+	MENUITEMINFO info;
+	ZeroMemory(&info, sizeof(info));
+	info.cbSize = sizeof(MENUITEMINFO);
+	info.fMask = MIIM_STATE;
+	info.fState = MFS_CHECKED;
+	bool result;
+	result = SetMenuItemInfo(this->menu, checked_index, true, &info);
+	if (!result)
+	{
+		TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+	}
+}
+
+bool MenuParent::Contains_wmId(int wmId)
+{
+	return children.count(wmId) > 0;
+}
+
+unsigned int MenuParent::IndexOf_wmId(int wmId)
+{
+	return children[wmId];
+}
+
+unsigned int MenuParent::ChildCount()
+{
+	return children.size();
+}
+
+void MenuParent::SetMenuItems(std::vector<std::wstring> items, unsigned int id_start)
+{
+	ClearMenu();
+	children.clear();
+
+	for (unsigned int n = 0; n<items.size(); n++)
+	{
+		UINT_PTR id = (UINT_PTR)(n + id_start);
+		children[id] = n;
+		AppendMenuW(menu, NULL, id, items[n].c_str());
+	}
 }

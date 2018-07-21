@@ -145,61 +145,26 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 //
 LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	//TRM::Output::debug("received message " + TRM::Strings::tohex(message));
-
-	//This checks child controls to find out if the message is actually for one of them.
-	int wmId = LOWORD(wParam);
-	if (gui.Handle_WM(wmId, message, wParam, lParam))
+	if (message == WM_COMMAND)
 	{
-		return DefWindowProc(hWnd, message, wParam, lParam); //for now, when a child control handles the message, also do DefWindowProc. May need to move this into the message handler though.
-	}
-
-	//If no child control handles the message, handle it here.
-	switch (message)
-	{
-		case WM_COMMAND:
+		int wmId = LOWORD(wParam);
+		// Parse the menu selections:
+		switch (wmId)
 		{
-			// Parse the menu selections:
-			switch (wmId)
-			{
-			case IDM_ABOUT:
-				DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
-				break;
-			case IDM_EXIT:
-				DestroyWindow(hWnd);
-				break;
-			default:
-			{
-				break;
-			}
-		}
-		case WM_LBUTTONDOWN:
-		{
-			TRM::Output::debug("Unprocessed mouse input.");
-		}
-		case WM_PAINT:
-		{
-			gui.Repaint();
-		}
-		break;
-		case WM_SIZE:
-		{
-			int width = LOWORD(lParam);
-			int height = HIWORD(lParam);
-
-			gui.Resize(width, height);
-		}
-		break;
-		case WM_DESTROY: //vs WM_CLOSE or WM_DESTROY?
-			PostQuitMessage(0);
-			gui.Destroy();
+		case IDM_ABOUT:
+			DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
+			return 0;
+			break;
+		case IDM_EXIT:
+			DestroyWindow(hWnd);
+			return 0;
 			break;
 		default:
-			return DefWindowProc(hWnd, message, wParam, lParam);
+			break;
 		}
 	}
-	gui.Update();
-    return 0;
+
+	return gui.HandleWM(hWnd, message, wParam, lParam);
 }
 
 // Message handler for about box.

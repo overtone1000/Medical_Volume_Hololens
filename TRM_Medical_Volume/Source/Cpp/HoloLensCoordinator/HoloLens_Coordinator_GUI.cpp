@@ -1,34 +1,5 @@
 #include "HoloLens_Coordinator_GUI.h"
 
-
-
-bool HoloLens_Coordinator_GUI::Connect_Button::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	parent->StartImageStream();
-	
-	return true;
-}
-
-bool HoloLens_Coordinator_GUI::IP_Control::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	TRM::Output::debug("IP Control clicked.");
-	return true;
-}
-
-bool HoloLens_Coordinator_GUI::Compression_Combobox::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	if (message == WM_COMMAND)
-	{
-		if (HIWORD(wParam) == CBN_SELCHANGE)
-		{
-			parent->user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)SendMessage(this->Handle(), CB_GETCURSEL, (WPARAM)0, (LPARAM)0);
-			TRM::Output::debug("Compression control clicked, output type now " + TRM::Strings::tostring(parent->user_selected_output_format));
-		}
-	}
-	return true;
-}
-
-
 HoloLens_Coordinator_GUI::HoloLens_Coordinator_GUI()
 {
 }
@@ -77,10 +48,8 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 	AppendMenuW(top, MF_POPUP, (UINT_PTR)video, L"Video");
 
-	this->AddMenuParent(&mi_device_parent);
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_device_parent.menu, L"Device");
 
-	this->AddMenuParent(&mi_stream_parent);
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_stream_parent.menu, L"Stream");
 
 	INITCOMMONCONTROLSEX  ccinit;
@@ -227,7 +196,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin * 4;
 		
-		if (!comp_cb.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
+		if (!comp_cb.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), (HMENU)COMPRESSION_COMBOBOX, c_params, wo_params))
 		{
 			return false;
 		}
@@ -258,7 +227,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = IP_cont_width;
 		wo_params.height = font_plus_margin;
 		
-		if (!IP_box.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
+		if (!IP_box.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), (HMENU)IP_CONTROL, c_params, wo_params))
 		{
 			return false;
 		}
@@ -277,7 +246,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.width = column_1_width;
 		wo_params.height = font_plus_margin;
 		
-		if (!connect_button.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), this, c_params, wo_params))
+		if (!connect_button.Create((HINSTANCE)GetWindowLongPtr(main_window, GWLP_HINSTANCE), HMENU(CONNECT_BUTTON_ID), c_params, wo_params))
 		{
 			return false;
 		}
@@ -290,7 +259,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.top = window_margin;
 		wo_params.width = 120;
 		wo_params.height = 20;
-		if (!image_scene.Initialize(main_window,this,wo_params))
+		if (!image_scene.Initialize(main_window, (HMENU)IMAGE_SCENE, wo_params))
 		{
 			TRM::Output::debug("Couldn't initialize image scene.");
 			return false;
@@ -314,10 +283,98 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	return true;
 }
 
+LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
+{
+	switch (message)
+	{
+	case WM_COMMAND:
+	{
+		int wmId = LOWORD(wParam);
+		switch (wmId)
+		{
+		case CONNECT_BUTTON_ID:
+			StartImageStream();
+			break;
+		case COMPRESSION_COMBOBOX:
+			if (HIWORD(wParam) == CBN_SELCHANGE)
+			{
+				user_selected_output_format = (MF_Grabber::ImageStream_OutputFormat)SendMessage(comp_cb.Handle(), CB_GETCURSEL, (WPARAM)0, (LPARAM)0);
+				TRM::Output::debug("Compression control clicked, output type now " + TRM::Strings::tostring(user_selected_output_format));
+			}
+			break;
+		break;
+		default:
+			if (mi_device_parent.Contains_wmId(wmId))
+			{
+				unsigned int index = mi_device_parent.IndexOf_wmId(wmId);
+
+				mi_device_parent.ClearChecks();
+				mi_device_parent.SetCheck(index);
+
+				if (!this->mfg.InitializeDevice(index))
+				{
+					TRM::Output::debug("Device initialization failed.");
+					return 0;
+				}
+				if (!this->UpdateStreamList())
+				{
+					TRM::Output::debug("Stream list update failed.");
+					return 0;
+				}
+			}
+			else if (mi_stream_parent.Contains_wmId(wmId))
+			{
+				unsigned int index = mi_stream_parent.IndexOf_wmId(wmId);
+
+				mi_stream_parent.ClearChecks();
+				mi_stream_parent.SetCheck(index);
+
+				mfg.SetScaleRatio(1.0f);
+
+				if (!mfg.InitializeStream(index)) //This needs to be called after ScaleRatio
+				{
+					return 0;
+				}
+
+				StartImageAcquisition();
+			}
+			break;
+		}
+	}
+	break;
+	case WM_LBUTTONDOWN:
+	{
+		TRM::Output::debug("Unprocessed mouse input.");
+	}
+	break;
+	case WM_PAINT:
+	{
+		Repaint();
+	}
+	break;
+	case WM_SIZE:
+	{
+		int width = LOWORD(lParam);
+		int height = HIWORD(lParam);
+
+		Resize(width, height);
+	}
+	break;
+	case WM_DESTROY: //vs WM_CLOSE or WM_DESTROY?
+	{
+		PostQuitMessage(0);
+		Destroy();
+	}
+		break;
+	default:
+		return DefWindowProc(hWnd, message, wParam, lParam);
+	}
+	
+	return 0;
+}
+
 void HoloLens_Coordinator_GUI::Update()
 {
-	//TRM::Output::debug("Update called.");
-	image_scene.Update();
 }
 
 void HoloLens_Coordinator_GUI::Repaint()
@@ -362,42 +419,10 @@ bool HoloLens_Coordinator_GUI::UpdateDeviceList()
 		devices.push_back(TRM::Strings::towstring(*it));
 	}
 
+	mi_device_parent.SetMenuItems(devices, DEVICE_ID_START);
 	
-	/*
-	LRESULT res;
-	res = SendMessage(device_cb.Handle(), CB_RESETCONTENT, 0, 0);
-	if (res < 0)
-	{
-		TRM::Output::debug("Couldn't empty combobox.");
-		return false;
-	}
+	UpdateStreamList(); //Have to do this here to avoid ID conflicts.
 
-	for (auto it = devices.begin(); it != devices.end(); it++)
-	{
-		SendMessage(device_cb.Handle(), CB_ADDSTRING, 0, (LPARAM)it->c_str());
-	}
-
-	// Send the CB_SETCURSEL message to display an initial item 
-	//  in the selection field  
-	SendMessage(device_cb.Handle(), CB_SETCURSEL, (WPARAM)0, (LPARAM)0);
-	*/
-
-	//Clear the menu
-	mi_device_parent.ClearMenu();
-
-	while (mi_device_parent.children.size()<devices.size())
-	{
-		MI_Device* new_dev = new MI_Device(this);
-		new_dev->index = mi_device_parent.children.size();
-		this->AddControl(new_dev);
-		mi_device_parent.children.push_back(new_dev);
-	}
-
-	for (int n = 0; n<devices.size(); n++)
-	{
-		AppendMenuW(mi_device_parent.menu, NULL, mi_device_parent.children[n]->wm_id, devices[n].c_str());
-	}
-	
 	return true;
 }
 
@@ -413,20 +438,7 @@ bool HoloLens_Coordinator_GUI::UpdateStreamList()
 		streams.push_back(TRM::Strings::towstring(it->StringRepresentation()));
 	}
 
-	mi_stream_parent.ClearMenu();
-
-	while (mi_stream_parent.children.size()<streams.size())
-	{
-		MI_Stream* new_dev = new MI_Stream(this);
-		new_dev->index = mi_stream_parent.children.size();
-		this->AddControl(new_dev);
-		mi_stream_parent.children.push_back(new_dev);
-	}
-
-	for (int n = 0; n<streams.size(); n++)
-	{
-		AppendMenuW(mi_stream_parent.menu, NULL, mi_stream_parent.children[n]->wm_id, streams[n].c_str());
-	}
+	mi_stream_parent.SetMenuItems(streams, mi_device_parent.ChildCount() + DEVICE_ID_START);
 
 	return true;
 }
@@ -641,157 +653,4 @@ void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
 	//memcpy(mapped.pData, image_data.data(), image_data.size());
 	memcpy(mapped.pData, manipulated_image.data, manipulated_image.dataend-manipulated_image.datastart);
 	context->Unmap(texture, 0);
-}
-
-bool HoloLens_Coordinator_GUI::Stream_ListView::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	NMLVDISPINFO* plvdi;
-
-	switch (message)
-	{
-	case WM_NOTIFY:
-	{
-		switch (((LPNMHDR)lParam)->code)
-		
-		case LVN_GETDISPINFO:
-		{
-			plvdi = (NMLVDISPINFO*)lParam;
-			TRM::Output::debug("Received listview notify.");
-			switch (plvdi->item.iSubItem)
-			{
-			case 0:
-				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szKind;
-				break;
-
-			case 1:
-				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szBreed;
-				break;
-
-			case 2:
-				plvdi->item.pszText = rgPetInfo[plvdi->item.iItem].szPrice;
-				break;
-
-			default:
-				break;
-			}
-			break;
-		}
-		return true;
-	}
-	default:
-		return false;
-	}
-	
-	// NOTE: In addition to setting pszText to point to the item text, you could 
-	// copy the item text into pszText using StringCchCopy. For example:
-	//
-	// StringCchCopy(plvdi->item.pszText, 
-	//                         plvdi->item.cchTextMax, 
-	//                         rgPetInfo[plvdi->item.iItem].szKind);
-}
-
-
-bool HoloLens_Coordinator_GUI::Device_Combobox::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	TRM::Output::debug("Combobox device control clicked.");
-	return true;
-}
-
-bool HoloLens_Coordinator_GUI::MI_Device_Parent::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_COMMAND:
-	{
-		
-
-		return true;
-	}
-	default:
-		TRM::Output::debug("MI_Device message " + TRM::Strings::tohex(message));
-		break;
-	}
-	return false;
-}
-
-bool HoloLens_Coordinator_GUI::MI_Device::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_NOTIFY:
-	{
-		break;
-	}
-	case WM_COMMAND:
-	{
-		parent->mi_device_parent.ClearChecks();
-		parent->mi_device_parent.SetCheck(this->index);
-
-		if (!this->parent->mfg.InitializeDevice(this->index))
-		{
-			TRM::Output::debug("Device initialization failed.");
-			return false;
-		}
-		if (!this->parent->UpdateStreamList())
-		{
-			TRM::Output::debug("Stream list update failed.");
-			return false;
-		}
-		break;
-	}
-	default:
-		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
-		break;
-	}
-	return false;
-}
-
-bool HoloLens_Coordinator_GUI::MI_Stream_Parent::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_NOTIFY:
-	{
-		break;
-	}
-	case WM_COMMAND:
-	{
-		break;
-	}
-	default:
-		TRM::Output::debug("MI_Device clicked, message " + TRM::Strings::tostring(message));
-		break;
-	}
-	return false;
-}
-
-bool HoloLens_Coordinator_GUI::MI_Stream::Handle_WM(UINT message, WPARAM wParam, LPARAM lParam)
-{
-	switch (message)
-	{
-	case WM_NOTIFY:
-	{
-		break;
-	}
-	case WM_COMMAND:
-	{
-		parent->mi_stream_parent.ClearChecks();
-		parent->mi_stream_parent.SetCheck(this->index);
-
-		parent->mfg.SetScaleRatio(1.0f);
-
-		if (!parent->mfg.InitializeStream(this->index)) //This needs to be called after ScaleRatio
-		{
-			return EXIT_FAILURE;
-		}
-
-		parent->StartImageAcquisition();
-
-		break;
-	}
-	default:
-		TRM::Output::debug("MI_Stream clicked, message " + TRM::Strings::tostring(message));
-		break;
-	}
-	return false;
 }

@@ -14,13 +14,11 @@ public:
 	~D3D_Control();
 
 protected:
-	bool Initialize(HWND main_window, WindowControls* parent, WindowObject::WindowObject_Params initial_parameters);
+	bool Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters);
 
 	bool Resize(int left, int top, int width, int height);
 
 	bool SetConigWidthHeightFromWindowHandle();
-
-	bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
 
 	UINT uIdSubclass = 0;
 

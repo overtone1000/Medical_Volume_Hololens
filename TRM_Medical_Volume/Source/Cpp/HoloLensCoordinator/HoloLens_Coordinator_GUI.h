@@ -16,109 +16,32 @@
 #include <opencv2/features2d.hpp> //blob detection
 //#pragma comment(lib, "opencv_world342d.lib") //This was instead added to the project linker sections
 
-class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, public WindowControls
+#define DEVICE_COMBOBOX_ID 200
+#define CONNECT_BUTTON_ID 201
+#define IP_CONTROL 202
+#define COMPRESSION_COMBOBOX 203
+#define MI_DEVICE_PARENT 204
+#define MI_STREAM_PARENT 205
+#define IMAGE_SCENE 206
+
+#define DEVICE_ID_START 1001 //Start numbering for devices and streams at 1001.
+
+class HoloLens_Coordinator_GUI : public HoloLens_Coordinator
 {
-	class Device_Combobox : public Control
-	{
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-	class Connect_Button : public Control
-	{
-	public:
-		HoloLens_Coordinator_GUI* parent;
-		Connect_Button(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
-		~Connect_Button() {};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-	class IP_Control : public Control
-	{
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-	class Compression_Combobox : public Control
-	{
-	public:
-		HoloLens_Coordinator_GUI* parent;
-		Compression_Combobox(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
-		~Compression_Combobox() {};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-	class Stream_ListView : public Control
-	{
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-
-		struct PETINFO
-		{
-			TCHAR szKind[10];
-			TCHAR szBreed[50];
-			TCHAR szPrice[20];
-		};
-
-		PETINFO rgPetInfo[5] =
-		{
-			{ TEXT("Dog"),  TEXT("Poodle"),     TEXT("$300.00") },
-			{ TEXT("Cat"),  TEXT("Siamese"),    TEXT("$100.00") },
-			{ TEXT("Fish"), TEXT("Angel Fish"), TEXT("$10.00") },
-			{ TEXT("Bird"), TEXT("Parakeet"),   TEXT("$5.00") },
-			{ TEXT("Toad"), TEXT("Woodhouse"),  TEXT("$0.25") },
-		};
-	};
-
-	class MI_Device : public WM_Child
-	{
-	public:
-		int index = -1;
-		HoloLens_Coordinator_GUI* parent;
-		MI_Device(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
-		~MI_Device() {};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-
-	class MI_Device_Parent : public MenuParentEx<MI_Device, HoloLens_Coordinator_GUI>
-	{
-	public:
-		MI_Device_Parent(HoloLens_Coordinator_GUI* parent_windows_controls) {
-			this->parent = parent_windows_controls;
-		};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-
-	class MI_Stream : public WM_Child
-	{
-	public:
-		int index = -1;
-		HoloLens_Coordinator_GUI* parent;
-		MI_Stream(HoloLens_Coordinator_GUI* parent) { this->parent = parent; }
-		~MI_Stream() {};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-
-	class MI_Stream_Parent : public MenuParentEx<MI_Stream, HoloLens_Coordinator_GUI>
-	{
-	public:
-		MI_Stream_Parent(HoloLens_Coordinator_GUI* parent_windows_controls) {
-			this->parent = parent_windows_controls;
-		};
-		bool Handle_WM(UINT message, WPARAM wParam, LPARAM lParam);
-	};
-
-	
-
 	Label device_cb_label;
-	Device_Combobox device_cb;
+	Control device_cb;
 	Label stream_lv_label;
-	Stream_ListView stream_lv;
+	Control stream_lv;
 	Label comp_label;
-	Compression_Combobox comp_cb = Compression_Combobox(this);
+	Control comp_cb;
 
 	HMENU video;
-	MI_Device_Parent mi_device_parent = MI_Device_Parent(this);
-	MI_Stream_Parent mi_stream_parent = MI_Stream_Parent(this);
+	MenuParent mi_device_parent;
+	MenuParent mi_stream_parent;
 
-	Connect_Button connect_button = Connect_Button(this);
-	IP_Control IP_box;
+	Control connect_button;
+	Control IP_box;
 
-
-	
 	ImageScene image_scene;
 	
 	HFONT default_font = nullptr;
@@ -143,6 +66,7 @@ public:
 	~HoloLens_Coordinator_GUI();
 
 	bool Initialize(HWND main_window);
+	LRESULT HandleWM(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 	void Update();
 	void Repaint();
 	void Resize(int width, int height);
