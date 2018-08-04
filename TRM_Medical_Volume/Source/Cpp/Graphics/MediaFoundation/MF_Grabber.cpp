@@ -594,8 +594,14 @@ void MF_Grabber::SampleLoop()
 {
 	while (continue_sampling)
 	{
-		//TRM::Output::console("Sampling source.");
-		SampleSource();
+		if (paused)
+		{
+			std::this_thread::yield();
+		}
+		else
+		{
+			SampleSource();
+		}
 	}
 }
 
@@ -1257,6 +1263,16 @@ int MF_Grabber::Get_Frame_Size()
 	default:
 		return -1;
 	}
+}
+
+void MF_Grabber::Pause_Acquisition()
+{
+	paused = true;
+}
+
+void MF_Grabber::Resume_Acquisition()
+{
+	paused = false;
 }
 
 bool MF_Grabber::ProcessSampleColorspaceConversion()

@@ -20,14 +20,16 @@
 #define CONNECT_BUTTON_ID 201
 #define IP_CONTROL 202
 #define COMPRESSION_COMBOBOX 203
-#define MI_DEVICE_PARENT 204
-#define MI_STREAM_PARENT 205
+//#define MI_DEVICE_PARENT 204
+//#define MI_STREAM_PARENT 205
 #define IMAGE_SCENE 206
+#define PAUSE_STREAM 207
 
 #define DEVICE_ID_START 1001 //Start numbering for devices and streams at 1001.
 
 class HoloLens_Coordinator_GUI : public HoloLens_Coordinator
 {
+protected:
 	Label device_cb_label;
 	Control device_cb;
 	Label stream_lv_label;
@@ -38,6 +40,8 @@ class HoloLens_Coordinator_GUI : public HoloLens_Coordinator
 	HMENU video;
 	MenuParent mi_device_parent;
 	MenuParent mi_stream_parent;
+
+	bool stream_paused = false;
 
 	Control connect_button;
 	Control IP_box;

@@ -44,13 +44,18 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	}
 
 	//Add menu bar items
-	HMENU video = CreateMenu();
+	video = CreateMenu();
 
 	AppendMenuW(top, MF_POPUP, (UINT_PTR)video, L"Video");
 
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_device_parent.menu, L"Device");
 
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_stream_parent.menu, L"Stream");
+
+	AppendMenuW(video, MF_SEPARATOR, NULL, NULL);
+
+	AppendMenuW(video, MF_UNCHECKED, PAUSE_STREAM, L"Pause");
+
 
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
@@ -303,6 +308,35 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 			}
 			break;
 		break;
+		case PAUSE_STREAM:
+		{
+			stream_paused = !stream_paused;
+
+			MENUITEMINFOW info;
+			ZeroMemory(&info, sizeof(info));
+			info.cbSize = sizeof(MENUITEMINFOW);
+			info.fMask = MIIM_STATE;
+
+			if (stream_paused)
+			{
+				TRM::Output::debug("Pausing stream.");
+				info.fState = MFS_CHECKED;
+				mfg.Pause_Acquisition();
+			}
+			else
+			{
+				TRM::Output::debug("Resuming stream.");
+				info.fState = MFS_UNCHECKED;
+				mfg.Resume_Acquisition();
+			}
+
+			bool result=SetMenuItemInfoW(video, PAUSE_STREAM, false, &info);
+			if (!result)
+			{
+				TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+			}
+			break;
+		}
 		default:
 			if (mi_device_parent.Contains_wmId(wmId))
 			{

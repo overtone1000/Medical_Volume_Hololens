@@ -149,7 +149,11 @@ public:
 
 	int Get_Frame_Size();
 
+	void Pause_Acquisition();
+	void Resume_Acquisition();
+
 private:
+	bool paused = false;
 	/*
 	TRM::Time::stopwatch sw_total;
 	TRM::Time::stopwatch sw_getcurrentimagedata;
