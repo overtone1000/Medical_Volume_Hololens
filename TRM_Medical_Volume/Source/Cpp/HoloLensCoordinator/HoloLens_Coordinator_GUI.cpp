@@ -56,6 +56,12 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 
 	AppendMenuW(video, MF_UNCHECKED, PAUSE_STREAM, L"Pause");
 
+	AppendMenuW(video, MF_SEPARATOR, NULL, NULL);
+
+	AppendMenuW(video, MF_UNCHECKED, SAVE_TO_FILE, L"Save to File");
+
+	AppendMenuW(video, MF_UNCHECKED, LOAD_FROM_FILE, L"Load from File");
+
 
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
@@ -337,6 +343,32 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 			}
 			break;
 		}
+		case SAVE_TO_FILE:
+		{
+			std::vector<int> params;
+			std::string filename = "C:\\Users\\Tyler\\Desktop\\test.tiff";
+			cv::Mat converted_for_saving;
+			cv::cvtColor(initial_image, converted_for_saving, CV_8U, 3);
+			bool result = cv::imwrite(filename, converted_for_saving, params);
+			break;
+		}
+		case LOAD_FROM_FILE:
+		{
+			std::string filename = "C:\\Users\\Tyler\\Desktop\\test.tiff";
+			cv::Mat from_file = cv::imread(filename, CV_LOAD_IMAGE_COLOR);
+			cv::cvtColor(from_file, initial_image, CV_8U, 4);
+
+			ResizeTextureResources(from_file.cols,from_file.rows);
+
+			ManipulateImage();
+
+			image_scene.LockEngine();
+			UpdateTexture(image_scene.GetDeviceContext());
+			image_scene.RenderFrame();
+			image_scene.UnlockEngine();
+
+			break;
+		}
 		default:
 			if (mi_device_parent.Contains_wmId(wmId))
 			{
@@ -482,90 +514,12 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 	TRM::Output::debug("Starting acquisition.");
 	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 
-	TRM::Output::debug("Acquisition started.");
-	D3D11_TEXTURE2D_DESC texture_description;
-	texture_description.Width = mfg.GetImageWidth();
-	texture_description.Height = mfg.GetImageHeight();
-	texture_description.MipLevels = 1;
-	texture_description.Format = MF_Grabber::Uncompressed_DXGI_Format;
-	texture_description.Usage = D3D11_USAGE_DYNAMIC;
-	texture_description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	texture_description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	texture_description.MiscFlags = 0; //was 0 in old program
-	texture_description.ArraySize = 1;
-	texture_description.SampleDesc.Count = 1;
-	texture_description.SampleDesc.Quality = 0;
+	ResizeTextureResources(mfg.GetImageWidth(), mfg.GetImageHeight());
 
-	D3D11_SHADER_RESOURCE_VIEW_DESC srv_description;
-	srv_description.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srv_description.Texture3D.MostDetailedMip = 0;
-	srv_description.Texture3D.MipLevels = -1;
-	srv_description.Format = texture_description.Format;
-
-	if (texture)
-	{
-		texture->Release();
-		texture = nullptr;
-	}
-
-	if (texture_resourceview)
-	{
-		texture_resourceview->Release();
-		texture_resourceview = nullptr;
-	}
-
-	int bytes_per_pixel = 4;
-
-	/*
-	TRM::Output::debug("Filling initial data.");
-	D3D11_SUBRESOURCE_DATA init;
-	
-	for (int n = 0; n < 3; n++)
-	{
-		initial_data[n].resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
-		unsigned char val[4] = { 0,0,0,0 };
-		val[3] = 255;
-		val[n] = 255;
-		for (auto it = initial_data[n].begin(); it != initial_data[n].end(); it+=4)
-		{
-			memcpy(&(*it), val, bytes_per_pixel);
-		}
-	}
-	
-	init.pSysMem = initial_data[0].data();
-	init.SysMemPitch = mfg.GetImageWidth()*bytes_per_pixel;
-	init.SysMemSlicePitch = mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel;
-
-	*/
-
-	TRM::Output::debug("Creating textures.");
-	image_scene.LockEngine();
-	HRESULT res = image_scene.GetDevice()->CreateTexture2D(&texture_description, nullptr, &texture);
-	image_scene.UnlockEngine();
-	if (res != S_OK)
-	{
-		TRM::Output::debug("Error: Problem with texture 2D creation");
-		return;
-	}
-
-	if (texture != nullptr)
-	{
-		image_scene.LockEngine();
-		HRESULT res = image_scene.GetDevice()->CreateShaderResourceView(texture, &srv_description, &texture_resourceview);
-		image_scene.UnlockEngine();
-		if (res != S_OK)
-		{
-			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
-			return;
-		}
-	}
-	
-	
 	//image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
 	initial_image = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(),CV_8UC4, cv::Scalar(0,0,0,255));
 
-	image_scene.SetTextureResourceview(&texture_resourceview, mfg.GetImageWidth(), mfg.GetImageHeight());
-	image_scene.RenderFrame();
+	
 
 	TRM::Output::debug("Starting acquisition loop.");
 	//int loopcount = 0;
@@ -581,60 +535,15 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 
 			memcpy(initial_image.data, raw_image->data(), raw_image->size());
 
-			try
-			{
-				//b8g8r8a8
-			
-				//Per-pixel manipulation is quite slow.
-				/*
-				for (int y = 0; y < manipulated_image.rows; y++) {
-					for (int x = 0; x < manipulated_image.cols; x++) {
-						manipulated_image.at<cv::Vec4b>(y, x)[0] = 0;
-						manipulated_image.at<cv::Vec4b>(y, x)[1] = 0;
-					}
-				}
+			ManipulateImage();
 
-				if (!binary_mask.at<unsigned char>(y, x))
-				{
-				}
-				*/
+			image_scene.LockEngine();
+			UpdateTexture(image_scene.GetDeviceContext());
+			image_scene.RenderFrame();
+			image_scene.UnlockEngine();
 
-				cv::Mat binary_mask;
-				cv::inRange(initial_image, cv::Scalar(nonred_low, nonred_low, red_low, 0), cv::Scalar(nonred_high, nonred_high, red_high, 255), binary_mask);
-
-				std::vector<cv::KeyPoint> keypoints;
-				detector->detect(binary_mask,keypoints);
-
-				cv::drawKeypoints(
-					binary_mask,
-					keypoints,
-					manipulated_image,
-					cv::Scalar(0, 255, 0, 255),
-					cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
-
-				cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
-				
-				manipulated_image = initial_image + manipulated_image;
-
-				//Convert the binary mask to grayscale for bitwise operations
-				//cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
-			
-				//Bitwise operations are MUCH faster than per-pixel operations. Per-pixel will likely need to be avoided.
-				//cv::bitwise_and(manipulated_image, binary_mask, manipulated_image);
-
-				image_scene.LockEngine();
-				UpdateTexture(image_scene.GetDeviceContext());
-				image_scene.RenderFrame();
-				image_scene.UnlockEngine();
-
-				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
-				//TRM::Output::debug("Image acquired.");
-
-			}
-			catch (cv::Exception & e)
-			{
-				TRM::Output::debug(e.msg); // output exception message
-			}
+			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
+			//TRM::Output::debug("Image acquired.");
 		}
 		else
 		{
@@ -676,12 +585,124 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 		TRM::Strings::tostring(IPPart4);
 }
 
+void HoloLens_Coordinator_GUI::ResizeTextureResources(unsigned int width, unsigned int height)
+{
+	TRM::Output::debug("Acquisition started.");
+	
+	D3D11_TEXTURE2D_DESC texture_description;
+	texture_description.Width = width;
+	texture_description.Height = height;
+	texture_description.MipLevels = 1;
+	texture_description.Format = MF_Grabber::Uncompressed_DXGI_Format;
+	texture_description.Usage = D3D11_USAGE_DYNAMIC;
+	texture_description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+	texture_description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
+	texture_description.MiscFlags = 0; //was 0 in old program
+	texture_description.ArraySize = 1;
+	texture_description.SampleDesc.Count = 1;
+	texture_description.SampleDesc.Quality = 0;
+
+	D3D11_SHADER_RESOURCE_VIEW_DESC srv_description;
+	srv_description.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+	srv_description.Texture3D.MostDetailedMip = 0;
+	srv_description.Texture3D.MipLevels = -1;
+	srv_description.Format = texture_description.Format;
+
+	mapped.RowPitch = width;
+	mapped.DepthPitch = height*width;
+
+	if (texture)
+	{
+		texture->Release();
+		texture = nullptr;
+	}
+
+	if (texture_resourceview)
+	{
+		texture_resourceview->Release();
+		texture_resourceview = nullptr;
+	}
+
+	int bytes_per_pixel = 4;
+
+	TRM::Output::debug("Creating textures.");
+	image_scene.LockEngine();
+	HRESULT res = image_scene.GetDevice()->CreateTexture2D(&texture_description, nullptr, &texture);
+	image_scene.UnlockEngine();
+	if (res != S_OK)
+	{
+		TRM::Output::debug("Error: Problem with texture 2D creation");
+		return;
+	}
+
+	if (texture != nullptr)
+	{
+		image_scene.LockEngine();
+		HRESULT res = image_scene.GetDevice()->CreateShaderResourceView(texture, &srv_description, &texture_resourceview);
+		image_scene.UnlockEngine();
+		if (res != S_OK)
+		{
+			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
+			return;
+		}
+	}
+
+	image_scene.SetTextureResourceview(&texture_resourceview, width, height);
+	image_scene.RenderFrame();
+}
+
+void HoloLens_Coordinator_GUI::ManipulateImage()
+{
+	try
+	{
+		//b8g8r8a8
+
+		//Per-pixel manipulation is quite slow.
+		/*
+		for (int y = 0; y < manipulated_image.rows; y++) {
+		for (int x = 0; x < manipulated_image.cols; x++) {
+		manipulated_image.at<cv::Vec4b>(y, x)[0] = 0;
+		manipulated_image.at<cv::Vec4b>(y, x)[1] = 0;
+		}
+		}
+
+		if (!binary_mask.at<unsigned char>(y, x))
+		{
+		}
+		*/
+
+		cv::Mat binary_mask;
+		cv::inRange(initial_image, cv::Scalar(nonred_low, nonred_low, red_low, 0), cv::Scalar(nonred_high, nonred_high, red_high, 255), binary_mask);
+
+		std::vector<cv::KeyPoint> keypoints;
+		detector->detect(binary_mask, keypoints);
+
+		cv::drawKeypoints(
+			binary_mask,
+			keypoints,
+			manipulated_image,
+			cv::Scalar(0, 255, 0, 255),
+			cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
+
+		cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
+
+		manipulated_image = initial_image + manipulated_image;
+
+		//Convert the binary mask to grayscale for bitwise operations
+		//cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);
+
+		//Bitwise operations are MUCH faster than per-pixel operations. Per-pixel will likely need to be avoided.
+		//cv::bitwise_and(manipulated_image, binary_mask, manipulated_image);
+	}
+	catch (cv::Exception & e)
+	{
+		TRM::Output::debug(e.msg); // output exception message
+		manipulated_image = initial_image; //default to no manipulation
+	}
+}
+
 void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
 {
-	D3D11_MAPPED_SUBRESOURCE mapped;
-	mapped.RowPitch = mfg.GetImageWidth();
-	mapped.DepthPitch = mfg.GetImageHeight()*mfg.GetImageWidth();
-
 	//TRM::Output::debug("Updating textures.");
 	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
 	//memcpy(mapped.pData, image_data.data(), image_data.size());

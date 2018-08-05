@@ -14,14 +14,15 @@
 #include <opencv2/core.hpp>
 #include <opencv2/imgproc.hpp> //color space conversion
 #include <opencv2/features2d.hpp> //blob detection
+#include <opencv2/highgui.hpp> //image saving and loading
 //#pragma comment(lib, "opencv_world342d.lib") //This was instead added to the project linker sections
 
 #define DEVICE_COMBOBOX_ID 200
 #define CONNECT_BUTTON_ID 201
 #define IP_CONTROL 202
 #define COMPRESSION_COMBOBOX 203
-//#define MI_DEVICE_PARENT 204
-//#define MI_STREAM_PARENT 205
+#define SAVE_TO_FILE 204
+#define LOAD_FROM_FILE 205
 #define IMAGE_SCENE 206
 #define PAUSE_STREAM 207
 
@@ -86,6 +87,8 @@ public:
 	void StartImageStream();
 
 private:
+	void ResizeTextureResources(unsigned int width, unsigned int height);
+	void ManipulateImage();
 	bool continue_stream = false;
 	bool continue_acquisition = false;
 	std::thread image_thread;
@@ -99,6 +102,7 @@ private:
 	int nonred_low = 0;
 	int nonred_high = 150;
 
+	D3D11_MAPPED_SUBRESOURCE mapped;
 	ID3D11Texture2D * texture = nullptr;
 	ID3D11ShaderResourceView * texture_resourceview = nullptr;
 
