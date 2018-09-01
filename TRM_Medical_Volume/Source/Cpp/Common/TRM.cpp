@@ -207,6 +207,11 @@ std::wstring TRM::Strings::towstring(std::string o)
 	return retval;
 }
 
+std::string TRM::Strings::tostring(std::wstring o)
+{
+	return utf8_encode(o);
+}
+
 void TRM::Time::stopwatch::update()
 {
 	long thistime= TRM::Time::millis();

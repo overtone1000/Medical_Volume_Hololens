@@ -32,6 +32,8 @@ namespace TRM
 
 		std::wstring towstring(std::string o);
 
+		std::string tostring(std::wstring o);
+		
 		template<typename T>
 		std::wstring towstring(T o)
 		{

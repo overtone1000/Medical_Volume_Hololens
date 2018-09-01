@@ -345,8 +345,22 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 		}
 		case SAVE_TO_FILE:
 		{
+			std::string filename;
+			const COMDLG_FILTERSPEC c_rgSaveTypes[] =
+			{
+				{ L"tiff (*.tiff)",       L"*.tiff" }
+				//,
+				//{ L"Web Page (*.htm; *.html)",    L"*.htm;*.html" },
+			};
+			LPCWSTR default_type = L"tiff";
+			HRESULT hr = TRM::Win32Common::SaveAsDialog(&filename,c_rgSaveTypes,ARRAYSIZE(c_rgSaveTypes),default_type);
+			if (hr!=S_OK || initial_image.size().empty())
+			{
+				TRM::Output::debug("No image to save.");
+				break;
+			}
+
 			std::vector<int> params;
-			std::string filename = "C:\\Users\\Tyler\\Desktop\\test.tiff";
 			cv::Mat converted_for_saving;
 			cv::cvtColor(initial_image, converted_for_saving, CV_8U, 3);
 			bool result = cv::imwrite(filename, converted_for_saving, params);
@@ -354,7 +368,19 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 		}
 		case LOAD_FROM_FILE:
 		{
-			std::string filename = "C:\\Users\\Tyler\\Desktop\\test.tiff";
+			std::string filename;
+			const COMDLG_FILTERSPEC c_rgSaveTypes[] =
+			{
+				{ L"tiff (*.tiff)",       L"*.tiff" }
+				//,
+				//{ L"Web Page (*.htm; *.html)",    L"*.htm;*.html" },
+			};
+			LPCWSTR default_type = L"tiff";
+			HRESULT hr = TRM::Win32Common::LoadDialog(&filename, c_rgSaveTypes, ARRAYSIZE(c_rgSaveTypes), default_type);
+			if (hr != S_OK)
+			{
+				break;
+			}
 			cv::Mat from_file = cv::imread(filename, CV_LOAD_IMAGE_COLOR);
 			cv::cvtColor(from_file, initial_image, CV_8U, 4);
 
