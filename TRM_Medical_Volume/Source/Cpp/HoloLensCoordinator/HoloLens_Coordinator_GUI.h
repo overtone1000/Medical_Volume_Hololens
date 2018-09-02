@@ -4,7 +4,7 @@
 #include "..\Win32\TRM_Win32_Helper.h" //include after because this will include windows.h which includes winsock.h
 #include "..\Win32\TRM_Win32.h"
 
-#include "ImageScene.h"
+#include "..\Graphics\D3D\ImageScene.h"
 #include "..\Graphics\D3D\D3D_Control.h"
 
 #include <CommCtrl.h> //for IP Address Control

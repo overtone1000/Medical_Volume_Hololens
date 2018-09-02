@@ -143,17 +143,26 @@ void ImageScene::RenderFrame()
 
 void ImageScene::Window_Resized(int left, int top, int width, int height)
 {
-	window_left = left;
-	window_top = top;
-	window_width = width;
-	window_height = height;
+	port_left = left + width*fractional_position_in_window.x;
+	port_top = top + height*fractional_position_in_window.y;
+	port_width = width*fractional_size_in_window.x;
+	port_height = height*fractional_size_in_window.y;
+
+	if (port_width < 1)
+	{
+		port_width = 1;
+	}
+	if (port_height < 1)
+	{
+		port_height = 1;
+	}
 	
 	CalculateMatrices();
 	
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
 	UpdateMatrixBuffers();
-	D3D_Control::Resize(window_left, window_top, window_width, window_height);
+	D3D_Control::Resize(port_left, port_top, port_width, port_height);
 	UnlockEngine();
 }
 
@@ -183,12 +192,12 @@ int ImageScene::ImageHeight()
 
 int ImageScene::WindowWidth()
 {
-	return window_width;
+	return port_width;
 }
 
 int ImageScene::WindowHeight()
 {
-	return window_height;
+	return port_height;
 }
 
 void ImageScene::SetDefaultTextureResourceView()
@@ -208,6 +217,48 @@ void ImageScene::SetDefaultTextureResourceView()
 	continue_rendering = true;
 	render_frame = true;
 	render_thread = std::thread(&ImageScene::Render, this);
+}
+
+void ImageScene::SetPositionSizeInWindow(XMFLOAT2 position, XMFLOAT2 size)
+{
+	fractional_position_in_window = position;
+	fractional_size_in_window = size;
+
+	//Clamp between 0 and 1
+	if (fractional_position_in_window.x < 0)
+	{
+		fractional_position_in_window.x = 0;
+	}
+	if (fractional_position_in_window.y < 0)
+	{
+		fractional_position_in_window.y = 0;
+	}
+	if (fractional_position_in_window.x > 1)
+	{
+		fractional_position_in_window.x = 1;
+	}
+	if (fractional_position_in_window.y > 1)
+	{
+		fractional_position_in_window.y = 1;
+	}
+
+	//Clamp between 0 and 1
+	if (fractional_size_in_window.x < 0)
+	{
+		fractional_size_in_window.x = 0;
+	}
+	if (fractional_size_in_window.y < 0)
+	{
+		fractional_size_in_window.y = 0;
+	}
+	if (fractional_size_in_window.x > 1)
+	{
+		fractional_size_in_window.x = 1;
+	}
+	if (fractional_size_in_window.y > 1)
+	{
+		fractional_size_in_window.y = 1;
+	}
 }
 
 void ImageScene::SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height)
@@ -240,31 +291,31 @@ bool ImageScene::CalculateMatrices()
 	XMFLOAT2 displacement;
 	
 	float image_ratio = (float)image_width / (float)image_height;
-	float window_ratio = (float)window_width / (float)window_height;
+	float window_ratio = (float)port_width / (float)port_height;
 
 	if (image_ratio>window_ratio)
 	{
 		//In this case, the image x:y ratio is greater than the window x:y ratio, so add buffer in the y direction and fill completely along x
-		win_im_scale = (float)window_width / (float)image_width;
+		win_im_scale = (float)port_width / (float)image_width;
 		scale.x = 2.0f/(float)image_width;
 		scale.y = scale.x*window_ratio;
 		displacement.x = -1.0f;
 		displacement.y = 1.0f - (2.0f - scale.y*(float)image_height) / 2.0f;
 
 		win_im_displacement.x = 0;
-		win_im_displacement.y = (window_height-win_im_scale*image_height) / 2.0f;
+		win_im_displacement.y = (port_height-win_im_scale*image_height) / 2.0f;
 	}
 	else
 	{
 		//In this case, the image x:y ratio is less than the window x:y ratio, so add buffer in the x direction and fill completely along y
-		win_im_scale = (float)window_height / (float)image_height;
+		win_im_scale = (float)port_height / (float)image_height;
 		scale.y = 2.0f / (float)image_height;
 		scale.x = scale.y/ window_ratio;
 		displacement.y = 1.0f;
 		displacement.x = -1.0f + (2.0f - scale.x*(float)image_width) / 2.0f;
 
 		win_im_displacement.y = 0;
-		win_im_displacement.x = (window_width-win_im_scale*image_width) / 2.0f;
+		win_im_displacement.x = (port_width-win_im_scale*image_width) / 2.0f;
 	}
 
 	//x_displacement = 0;

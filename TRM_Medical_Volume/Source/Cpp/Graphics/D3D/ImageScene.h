@@ -37,6 +37,8 @@ public:
 	int WindowHeight();
 
 	void SetDefaultTextureResourceView();
+	
+	void SetPositionSizeInWindow(XMFLOAT2 position, XMFLOAT2 size);
 
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
@@ -45,8 +47,6 @@ private:
 	bool continue_rendering = true;
 	bool render_frame = false;
 	void Render();
-
-	
 
 	ShaderSet color_shader;
 	ShaderSet texture_shader;
@@ -91,10 +91,14 @@ private:
 	//bool update_matrices_flag = true; //initialize to true so that dummy buffers are made before the first render call
 	//bool update_mesh_flag = true; //initialize to true so dummy buffers are made before first render call
 	//bool resize_control_flag = false;
-	int window_left = 0;
-	int window_top = 0;
-	int window_width = 1;
-	int window_height = 1;
+	int port_left = 0;
+	int port_top = 0;
+	int port_width = 1;
+	int port_height = 1;
+
+	XMFLOAT2 fractional_position_in_window = XMFLOAT2(0, 0);
+	XMFLOAT2 fractional_size_in_window = XMFLOAT2(1, 1);
+
 	//These are temporary and should later be replaced.
 	int image_width=400;
 	int image_height=200;
