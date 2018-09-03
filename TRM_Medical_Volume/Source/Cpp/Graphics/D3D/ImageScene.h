@@ -42,7 +42,7 @@ public:
 
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
-private:
+protected:
 	std::thread render_thread;
 	bool continue_rendering = true;
 	bool render_frame = false;
@@ -77,7 +77,7 @@ public:
 	static_assert((sizeof(Image_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 	ID3D11Buffer* GetMatrices();
 
-private:
+protected:
 	ID3D11Buffer* matrices_buffer = nullptr;
 	Image_Matrices matrices_for_D3D;
 	Image_Matrices matrices_for_HLSL;

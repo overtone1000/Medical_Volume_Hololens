@@ -448,6 +448,8 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, matrices_for_D3D.window_to_image);
 		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
+
+
 		break;
 	}
 	case WM_LBUTTONUP:
@@ -455,6 +457,7 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		break;
 	case WM_MOUSEMOVE:
 	{
+		
 		break;
 	}
 	case WM_PAINT:

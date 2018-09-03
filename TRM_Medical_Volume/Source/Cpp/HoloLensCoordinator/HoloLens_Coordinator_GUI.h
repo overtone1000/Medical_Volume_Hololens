@@ -4,7 +4,7 @@
 #include "..\Win32\TRM_Win32_Helper.h" //include after because this will include windows.h which includes winsock.h
 #include "..\Win32\TRM_Win32.h"
 
-#include "..\Graphics\D3D\ImageScene.h"
+#include "..\Graphics\D3D\cvMatScene.h"
 #include "..\Graphics\D3D\D3D_Control.h"
 
 #include <CommCtrl.h> //for IP Address Control
@@ -31,6 +31,16 @@
 
 class HoloLens_Coordinator_GUI : public HoloLens_Coordinator
 {
+
+protected:
+	class cvMatScene_Raw
+	{
+
+	};
+	class cvMatScene_Manipulated
+	{
+
+	};
 protected:
 	Label device_cb_label;
 	Control device_cb;
@@ -48,7 +58,8 @@ protected:
 	Control connect_button;
 	Control IP_box;
 
-	ImageScene image_scene;
+	cvMatScene scene_raw;
+	cvMatScene scene_manipulated;
 	
 	HFONT default_font = nullptr;
 	const int font_height = 16;
@@ -81,31 +92,36 @@ public:
 private:
 	bool UpdateDeviceList();
 	bool UpdateStreamList();
-	void ImageLoop();
+	void AcquisitionLoop();
+	void ManipulationLoop();
 
 public:
 	void StartImageAcquisition();
+	void StartManipulation();
 	void StartImageStream();
 
 private:
-	void ResizeTextureResources(unsigned int width, unsigned int height);
-	void ManipulateImage();
+
+	cv::Mat ManipulateImage();
 	bool continue_stream = false;
 	bool continue_acquisition = false;
+
+	cv::Mat image_for_manipulation;
+
+	bool image_available_for_manipulation = false;
+	bool continue_manipulation = false;
+
 	std::thread image_thread;
+	std::thread manipulation_thread;
 
 	//std::vector<unsigned char> image_data;
-	cv::Mat initial_image;
-	cv::Mat manipulated_image;
+	//cv::Mat initial_image;
+	//cv::Mat manipulated_image;
 	cv::Ptr<cv::SimpleBlobDetector> detector;
 	int red_low = 125;
 	int red_high = 255;
 	int nonred_low = 0;
 	int nonred_high = 150;
 
-	D3D11_MAPPED_SUBRESOURCE mapped;
-	ID3D11Texture2D * texture = nullptr;
-	ID3D11ShaderResourceView * texture_resourceview = nullptr;
 
-	void UpdateTexture(ID3D11DeviceContext* context);
 };

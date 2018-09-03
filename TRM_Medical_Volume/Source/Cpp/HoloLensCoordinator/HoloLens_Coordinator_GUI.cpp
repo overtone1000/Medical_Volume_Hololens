@@ -6,16 +6,6 @@ HoloLens_Coordinator_GUI::HoloLens_Coordinator_GUI()
 
 HoloLens_Coordinator_GUI::~HoloLens_Coordinator_GUI()
 {
-	if (texture)
-	{
-		texture->Release();
-		texture = nullptr;
-	}
-	if (texture_resourceview)
-	{
-		texture_resourceview->Release();
-		texture_resourceview = nullptr;
-	}
 }
 
 bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
@@ -270,7 +260,13 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		wo_params.top = window_margin;
 		wo_params.width = 120;
 		wo_params.height = 20;
-		if (!image_scene.Initialize(main_window, (HMENU)IMAGE_SCENE, wo_params))
+		if (!scene_raw.Initialize(main_window, (HMENU)IMAGE_SCENE, wo_params))
+		{
+			TRM::Output::debug("Couldn't initialize image scene.");
+			return false;
+		}
+		wo_params.top = wo_params.top + wo_params.height;
+		if (!scene_manipulated.Initialize(main_window, (HMENU)IMAGE_SCENE, wo_params))
 		{
 			TRM::Output::debug("Couldn't initialize image scene.");
 			return false;
@@ -354,7 +350,7 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 			};
 			LPCWSTR default_type = L"tiff";
 			HRESULT hr = TRM::Win32Common::SaveAsDialog(&filename,c_rgSaveTypes,ARRAYSIZE(c_rgSaveTypes),default_type);
-			if (hr!=S_OK || initial_image.size().empty())
+			if (hr!=S_OK || scene_raw.GetMat()->size().empty())
 			{
 				TRM::Output::debug("No image to save.");
 				break;
@@ -362,7 +358,7 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 
 			std::vector<int> params;
 			cv::Mat converted_for_saving;
-			cv::cvtColor(initial_image, converted_for_saving, CV_8U, 3);
+			cv::cvtColor(*(scene_raw.GetMat()), converted_for_saving, CV_8U, 3);
 			bool result = cv::imwrite(filename, converted_for_saving, params);
 			break;
 		}
@@ -382,17 +378,23 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 				break;
 			}
 			cv::Mat from_file = cv::imread(filename, CV_LOAD_IMAGE_COLOR);
-			cv::cvtColor(from_file, initial_image, CV_8U, 4);
+			cv::cvtColor(from_file, *(scene_raw.GetMat()), CV_8U, 4);
 
-			ResizeTextureResources(from_file.cols,from_file.rows);
+			scene_raw.ResizeTexture(from_file.cols, from_file.rows, DXGI_FORMAT_B8G8R8A8_UNORM);
+			scene_manipulated.ResizeTexture(from_file.cols, from_file.rows, DXGI_FORMAT_B8G8R8A8_UNORM);
 
-			ManipulateImage();
+			scene_raw.LockEngine();
+			scene_raw.UpdateTexture();
+			scene_raw.RenderFrame();
+			scene_raw.UnlockEngine();
 
-			image_scene.LockEngine();
-			UpdateTexture(image_scene.GetDeviceContext());
-			image_scene.RenderFrame();
-			image_scene.UnlockEngine();
-
+			image_for_manipulation = scene_raw.GetMat()->clone();
+			*(scene_manipulated.GetMat()) = ManipulateImage();
+			scene_manipulated.LockEngine();
+			scene_manipulated.UpdateTexture();
+			scene_manipulated.RenderFrame();
+			scene_manipulated.UnlockEngine();
+			
 			break;
 		}
 		default:
@@ -487,7 +489,8 @@ void HoloLens_Coordinator_GUI::Resize(int width, int height)
 	int static_width = width - column_2_left - window_margin;
 	int static_height = height - window_margin * 2;
 	
-	image_scene.Window_Resized(column_2_left,window_margin,static_width,static_height);
+	scene_raw.Window_Resized(column_2_left, window_margin, static_width, static_height/2);
+	scene_manipulated.Window_Resized(column_2_left, window_margin+ static_height / 2, static_width, static_height/2);
 }
 
 void HoloLens_Coordinator_GUI::Destroy()
@@ -535,17 +538,18 @@ bool HoloLens_Coordinator_GUI::UpdateStreamList()
 	return true;
 }
 
-void HoloLens_Coordinator_GUI::ImageLoop()
+void HoloLens_Coordinator_GUI::AcquisitionLoop()
 {
 	TRM::Output::debug("Starting acquisition.");
 	mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 
-	ResizeTextureResources(mfg.GetImageWidth(), mfg.GetImageHeight());
+	scene_raw.ResizeTexture(mfg.GetImageWidth(), mfg.GetImageHeight(), mfg.Uncompressed_DXGI_Format);
 
 	//image_data.resize(mfg.GetImageHeight()*mfg.GetImageWidth()*bytes_per_pixel);
-	initial_image = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(),CV_8UC4, cv::Scalar(0,0,0,255));
-
-	
+	*(scene_raw.GetMat()) = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(), CV_8UC4, cv::Scalar(0, 0, 0, 255));
+	image_for_manipulation = scene_raw.GetMat()->clone();
+	image_available_for_manipulation = false;
+	StartManipulation();
 
 	TRM::Output::debug("Starting acquisition loop.");
 	//int loopcount = 0;
@@ -559,14 +563,18 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			
 			//memcpy(image_data.data(), raw_image->data(), raw_image->size());
 
-			memcpy(initial_image.data, raw_image->data(), raw_image->size());
+			memcpy(scene_raw.GetMat()->data, raw_image->data(), raw_image->size());
 
-			ManipulateImage();
+			if (!image_available_for_manipulation)
+			{
+				image_available_for_manipulation = true;
+				image_for_manipulation = scene_raw.GetMat()->clone();
+			}
 
-			image_scene.LockEngine();
-			UpdateTexture(image_scene.GetDeviceContext());
-			image_scene.RenderFrame();
-			image_scene.UnlockEngine();
+			scene_raw.LockEngine();
+			scene_raw.UpdateTexture();
+			scene_raw.RenderFrame();
+			scene_raw.UnlockEngine();
 
 			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
 			//TRM::Output::debug("Image acquired.");
@@ -576,8 +584,42 @@ void HoloLens_Coordinator_GUI::ImageLoop()
 			std::this_thread::yield();
 		}
 	}
+
+	continue_manipulation = false;
+	image_available_for_manipulation = false;
+
 	TRM::Output::debug("Exiting acquisition loop.");
-	image_scene.SetDefaultTextureResourceView();
+	scene_manipulated.SetDefaultTextureResourceView();
+}
+
+void HoloLens_Coordinator_GUI::ManipulationLoop()
+{
+	TRM::Output::debug("Starting manipulation.");
+
+	*(scene_manipulated.GetMat()) = scene_raw.GetMat()->clone();
+	scene_manipulated.ResizeTexture(mfg.GetImageWidth(), mfg.GetImageHeight(), mfg.Uncompressed_DXGI_Format);
+
+	TRM::Output::debug("Starting manipulation loop.");
+	//int loopcount = 0;
+	while (continue_acquisition)
+	{
+		//TRM::Output::debug("Continuing.");
+		if (image_available_for_manipulation)
+		{
+			*(scene_manipulated.GetMat())=ManipulateImage();
+
+			scene_manipulated.LockEngine();
+			scene_manipulated.UpdateTexture();
+			scene_manipulated.RenderFrame();
+			scene_manipulated.UnlockEngine();
+		}
+		else
+		{
+			std::this_thread::yield();
+		}
+	}
+	TRM::Output::debug("Exiting manipulation loop.");
+	scene_manipulated.SetDefaultTextureResourceView();
 }
 
 void HoloLens_Coordinator_GUI::StartImageAcquisition()
@@ -589,7 +631,19 @@ void HoloLens_Coordinator_GUI::StartImageAcquisition()
 	}
 	
 	continue_acquisition = true;
-	image_thread = std::thread(&HoloLens_Coordinator_GUI::ImageLoop, this);
+	image_thread = std::thread(&HoloLens_Coordinator_GUI::AcquisitionLoop, this);
+}
+
+void HoloLens_Coordinator_GUI::StartManipulation()
+{
+	continue_manipulation = false;
+	if (manipulation_thread.joinable())
+	{
+		manipulation_thread.join();
+	}
+
+	continue_manipulation = true;
+	manipulation_thread = std::thread(&HoloLens_Coordinator_GUI::ManipulationLoop, this);
 }
 
 void HoloLens_Coordinator_GUI::StartImageStream()
@@ -611,74 +665,12 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 		TRM::Strings::tostring(IPPart4);
 }
 
-void HoloLens_Coordinator_GUI::ResizeTextureResources(unsigned int width, unsigned int height)
+cv::Mat HoloLens_Coordinator_GUI::ManipulateImage()
 {
-	TRM::Output::debug("Acquisition started.");
-	
-	D3D11_TEXTURE2D_DESC texture_description;
-	texture_description.Width = width;
-	texture_description.Height = height;
-	texture_description.MipLevels = 1;
-	texture_description.Format = MF_Grabber::Uncompressed_DXGI_Format;
-	texture_description.Usage = D3D11_USAGE_DYNAMIC;
-	texture_description.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	texture_description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-	texture_description.MiscFlags = 0; //was 0 in old program
-	texture_description.ArraySize = 1;
-	texture_description.SampleDesc.Count = 1;
-	texture_description.SampleDesc.Quality = 0;
+	cv::Mat initial_image = image_for_manipulation.clone();
+	image_available_for_manipulation = false;
+	cv::Mat manipulated_image = initial_image.clone();
 
-	D3D11_SHADER_RESOURCE_VIEW_DESC srv_description;
-	srv_description.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
-	srv_description.Texture3D.MostDetailedMip = 0;
-	srv_description.Texture3D.MipLevels = -1;
-	srv_description.Format = texture_description.Format;
-
-	mapped.RowPitch = width;
-	mapped.DepthPitch = height*width;
-
-	if (texture)
-	{
-		texture->Release();
-		texture = nullptr;
-	}
-
-	if (texture_resourceview)
-	{
-		texture_resourceview->Release();
-		texture_resourceview = nullptr;
-	}
-
-	int bytes_per_pixel = 4;
-
-	TRM::Output::debug("Creating textures.");
-	image_scene.LockEngine();
-	HRESULT res = image_scene.GetDevice()->CreateTexture2D(&texture_description, nullptr, &texture);
-	image_scene.UnlockEngine();
-	if (res != S_OK)
-	{
-		TRM::Output::debug("Error: Problem with texture 2D creation");
-		return;
-	}
-
-	if (texture != nullptr)
-	{
-		image_scene.LockEngine();
-		HRESULT res = image_scene.GetDevice()->CreateShaderResourceView(texture, &srv_description, &texture_resourceview);
-		image_scene.UnlockEngine();
-		if (res != S_OK)
-		{
-			TRM::Output::debug("Error: Problem with texture 2D resource view creation");
-			return;
-		}
-	}
-
-	image_scene.SetTextureResourceview(&texture_resourceview, width, height);
-	image_scene.RenderFrame();
-}
-
-void HoloLens_Coordinator_GUI::ManipulateImage()
-{
 	try
 	{
 		//b8g8r8a8
@@ -710,7 +702,8 @@ void HoloLens_Coordinator_GUI::ManipulateImage()
 			cv::Scalar(0, 255, 0, 255),
 			cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
 
-		cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
+		//cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
+		cv::cvtColor(manipulated_image, manipulated_image, CV_8U, 4);
 
 		manipulated_image = initial_image + manipulated_image;
 
@@ -725,13 +718,7 @@ void HoloLens_Coordinator_GUI::ManipulateImage()
 		TRM::Output::debug(e.msg); // output exception message
 		manipulated_image = initial_image; //default to no manipulation
 	}
+
+	return manipulated_image;
 }
 
-void HoloLens_Coordinator_GUI::UpdateTexture(ID3D11DeviceContext * context)
-{
-	//TRM::Output::debug("Updating textures.");
-	context->Map(texture, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped);
-	//memcpy(mapped.pData, image_data.data(), image_data.size());
-	memcpy(mapped.pData, manipulated_image.data, manipulated_image.dataend-manipulated_image.datastart);
-	context->Unmap(texture, 0);
-}
