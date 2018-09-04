@@ -1,9 +1,7 @@
 // A constant buffer that stores the model transform.
 cbuffer Projection : register(b0)
 {
-	float4x4 image_to_window;
 	float4x4 image_to_viewport;
-	float4x4 window_to_image;
 	float4x4 viewport_to_image;
 };
 

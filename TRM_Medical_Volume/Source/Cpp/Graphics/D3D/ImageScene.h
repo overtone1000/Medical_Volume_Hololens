@@ -6,6 +6,7 @@
 
 #include "..\Graphics\Common\ShaderSet.h"
 #include "..\Graphics\Common\Mesh.h"
+#include "..\Graphics\Common\Transform2D.h"
 
 #include "..\Common\TRM.h"
 #include "..\Win32\TRM_Win32.h"
@@ -43,6 +44,10 @@ public:
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
 protected:
+	Transform2D image_to_window; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
+	Transform2D image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
+	void CalculateMatrices();
+
 	std::thread render_thread;
 	bool continue_rendering = true;
 	bool render_frame = false;
@@ -51,9 +56,9 @@ protected:
 	ShaderSet color_shader;
 	ShaderSet texture_shader;
 
-	Mesh<ShaderCommons::InputLayouts::PosCol::Vertex> tri_mesh;
+	Mesh<ShaderCommons::InputLayouts::Pos3Col4::Vertex> tri_mesh;
 
-	Mesh<ShaderCommons::InputLayouts::PosTex2::Vertex> texture_mesh;
+	Mesh<ShaderCommons::InputLayouts::Pos3Tex2::Vertex> texture_mesh;
 
 	ID3D11SamplerState* sampler = nullptr;
 
@@ -62,29 +67,6 @@ protected:
 
 	ID3D11ShaderResourceView ** texture_current_resourceview = nullptr;
 
-public:
-	struct Image_Matrices
-	{
-		//in this context:
-		//image space is 0,0 top left and width,height at bottom right
-		//window space is 0,0 top left and width,height at bottom right
-		//viewport space is -1,1 at top left and 1,-1 at bottom right
-		XMMATRIX image_to_window;
-		XMMATRIX image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
-		XMMATRIX window_to_image; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
-		XMMATRIX viewport_to_image;
-	};
-	static_assert((sizeof(Image_Matrices) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
-	ID3D11Buffer* GetMatrices();
-
-protected:
-	ID3D11Buffer* matrices_buffer = nullptr;
-	Image_Matrices matrices_for_D3D;
-	Image_Matrices matrices_for_HLSL;
-
-	bool CalculateMatrices();
-
-	bool UpdateMatrixBuffers();
 	bool UpdateMeshes();
 
 	//Resizing

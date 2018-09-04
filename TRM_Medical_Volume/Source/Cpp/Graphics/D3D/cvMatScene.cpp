@@ -109,7 +109,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		window_pos.m128_f32[0] = xPos;
 		window_pos.m128_f32[1] = yPos;
 
-		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, matrices_for_D3D.window_to_image);
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
 		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
 

@@ -48,7 +48,7 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 
 	if (!color_shader.Initialize(
 		this->GetDevice(), 
-		ShaderCommons::InputLayouts::PosCol::input_layout_description(),
+		ShaderCommons::InputLayouts::Pos3Col4::input_layout_description(),
 		ps_filename,
 		vs_filename))
 	{
@@ -62,7 +62,7 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 
 	if (!texture_shader.Initialize(
 		this->GetDevice(),
-		ShaderCommons::InputLayouts::PosTex2::input_layout_description(),
+		ShaderCommons::InputLayouts::Pos3Tex2::input_layout_description(),
 		ps_filename, 
 		vs_filename))
 	{
@@ -115,7 +115,7 @@ void ImageScene::Render()
 			
 			this->BeginScene(XMFLOAT4(0, 0, 0, 1));
 
-			this->GetDeviceContext()->VSSetConstantBuffers(0, 1, &matrices_buffer);
+			this->GetDeviceContext()->VSSetConstantBuffers(0, 1, image_to_viewport.GetMatricesForBuffer());
 
 			//color_shader.PushToContext(context);
 			//tri_mesh.Render(context, 1);
@@ -161,7 +161,7 @@ void ImageScene::Window_Resized(int left, int top, int width, int height)
 	
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	UpdateMatrixBuffers();
+	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
 	D3D_Control::Resize(port_left, port_top, port_width, port_height);
 	UnlockEngine();
 }
@@ -175,7 +175,7 @@ void ImageScene::Image_Resized(int width, int height)
 
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	UpdateMatrixBuffers();
+	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
 	UpdateMeshes(); //only need to resize meshes when image is resized.
 	UnlockEngine();
 }
@@ -277,19 +277,14 @@ void ImageScene::SetTextureResourceview(ID3D11ShaderResourceView ** new_resource
 	render_thread = std::thread(&ImageScene::Render, this);
 }
 
-ID3D11Buffer * ImageScene::GetMatrices()
-{
-	return matrices_buffer;
-}
-
-bool ImageScene::CalculateMatrices()
+void ImageScene::CalculateMatrices()
 {
 	float win_im_scale;
 	XMFLOAT2 win_im_displacement;
 
 	XMFLOAT2 scale;
 	XMFLOAT2 displacement;
-	
+
 	float image_ratio = (float)image_width / (float)image_height;
 	float window_ratio = (float)port_width / (float)port_height;
 
@@ -297,98 +292,45 @@ bool ImageScene::CalculateMatrices()
 	{
 		//In this case, the image x:y ratio is greater than the window x:y ratio, so add buffer in the y direction and fill completely along x
 		win_im_scale = (float)port_width / (float)image_width;
-		scale.x = 2.0f/(float)image_width;
+		scale.x = 2.0f / (float)image_width;
 		scale.y = scale.x*window_ratio;
 		displacement.x = -1.0f;
 		displacement.y = 1.0f - (2.0f - scale.y*(float)image_height) / 2.0f;
 
 		win_im_displacement.x = 0;
-		win_im_displacement.y = (port_height-win_im_scale*image_height) / 2.0f;
+		win_im_displacement.y = (port_height - win_im_scale*image_height) / 2.0f;
 	}
 	else
 	{
 		//In this case, the image x:y ratio is less than the window x:y ratio, so add buffer in the x direction and fill completely along y
 		win_im_scale = (float)port_height / (float)image_height;
 		scale.y = 2.0f / (float)image_height;
-		scale.x = scale.y/ window_ratio;
+		scale.x = scale.y / window_ratio;
 		displacement.y = 1.0f;
 		displacement.x = -1.0f + (2.0f - scale.x*(float)image_width) / 2.0f;
 
 		win_im_displacement.y = 0;
-		win_im_displacement.x = (port_width-win_im_scale*image_width) / 2.0f;
+		win_im_displacement.x = (port_width - win_im_scale*image_width) / 2.0f;
 	}
 
-	//x_displacement = 0;
-	//y_displacement = 0.5;
+	scale.y *= -1.0f;
 
-	//viewport is (-1,1) in the top left and (1,-1) in the bottom right
-	//XMMATRIX ortho_matrix = XMMatrixOrthographicRH(image_width, image_height, FLT_MIN, FLT_MAX);
-	XMMATRIX scale_matrix = XMMatrixScaling(scale.x, -scale.y, 1.0f);
-	XMMATRIX translate_matrix = XMMatrixTranslation(displacement.x, displacement.y, 0.0f);
-	matrices_for_D3D.image_to_viewport = XMMatrixMultiply(scale_matrix, translate_matrix);
-	matrices_for_D3D.viewport_to_image = XMMatrixInverse(nullptr,matrices_for_D3D.image_to_viewport);
-
-	scale_matrix = XMMatrixScaling(win_im_scale, win_im_scale, 1.0f);
-	translate_matrix = XMMatrixTranslation(win_im_displacement.x, win_im_displacement.y, 0.0f);
-	matrices_for_D3D.image_to_window = XMMatrixMultiply(scale_matrix, translate_matrix);
-	matrices_for_D3D.window_to_image = XMMatrixInverse(nullptr, matrices_for_D3D.image_to_window);
-
-	matrices_for_HLSL.image_to_viewport = XMMatrixTranspose(matrices_for_D3D.image_to_viewport);
-	matrices_for_HLSL.viewport_to_image = XMMatrixTranspose(matrices_for_D3D.viewport_to_image);
-	matrices_for_HLSL.image_to_window = XMMatrixTranspose(matrices_for_D3D.image_to_window);
-	matrices_for_HLSL.window_to_image = XMMatrixTranspose(matrices_for_D3D.window_to_image);
-
-	return true;
+	image_to_viewport.CalculateMatrices(displacement, scale);
+	image_to_window.CalculateMatrices(win_im_displacement, XMFLOAT2(win_im_scale, win_im_scale));
+	
 }
 
-bool ImageScene::UpdateMatrixBuffers()
-{
-	//Now that the matrices are calculated, load them into the buffers.
-
-	D3D11_BUFFER_DESC matrices_description;
-	ZeroMemory(&matrices_description, sizeof(matrices_description));
-	matrices_description.ByteWidth = sizeof(matrices_for_HLSL);
-	matrices_description.Usage = D3D11_USAGE::D3D11_USAGE_DEFAULT;
-	matrices_description.BindFlags = D3D11_BIND_FLAG::D3D11_BIND_CONSTANT_BUFFER;
-	matrices_description.MiscFlags = 0;
-	matrices_description.CPUAccessFlags = 0;
-
-	D3D11_SUBRESOURCE_DATA matrices_data;
-	matrices_data.pSysMem = (const void*)(&matrices_for_HLSL);
-	matrices_data.SysMemPitch = 0;
-	matrices_data.SysMemSlicePitch = 0;
-
-	ID3D11Buffer** buffer_matrices_pp = &(matrices_buffer);
-
-	//TRM::Output::console("Creating buffers.");
-
-	HRESULT result;
-
-	result = this->GetDevice()->CreateBuffer(
-		&matrices_description,
-		&matrices_data,
-		buffer_matrices_pp
-	);
-
-	if (FAILED(result))
-	{
-		TRM::Output::debug("Projection matrix buffer creation failed.");
-		return false;
-	}
-
-	return true;
-}
 
 bool ImageScene::UpdateMeshes()
 {
 	tri_mesh.Clear();
 
-	std::vector<ShaderCommons::InputLayouts::PosCol::Vertex> vertices;
-	std::vector<ShaderCommons::InputLayouts::PosTex2::Vertex> vertices_tex;
+	std::vector<ShaderCommons::InputLayouts::Pos3Col4::Vertex> vertices;
+	std::vector<ShaderCommons::InputLayouts::Pos3Tex2::Vertex> vertices_tex;
 	std::vector<unsigned long> indices;
 
-	ShaderCommons::InputLayouts::PosCol::Vertex vert;
-	ShaderCommons::InputLayouts::PosTex2::Vertex vert_tex;
+	ShaderCommons::InputLayouts::Pos3Col4::Vertex vert;
+	ShaderCommons::InputLayouts::Pos3Tex2::Vertex vert_tex;
 
 	vert.color = XMFLOAT4(1, 0, 0, 1);
 	vert_tex.tex = XMFLOAT2(0, 0);
@@ -445,7 +387,7 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		window_pos.m128_f32[0] = xPos;
 		window_pos.m128_f32[1] = yPos;
 
-		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, matrices_for_D3D.window_to_image);
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
 		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
 

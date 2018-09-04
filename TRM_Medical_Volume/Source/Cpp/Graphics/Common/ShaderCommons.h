@@ -17,7 +17,15 @@ namespace ShaderCommons
 	}
 	namespace InputLayouts
 	{
-		namespace PosCol
+		namespace Pos2
+		{
+			struct Vertex
+			{
+				XMFLOAT2 position;
+			};
+			std::vector<D3D11_INPUT_ELEMENT_DESC> input_layout_description();
+		}
+		namespace Pos3Col4
 		{
 			struct Vertex
 			{
@@ -26,7 +34,7 @@ namespace ShaderCommons
 			};
 			std::vector<D3D11_INPUT_ELEMENT_DESC> input_layout_description();
 		}
-		namespace PosTex2
+		namespace Pos3Tex2
 		{
 			struct Vertex
 			{

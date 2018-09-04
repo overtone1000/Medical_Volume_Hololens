@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ImageScene.h"
+#include "D3D_Primitives.h"
 #include <opencv2/core.hpp>
 
 using namespace DirectX;
@@ -23,4 +24,5 @@ protected:
 	LRESULT ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 public:
 	cv::Mat* GetMat();
+
 };

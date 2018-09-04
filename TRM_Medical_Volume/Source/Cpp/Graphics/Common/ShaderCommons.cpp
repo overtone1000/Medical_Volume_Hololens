@@ -19,7 +19,7 @@ D3D11_SAMPLER_DESC ShaderCommons::Samplers::Default::description()
 	return samplerDesc;
 }
 
-std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::PosCol::input_layout_description()
+std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::Pos3Col4::input_layout_description()
 {
 	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
 	vertex_input_description.SemanticName = "POSITION";
@@ -48,7 +48,7 @@ std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::PosCol::input
 	return retval;
 }
 
-std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::PosTex2::input_layout_description()
+std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::Pos3Tex2::input_layout_description()
 {
 	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
 	vertex_input_description.SemanticName = "POSITION";
@@ -72,6 +72,25 @@ std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::PosTex2::inpu
 	{
 		vertex_input_description,
 		texture_input_description
+	};
+
+	return retval;
+}
+
+std::vector<D3D11_INPUT_ELEMENT_DESC> ShaderCommons::InputLayouts::Pos2::input_layout_description()
+{
+	D3D11_INPUT_ELEMENT_DESC vertex_input_description;
+	vertex_input_description.SemanticName = "POSITION";
+	vertex_input_description.SemanticIndex = 0;
+	vertex_input_description.Format = DXGI_FORMAT_R32G32_FLOAT;
+	vertex_input_description.InputSlot = 0;
+	vertex_input_description.AlignedByteOffset = 0;
+	vertex_input_description.InputSlotClass = D3D11_INPUT_PER_VERTEX_DATA;
+	vertex_input_description.InstanceDataStepRate = 0;
+
+	std::vector<D3D11_INPUT_ELEMENT_DESC> retval =
+	{
+		vertex_input_description
 	};
 
 	return retval;
