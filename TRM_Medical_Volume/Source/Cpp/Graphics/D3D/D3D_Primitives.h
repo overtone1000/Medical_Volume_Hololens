@@ -20,18 +20,20 @@ namespace D3D_Primitives
 		Circle(ID3D11Device* dev);
 		~Circle();
 
-		void SetPosition(XMFLOAT2 pos);
-		void SetRadius(float rad);
+		void SetPosition(XMFLOAT2 pos, Transform2D* underlying_transform);
+		void SetRadius(float rad, Transform2D* underlying_transform);
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
 
-		void Render(ID3D11Device* dev);
+		void Render(ID3D11DeviceContext* con);
 
 	private:
+		void CalculateTransform();
+
 		XMFLOAT2 position = XMFLOAT2(0,0);
 		float radius = 1.0f;
 		bool hidden = true;
 		static Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> mesh;
-		static ShaderSet color_shader;
+		static ShaderSet primline_shader;
 		static bool statics_initialized;
 		static std::mutex static_initialization_mutex;
 

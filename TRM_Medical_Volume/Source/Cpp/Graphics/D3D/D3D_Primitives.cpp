@@ -32,14 +32,16 @@ D3D_Primitives::Circle::~Circle()
 
 }
 
-void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos)
+void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos, Transform2D* underlying_transform)
 {
 	this->position = pos;
+	CalculateTransform(underlying_transform);
 }
 
-void D3D_Primitives::Circle::SetRadius(float rad)
+void D3D_Primitives::Circle::SetRadius(float rad, Transform2D* underlying_transform)
 {
 	this->radius = rad;
+	CalculateTransform(underlying_transform);
 }
 
 void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
@@ -48,12 +50,21 @@ void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
 	InitializeColorBuffer(dev);
 }
 
-void D3D_Primitives::Circle::Render(ID3D11Device * dev)
+void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 {
-	texture_shader.PushToContext(this->GetDeviceContext());
-	this->GetDeviceContext()->PSSetSamplers(0, 1, &sampler);
-	this->GetDeviceContext()->PSSetShaderResources(0, 1, texture_current_resourceview);
-	texture_mesh.Render(this->GetDeviceContext(), 1);
+	primline_shader.PushToContext(con);
+	con->VSSetConstantBuffers(0, 1, transform.GetMatricesForBuffer());
+	con->PSSetConstantBuffers(0, 1, &color_buf);
+	mesh.Render(con, 1);
+}
+
+void D3D_Primitives::Circle::CalculateTransform(Transform2D * underlying_transform)
+{
+	XMFLOAT2 displacement;
+	XMFLOAT2 scale;
+	asdf
+		//Need to figure out the right way to do these transforms.
+	transform.CalculateMatrices(displacement, scale);
 }
 
 void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
@@ -90,7 +101,7 @@ void D3D_Primitives::Circle::InitializeShaders(ID3D11Device* dev)
 	std::wstring ps_filename = dir + L"LinePrimitive_PS.cso";
 	std::wstring vs_filename = dir + L"LinePrimitive_VS.cso";
 
-	if(!color_shader.Initialize(
+	if(!primline_shader.Initialize(
 		dev,
 		ShaderCommons::InputLayouts::Pos3Col4::input_layout_description(),
 		ps_filename,
