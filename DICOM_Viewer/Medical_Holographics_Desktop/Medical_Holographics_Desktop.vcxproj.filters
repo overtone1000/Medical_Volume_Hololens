@@ -215,5 +215,11 @@
     <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\Texture_PS_IgnoreAlpha.hlsl">
       <Filter>TRM_Includes\Shaders</Filter>
     </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\LinePrimitive_VS.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
+    <FxCompile Include="..\..\TRM_Medical_Volume\Source\HLSL\2D\LinePrimitive_PS.hlsl">
+      <Filter>TRM_Includes\Shaders</Filter>
+    </FxCompile>
   </ItemGroup>
 </Project>

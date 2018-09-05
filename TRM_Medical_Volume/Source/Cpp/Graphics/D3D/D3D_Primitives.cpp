@@ -1,6 +1,8 @@
 #include "D3D_Primitives.h"
 
 bool D3D_Primitives::Circle::statics_initialized = false;
+std::mutex D3D_Primitives::Circle::static_initialization_mutex;
+ShaderSet D3D_Primitives::Circle::primline_shader;
 Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> D3D_Primitives::Circle::mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_BACK);
 
 D3D_Primitives::Circle::Circle(ID3D11Device* dev)
@@ -50,6 +52,16 @@ void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
 	InitializeColorBuffer(dev);
 }
 
+void D3D_Primitives::Circle::SetUnderlyingTransform(Transform2D * underlying_transform)
+{
+	CalculateTransform(underlying_transform);
+}
+
+void D3D_Primitives::Circle::UpdateMatrixBuffers(ID3D11Device * dev)
+{
+	transform.UpdateMatrixBuffers(dev);
+}
+
 void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 {
 	primline_shader.PushToContext(con);
@@ -60,11 +72,9 @@ void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 
 void D3D_Primitives::Circle::CalculateTransform(Transform2D * underlying_transform)
 {
-	XMFLOAT2 displacement;
-	XMFLOAT2 scale;
-	asdf
-		//Need to figure out the right way to do these transforms.
-	transform.CalculateMatrices(displacement, scale);
+	XMFLOAT2 scale = XMFLOAT2(radius,radius);
+	
+	transform.CalculateMatrices_Transform_Scale_Translate(underlying_transform->GetMatricesForCalculations(), scale, position);
 }
 
 void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
@@ -103,11 +113,15 @@ void D3D_Primitives::Circle::InitializeShaders(ID3D11Device* dev)
 
 	if(!primline_shader.Initialize(
 		dev,
-		ShaderCommons::InputLayouts::Pos3Col4::input_layout_description(),
+		ShaderCommons::InputLayouts::Pos2::input_layout_description(),
 		ps_filename,
 		vs_filename))
 	{
 		TRM::Output::debug("Couldn't create line primtive shader set.");
+	}
+	else
+	{
+		TRM::Output::debug("Shader creation successful.");
 	}
 }
 

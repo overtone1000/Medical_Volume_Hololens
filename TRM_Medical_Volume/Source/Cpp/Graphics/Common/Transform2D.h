@@ -21,13 +21,13 @@ public:
 	static_assert((sizeof(TransformMatrices_2D) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 	ID3D11Buffer** GetMatricesForBuffer();
 	TransformMatrices_2D* GetMatricesForCalculations();
-	bool CalculateMatrices(XMFLOAT2 displacement, XMFLOAT2 scale);
-
+	bool CalculateMatrices_Scale_Translate(XMFLOAT2 scale, XMFLOAT2 displacement);
+	bool CalculateMatrices_Transform_Scale_Translate(TransformMatrices_2D * initial_transform, XMFLOAT2 scale, XMFLOAT2 translate);
 	bool UpdateMatrixBuffers(ID3D11Device* dev);
 protected:
 	ID3D11Buffer* matrices_buffer = nullptr;
 	TransformMatrices_2D matrices_for_D3D;
 	TransformMatrices_2D matrices_for_shader;
-
+	void CalculateDependentMatrices();
 	
 };

@@ -13,6 +13,8 @@
 #include "..\Graphics\D3D\TRM_D3D.h"
 #include "..\Graphics\Common\ShaderCommons.h"
 
+#include "D3D_Primitives.h"
+
 using namespace DirectX;
 
 class ImageScene : public D3D_Control
@@ -26,6 +28,7 @@ public:
 	bool Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters);
 
 	void Update();
+	void UpdateMatrixBuffers();
 
 	void RenderFrame();
 
@@ -87,4 +90,6 @@ protected:
 
 protected:
 	LRESULT ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+	D3D_Primitives::Circle* circ = nullptr;
 };

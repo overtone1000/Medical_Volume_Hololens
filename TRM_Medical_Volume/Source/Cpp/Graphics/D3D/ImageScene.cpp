@@ -35,11 +35,18 @@ void ImageScene::ReleaseResources()
 		sampler->Release();
 		sampler = nullptr;
 	}
+	if (circ)
+	{
+		delete circ;
+		circ = nullptr;
+	}
 }
 
 bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters)
 {
 	D3D_Control::Initialize(main_window, id, initial_parameters);
+
+	circ = new D3D_Primitives::Circle(this->GetDevice());
 
 	//Create color shaders
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
@@ -103,6 +110,15 @@ void ImageScene::Update()
 {
 }
 
+void ImageScene::UpdateMatrixBuffers()
+{
+	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
+	if (circ)
+	{
+		circ->UpdateMatrixBuffers(this->GetDevice());
+	}
+}
+
 void ImageScene::Render()
 {
 	while (continue_rendering)
@@ -124,6 +140,11 @@ void ImageScene::Render()
 			this->GetDeviceContext()->PSSetSamplers(0, 1, &sampler);
 			this->GetDeviceContext()->PSSetShaderResources(0, 1, texture_current_resourceview);
 			texture_mesh.Render(this->GetDeviceContext(), 1);
+
+			if (circ)
+			{
+				//circ->Render(this->GetDeviceContext());
+			}
 
 			this->EndScene();
 
@@ -161,7 +182,7 @@ void ImageScene::Window_Resized(int left, int top, int width, int height)
 	
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
+	UpdateMatrixBuffers();
 	D3D_Control::Resize(port_left, port_top, port_width, port_height);
 	UnlockEngine();
 }
@@ -175,7 +196,7 @@ void ImageScene::Image_Resized(int width, int height)
 
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
+	UpdateMatrixBuffers();
 	UpdateMeshes(); //only need to resize meshes when image is resized.
 	UnlockEngine();
 }
@@ -315,8 +336,8 @@ void ImageScene::CalculateMatrices()
 
 	scale.y *= -1.0f;
 
-	image_to_viewport.CalculateMatrices(displacement, scale);
-	image_to_window.CalculateMatrices(win_im_displacement, XMFLOAT2(win_im_scale, win_im_scale));
+	image_to_viewport.CalculateMatrices_Scale_Translate(scale, displacement);
+	image_to_window.CalculateMatrices_Scale_Translate(XMFLOAT2(win_im_scale, win_im_scale), win_im_displacement);
 	
 }
 

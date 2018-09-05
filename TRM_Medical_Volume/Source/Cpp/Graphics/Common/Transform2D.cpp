@@ -11,7 +11,7 @@ Transform2D::TransformMatrices_2D * Transform2D::GetMatricesForCalculations()
 	return &matrices_for_D3D;
 }
 
-bool Transform2D::CalculateMatrices(XMFLOAT2 displacement, XMFLOAT2 scale)
+bool Transform2D::CalculateMatrices_Scale_Translate(XMFLOAT2 scale, XMFLOAT2 displacement)
 {
 	//x_displacement = 0;
 	//y_displacement = 0.5;
@@ -21,10 +21,20 @@ bool Transform2D::CalculateMatrices(XMFLOAT2 displacement, XMFLOAT2 scale)
 	XMMATRIX scale_matrix = XMMatrixScaling(scale.x, scale.y, 1.0f);
 	XMMATRIX translate_matrix = XMMatrixTranslation(displacement.x, displacement.y, 0.0f);
 	matrices_for_D3D.transform = XMMatrixMultiply(scale_matrix, translate_matrix);
-	matrices_for_D3D.inverse = XMMatrixInverse(nullptr, matrices_for_D3D.transform);
+	CalculateDependentMatrices();
+	return true;
+}
 
-	matrices_for_shader.transform = XMMatrixTranspose(matrices_for_D3D.transform);
-	matrices_for_shader.inverse = XMMatrixTranspose(matrices_for_D3D.inverse);
+bool Transform2D::CalculateMatrices_Transform_Scale_Translate(TransformMatrices_2D * initial_transform, XMFLOAT2 scale, XMFLOAT2 translate)
+{
+	XMMATRIX scale_matrix = XMMatrixScaling(scale.x, scale.y, 1.0f);
+	XMMATRIX translate_matrix = XMMatrixTranslation(translate.x, translate.y, 0.0f);
+	
+	matrices_for_D3D.transform = XMMatrixMultiply(initial_transform->transform, scale_matrix);
+	matrices_for_D3D.transform = XMMatrixMultiply(matrices_for_D3D.transform, translate_matrix);
+	
+	CalculateDependentMatrices();
+	
 	return true;
 }
 
@@ -64,4 +74,11 @@ bool Transform2D::UpdateMatrixBuffers(ID3D11Device* dev)
 	}
 
 	return true;
+}
+
+void Transform2D::CalculateDependentMatrices()
+{
+	matrices_for_D3D.inverse = XMMatrixInverse(nullptr, matrices_for_D3D.transform);
+	matrices_for_shader.transform = XMMatrixTranspose(matrices_for_D3D.transform);
+	matrices_for_shader.inverse = XMMatrixTranspose(matrices_for_D3D.inverse);
 }

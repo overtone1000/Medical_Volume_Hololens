@@ -23,11 +23,13 @@ namespace D3D_Primitives
 		void SetPosition(XMFLOAT2 pos, Transform2D* underlying_transform);
 		void SetRadius(float rad, Transform2D* underlying_transform);
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
+		void SetUnderlyingTransform(Transform2D* underlying_transform);
 
+		void UpdateMatrixBuffers(ID3D11Device* dev);
 		void Render(ID3D11DeviceContext* con);
 
 	private:
-		void CalculateTransform();
+		void CalculateTransform(Transform2D* underlying_transform);
 
 		XMFLOAT2 position = XMFLOAT2(0,0);
 		float radius = 1.0f;
