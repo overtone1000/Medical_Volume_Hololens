@@ -25,14 +25,15 @@ bool Transform2D::CalculateMatrices_Scale_Translate(XMFLOAT2 scale, XMFLOAT2 dis
 	return true;
 }
 
-bool Transform2D::CalculateMatrices_Transform_Scale_Translate(TransformMatrices_2D * initial_transform, XMFLOAT2 scale, XMFLOAT2 translate)
+bool Transform2D::CalculateMatrices_Transform_Scale_Translate(XMMATRIX * initial_transform, XMFLOAT2 scale, XMFLOAT2 translate)
 {
 	XMMATRIX scale_matrix = XMMatrixScaling(scale.x, scale.y, 1.0f);
 	XMMATRIX translate_matrix = XMMatrixTranslation(translate.x, translate.y, 0.0f);
 	
-	matrices_for_D3D.transform = XMMatrixMultiply(initial_transform->transform, scale_matrix);
-	matrices_for_D3D.transform = XMMatrixMultiply(matrices_for_D3D.transform, translate_matrix);
+	matrices_for_D3D.transform = XMMatrixMultiply(scale_matrix, translate_matrix);
+	matrices_for_D3D.transform = XMMatrixMultiply(matrices_for_D3D.transform, *initial_transform);
 	
+	//matrices_for_D3D.transform = *initial_transform;
 	CalculateDependentMatrices();
 	
 	return true;

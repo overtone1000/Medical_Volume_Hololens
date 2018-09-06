@@ -143,7 +143,7 @@ void ImageScene::Render()
 
 			if (circ)
 			{
-				//circ->Render(this->GetDeviceContext());
+				circ->Render(this->GetDeviceContext());
 			}
 
 			this->EndScene();
@@ -338,7 +338,7 @@ void ImageScene::CalculateMatrices()
 
 	image_to_viewport.CalculateMatrices_Scale_Translate(scale, displacement);
 	image_to_window.CalculateMatrices_Scale_Translate(XMFLOAT2(win_im_scale, win_im_scale), win_im_displacement);
-	
+	circ->SetUnderlyingTransform(&(image_to_viewport.GetMatricesForCalculations()->transform));
 }
 
 

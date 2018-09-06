@@ -1,11 +1,12 @@
 #include "D3D_Primitives.h"
 
-bool D3D_Primitives::Circle::statics_initialized = false;
-std::mutex D3D_Primitives::Circle::static_initialization_mutex;
-ShaderSet D3D_Primitives::Circle::primline_shader;
-Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> D3D_Primitives::Circle::mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_BACK);
+//bool D3D_Primitives::Circle::statics_initialized = false;
+//std::mutex D3D_Primitives::Circle::static_initialization_mutex;
+//ShaderSet D3D_Primitives::Circle::primline_shader;
+//Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> D3D_Primitives::Circle::mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_BACK);
 
-D3D_Primitives::Circle::Circle(ID3D11Device* dev)
+D3D_Primitives::Circle::Circle(ID3D11Device* dev):
+	mesh(D3D_PRIMITIVE_TOPOLOGY::D3D10_PRIMITIVE_TOPOLOGY_LINELIST, D3D11_CULL_MODE::D3D11_CULL_BACK)
 {
 	if (!statics_initialized)
 	{
@@ -13,14 +14,16 @@ D3D_Primitives::Circle::Circle(ID3D11Device* dev)
 		
 		if (!statics_initialized)
 		{
-			InitializeMesh(dev);
-			InitializeShaders(dev);
+			
 
 			statics_initialized = true;
 		}
 
 		static_initialization_mutex.unlock();
 	}
+
+	InitializeMesh(dev);
+	InitializeShaders(dev);
 
 	InitializeColorBuffer(dev);
 }
@@ -34,13 +37,13 @@ D3D_Primitives::Circle::~Circle()
 
 }
 
-void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos, Transform2D* underlying_transform)
+void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos, XMMATRIX* underlying_transform)
 {
 	this->position = pos;
 	CalculateTransform(underlying_transform);
 }
 
-void D3D_Primitives::Circle::SetRadius(float rad, Transform2D* underlying_transform)
+void D3D_Primitives::Circle::SetRadius(float rad, XMMATRIX* underlying_transform)
 {
 	this->radius = rad;
 	CalculateTransform(underlying_transform);
@@ -52,7 +55,7 @@ void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
 	InitializeColorBuffer(dev);
 }
 
-void D3D_Primitives::Circle::SetUnderlyingTransform(Transform2D * underlying_transform)
+void D3D_Primitives::Circle::SetUnderlyingTransform(XMMATRIX * underlying_transform)
 {
 	CalculateTransform(underlying_transform);
 }
@@ -70,11 +73,10 @@ void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 	mesh.Render(con, 1);
 }
 
-void D3D_Primitives::Circle::CalculateTransform(Transform2D * underlying_transform)
+void D3D_Primitives::Circle::CalculateTransform(XMMATRIX * underlying_transform)
 {
 	XMFLOAT2 scale = XMFLOAT2(radius,radius);
-	
-	transform.CalculateMatrices_Transform_Scale_Translate(underlying_transform->GetMatricesForCalculations(), scale, position);
+	transform.CalculateMatrices_Transform_Scale_Translate(underlying_transform, scale, position);
 }
 
 void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
@@ -86,7 +88,7 @@ void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
 
 	ShaderCommons::InputLayouts::Pos2::Vertex vert;
 
-	const int lines = 5;
+	const int lines = 25;
 	const float increment = (XM_PI*2.0f) / (float)lines;
 	for (int n = 0; n < lines; n++)
 	{
@@ -101,6 +103,25 @@ void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
 	}
 	indices.push_back(lines - 1);
 	indices.push_back(0);
+
+	/*
+	vert.position.x = -1;
+	vert.position.y = -1;
+	vertices.push_back(vert);
+	vert.position.x = 1;
+	vert.position.y = 1;
+	vertices.push_back(vert);
+	vert.position.x = -1;
+	vert.position.y = 1;
+	vertices.push_back(vert);
+	vert.position.x = 1;
+	vert.position.y = -1;
+	vertices.push_back(vert);
+	indices.push_back(lines);
+	indices.push_back(lines+1);
+	indices.push_back(lines+2);
+	indices.push_back(lines+3);
+	*/
 
 	mesh.Update(dev, vertices, indices);
 }

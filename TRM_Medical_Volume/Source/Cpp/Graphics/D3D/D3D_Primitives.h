@@ -20,27 +20,27 @@ namespace D3D_Primitives
 		Circle(ID3D11Device* dev);
 		~Circle();
 
-		void SetPosition(XMFLOAT2 pos, Transform2D* underlying_transform);
-		void SetRadius(float rad, Transform2D* underlying_transform);
+		void SetPosition(XMFLOAT2 pos, XMMATRIX* underlying_transform);
+		void SetRadius(float rad, XMMATRIX* underlying_transform);
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
-		void SetUnderlyingTransform(Transform2D* underlying_transform);
+		void SetUnderlyingTransform(XMMATRIX* underlying_transform);
 
 		void UpdateMatrixBuffers(ID3D11Device* dev);
 		void Render(ID3D11DeviceContext* con);
 
 	private:
-		void CalculateTransform(Transform2D* underlying_transform);
+		void CalculateTransform(XMMATRIX* underlying_transform);
 
 		XMFLOAT2 position = XMFLOAT2(0,0);
-		float radius = 1.0f;
+		float radius = 100.0f;
 		bool hidden = true;
-		static Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> mesh;
-		static ShaderSet primline_shader;
-		static bool statics_initialized;
-		static std::mutex static_initialization_mutex;
+		Mesh<ShaderCommons::InputLayouts::Pos2::Vertex> mesh;
+		ShaderSet primline_shader;
+		bool statics_initialized;
+		std::mutex static_initialization_mutex;
 
-		static void InitializeMesh(ID3D11Device* dev);
-		static void InitializeShaders(ID3D11Device* dev);
+		void InitializeMesh(ID3D11Device* dev);
+		void InitializeShaders(ID3D11Device* dev);
 		void InitializeColorBuffer(ID3D11Device* dev);
 
 		ID3D11Buffer** GetColorBuffer();

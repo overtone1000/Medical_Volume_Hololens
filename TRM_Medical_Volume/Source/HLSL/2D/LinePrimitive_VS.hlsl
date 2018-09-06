@@ -8,7 +8,7 @@ cbuffer Projection : register(b0)
 // Per-vertex data used as input to the vertex shader.
 struct VertexShaderInput
 {
-	float2 pos     : POSITION;
+	float4 pos     : POSITION;
 	uint   instId  : SV_InstanceID;
 };
 
@@ -25,9 +25,11 @@ struct VertexShaderOutput
 VertexShaderOutput main(VertexShaderInput input)
 {
 	VertexShaderOutput output;
-	float4 pos = (input.pos,1);
-	//pos.z = 0.0f;
-	//pos.w = 1.0f;
+	float4 pos;
+	pos.x = input.pos.x;
+	pos.y = input.pos.y;
+	pos.z = 0.0f;
+	pos.w = 1.0f;
 
 	// Note which view this vertex has been sent to. Used for matrix lookup.
 	// Taking the modulo of the instance ID allows geometry instancing to be used

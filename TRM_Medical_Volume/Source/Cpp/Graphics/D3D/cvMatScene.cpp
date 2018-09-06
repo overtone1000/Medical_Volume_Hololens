@@ -110,10 +110,13 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		window_pos.m128_f32[1] = yPos;
 
 		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
-		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
+		TRM::Output::debug("Mouse position in image " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
-
-
+		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]),&(image_to_viewport.GetMatricesForCalculations()->transform));
+		LockEngine();
+		RenderFrame();
+		circ->UpdateMatrixBuffers(this->GetDevice());
+		UnlockEngine();
 		break;
 	}
 	case WM_LBUTTONUP:
@@ -121,13 +124,28 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		break;
 	case WM_MOUSEMOVE:
 	{
-		
+		int xPos = GET_X_LPARAM(lParam);
+		int yPos = GET_Y_LPARAM(lParam);
+		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
+
+		XMVECTOR window_pos = XMVectorZero();
+		window_pos.m128_f32[0] = xPos;
+		window_pos.m128_f32[1] = yPos;
+
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
+		TRM::Output::debug("Mouse position in image " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
+
+		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]), &(image_to_viewport.GetMatricesForCalculations()->transform));
+		LockEngine();
+		RenderFrame();
+		circ->UpdateMatrixBuffers(this->GetDevice());
+		UnlockEngine();
 		break;
 	}
 	case WM_PAINT:
 	{
 		LockEngine();
-		render_frame = true;
+		RenderFrame();
 		UnlockEngine();
 		break;
 	}
