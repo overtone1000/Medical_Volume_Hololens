@@ -24,6 +24,7 @@ protected:
 	LRESULT ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 public:
 	cv::Mat* GetMat();
-
+protected:
+	void MarkRegion();
 	
 };

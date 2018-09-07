@@ -101,23 +101,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	{
 	case WM_LBUTTONDOWN:
 	{
-		int xPos = GET_X_LPARAM(lParam);
-		int yPos = GET_Y_LPARAM(lParam);
-		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
-
-		XMVECTOR window_pos = XMVectorZero();
-		window_pos.m128_f32[0] = xPos;
-		window_pos.m128_f32[1] = yPos;
-
-		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
-		TRM::Output::debug("Mouse position in image " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
-
-		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]),&(image_to_viewport.GetMatricesForCalculations()->transform));
-		LockEngine();
-		RenderFrame();
-		circ->UpdateMatrixBuffers(this->GetDevice());
-		UnlockEngine();
-		break;
+		MarkRegion();
 	}
 	case WM_LBUTTONUP:
 		TRM::Output::debug("Static control left button up.");
@@ -142,6 +126,28 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		UnlockEngine();
 		break;
 	}
+	case WM_MOUSEWHEEL:
+	{
+		unsigned short fwKeys = GET_KEYSTATE_WPARAM(wParam);
+		short zDelta = GET_WHEEL_DELTA_WPARAM(wParam); //positive is away from user, negative toward
+		float increments = zDelta / WHEEL_DELTA;
+
+		unsigned int coef = 5;
+
+		float current_radius = circ->GetRadius();
+		float new_radius = current_radius + increments*coef;
+
+		if (new_radius <= 0)
+		{
+			new_radius = 1;
+		}
+
+		circ->SetRadius(new_radius, &(image_to_viewport.GetMatricesForCalculations()->transform));
+		LockEngine();
+		RenderFrame();
+		circ->UpdateMatrixBuffers(this->GetDevice());
+		UnlockEngine();
+	}
 	case WM_PAINT:
 	{
 		LockEngine();
@@ -160,4 +166,49 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 cv::Mat * cvMatScene::GetMat()
 {
 	return &mat;
+}
+
+void cvMatScene::MarkRegion()
+{
+	if (mat.empty())
+	{
+		return;
+	}
+
+	int radius = ceil(circ->GetRadius());
+	XMFLOAT2 center = circ->GetPosition();
+
+	int left = center.x - radius;
+	int right = center.x + radius;
+	int top = center.y - radius;
+	int bottom = center.y + radius;
+
+	left = TRM::Math::clamp(left, 0, mat.cols - 1);
+	right = TRM::Math::clamp(right, 0, mat.cols - 1);
+	top = TRM::Math::clamp(top, 0, mat.rows - 1);
+	bottom = TRM::Math::clamp(bottom, 0, mat.rows - 1);
+
+	//cv::Rect r(left,top,right-left,bottom-top);
+	//cv::Mat roi(mat(r)); //creates a pointer matrix "roi" to the original matrix "mat" defined by rectangle r
+
+	cv::Vec4b color = cv::Vec4b(255, 0, 0, 255);
+
+	float r_squared = pow(radius, 2);
+	for (int x = left; x <= right; x++)
+	{
+		float x_comp = x - center.x;
+		for (int y = top; y <= bottom; y++)
+		{
+			float y_comp = y - center.y;
+			float dist_squared = pow(x_comp, 2) + pow(y_comp, 2);
+			if (r_squared >= dist_squared)
+			{
+				mat.at<cv::Vec4b>(y,x) = color;
+			}
+		}
+	}
+
+
+	UpdateTexture();
+	RenderFrame();
 }

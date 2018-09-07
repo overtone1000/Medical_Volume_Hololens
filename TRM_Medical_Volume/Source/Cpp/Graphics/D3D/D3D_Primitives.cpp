@@ -60,6 +60,16 @@ void D3D_Primitives::Circle::SetUnderlyingTransform(XMMATRIX * underlying_transf
 	CalculateTransform(underlying_transform);
 }
 
+XMFLOAT2 D3D_Primitives::Circle::GetPosition()
+{
+	return position;
+}
+
+float D3D_Primitives::Circle::GetRadius()
+{
+	return radius;
+}
+
 void D3D_Primitives::Circle::UpdateMatrixBuffers(ID3D11Device * dev)
 {
 	transform.UpdateMatrixBuffers(dev);
@@ -88,7 +98,7 @@ void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)
 
 	ShaderCommons::InputLayouts::Pos2::Vertex vert;
 
-	const int lines = 25;
+	const int lines = 100;
 	const float increment = (XM_PI*2.0f) / (float)lines;
 	for (int n = 0; n < lines; n++)
 	{

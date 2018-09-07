@@ -25,6 +25,9 @@ namespace D3D_Primitives
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
 		void SetUnderlyingTransform(XMMATRIX* underlying_transform);
 
+		XMFLOAT2 GetPosition();
+		float GetRadius();
+
 		void UpdateMatrixBuffers(ID3D11Device* dev);
 		void Render(ID3D11DeviceContext* con);
 
