@@ -149,5 +149,23 @@ namespace TRM
 			return false;
 		}
 	}
+
+	namespace Math
+	{
+		template<typename T>
+		T clamp(T input, T min_val, T max_val)
+		{
+			T retval = input;
+			if (min_val > retval)
+			{
+				retval = min_val;
+			}
+			if (max_val < retval)
+			{
+				retval = max_val;
+			}
+			return retval;
+		}
+	}
 };
 
