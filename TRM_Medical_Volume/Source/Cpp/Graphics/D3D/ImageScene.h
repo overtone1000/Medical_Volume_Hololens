@@ -6,7 +6,7 @@
 
 #include "..\Graphics\Common\ShaderSet.h"
 #include "..\Graphics\Common\Mesh.h"
-#include "..\Graphics\Common\Transform2D.h"
+#include "..\Graphics\Common\Spaces.h"
 
 #include "..\Common\TRM.h"
 #include "..\Win32\TRM_Win32.h"
@@ -47,8 +47,8 @@ public:
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
 protected:
-	Transform2D image_to_window; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
-	Transform2D image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
+	Spaces::Space image_to_window; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
+	Spaces::Space image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
 	void CalculateMatrices();
 
 	std::thread render_thread;

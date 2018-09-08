@@ -6,7 +6,7 @@
 #include "..\..\Common\TRM.h"
 #include "..\Common\ShaderCommons.h"
 #include "..\Common\Mesh.h"
-#include "..\Common\Transform2D.h"
+#include "..\Common\Spaces.h"
 #include "..\Common\ShaderSet.h"
 #include "..\Win32\TRM_Win32.h"
 #include "D3D_Renderable.h"
@@ -58,7 +58,7 @@ namespace D3D_Primitives
 		ColorBuffer color_buf_data;
 		ID3D11Buffer* color_buf=nullptr;
 
-		Transform2D transform;
+		Spaces::Space transform;
 	};
 	
 };

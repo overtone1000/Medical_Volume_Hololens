@@ -111,13 +111,13 @@
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Primitives.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Transform2D.h">
-      <Filter>TRM_Includes\D3D</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Renderable.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_RenderableCollection.h">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Spaces.h">
       <Filter>TRM_Includes\D3D</Filter>
     </ClInclude>
   </ItemGroup>
@@ -188,13 +188,13 @@
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Primitives.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Transform2D.cpp">
-      <Filter>TRM_Includes\D3D</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Renderable.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_RenderableCollection.cpp">
+      <Filter>TRM_Includes\D3D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Spaces.cpp">
       <Filter>TRM_Includes\D3D</Filter>
     </ClCompile>
   </ItemGroup>

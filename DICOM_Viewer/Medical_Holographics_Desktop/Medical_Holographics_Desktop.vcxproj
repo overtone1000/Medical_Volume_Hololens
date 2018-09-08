@@ -158,7 +158,7 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.h" />
-    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Transform2D.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Spaces.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.h" />
@@ -187,7 +187,7 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Common\TRM.cpp" />
-    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Transform2D.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Spaces.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\Mesh.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\MeshObjects.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\Common\ShaderCommons.cpp" />
