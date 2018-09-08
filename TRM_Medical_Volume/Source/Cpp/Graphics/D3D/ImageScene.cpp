@@ -35,18 +35,11 @@ void ImageScene::ReleaseResources()
 		sampler->Release();
 		sampler = nullptr;
 	}
-	if (circ)
-	{
-		delete circ;
-		circ = nullptr;
-	}
 }
 
 bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters)
 {
 	D3D_Control::Initialize(main_window, id, initial_parameters);
-
-	circ = new D3D_Primitives::Circle(this->GetDevice());
 
 	//Create color shaders
 	std::wstring dir = TRM::FileSystem::Exe_Dir();
@@ -109,10 +102,7 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 void ImageScene::Update()
 {
 	image_to_viewport.UpdateTransformBuffers(this->GetDevice());
-	if (circ)
-	{
-		circ->Update(this->GetDevice());
-	}
+	children.Update(this->GetDevice());
 }
 
 void ImageScene::Render()
@@ -137,10 +127,7 @@ void ImageScene::Render()
 			this->GetDeviceContext()->PSSetShaderResources(0, 1, texture_current_resourceview);
 			texture_mesh.Render(this->GetDeviceContext(), 1);
 
-			if (circ)
-			{
-				circ->Render(this->GetDeviceContext());
-			}
+			children.Render(this->GetDeviceContext());
 
 			this->EndScene();
 
@@ -334,7 +321,6 @@ void ImageScene::CalculateMatrices()
 
 	image_to_viewport.CalculateMatrices_Scale_Translate(scale, displacement);
 	image_to_window.CalculateMatrices_Scale_Translate(XMFLOAT2(win_im_scale, win_im_scale), win_im_displacement);
-	circ->SetUnderlyingTransform(&(image_to_viewport.GetMatricesForCalculations()->transform));
 }
 
 

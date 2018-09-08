@@ -1,13 +1,13 @@
 #pragma once
 
 #include <d3d11_1.h>
-#include <vector>
+#include <set>
 #include "D3D_Renderable.h"
 
 class D3D_RenderableCollection : public D3D_Renderable
 {
 private:
-	std::vector<D3D_Renderable*> children;
+	std::set<D3D_Renderable*> children;
 
 public:
 	void Add(D3D_Renderable* new_child);

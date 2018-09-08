@@ -14,6 +14,7 @@
 #include "..\Graphics\Common\ShaderCommons.h"
 
 #include "D3D_Primitives.h"
+#include "D3D_RenderableCollection.h"
 
 using namespace DirectX;
 
@@ -90,5 +91,5 @@ protected:
 protected:
 	LRESULT ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-	D3D_Primitives::Circle* circ = nullptr;
+	D3D_RenderableCollection children;
 };

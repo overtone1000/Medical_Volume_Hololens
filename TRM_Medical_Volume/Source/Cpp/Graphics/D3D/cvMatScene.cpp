@@ -16,6 +16,52 @@ cvMatScene::~cvMatScene()
 		texture_resourceview->Release();
 		texture_resourceview = nullptr;
 	}
+	if (circ)
+	{
+		delete circ;
+		circ = nullptr;
+	}
+}
+
+bool cvMatScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters)
+{
+	if (!ImageScene::Initialize(main_window, id, initial_parameters))
+	{
+		return false;
+	}
+	
+	circ = new D3D_Primitives::Circle(this->GetDevice());
+	children.Add(circ);
+	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
+	
+	LockEngine();
+	RenderFrame();
+	circ->Update(this->GetDevice());
+	UnlockEngine();
+
+	return true;
+}
+
+void cvMatScene::Window_Resized(int left, int top, int width, int height)
+{
+	ImageScene::Window_Resized(left, top, width, height);
+	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
+
+	LockEngine();
+	RenderFrame();
+	circ->Update(this->GetDevice());
+	UnlockEngine();
+}
+
+void cvMatScene::Image_Resized(int width, int height)
+{
+	ImageScene::Image_Resized(width,height);
+	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
+
+	LockEngine();
+	RenderFrame();
+	circ->Update(this->GetDevice());
+	UnlockEngine();
 }
 
 void cvMatScene::UpdateTexture()
@@ -119,7 +165,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
 		TRM::Output::debug("Mouse position in image " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
-		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]), &(image_to_viewport.GetMatricesForCalculations()->transform));
+		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]));
 		LockEngine();
 		RenderFrame();
 		circ->Update(this->GetDevice());
@@ -142,7 +188,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 			new_radius = 1;
 		}
 
-		circ->SetRadius(new_radius, &(image_to_viewport.GetMatricesForCalculations()->transform));
+		circ->SetRadius(new_radius);
 		LockEngine();
 		RenderFrame();
 		circ->Update(this->GetDevice());

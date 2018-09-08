@@ -37,16 +37,16 @@ D3D_Primitives::Circle::~Circle()
 
 }
 
-void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos, XMMATRIX* underlying_transform)
+void D3D_Primitives::Circle::SetPosition(XMFLOAT2 pos)
 {
 	this->position = pos;
-	CalculateTransform(underlying_transform);
+	CalculateTransform();
 }
 
-void D3D_Primitives::Circle::SetRadius(float rad, XMMATRIX* underlying_transform)
+void D3D_Primitives::Circle::SetRadius(float rad)
 {
 	this->radius = rad;
-	CalculateTransform(underlying_transform);
+	CalculateTransform();
 }
 
 void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
@@ -55,9 +55,10 @@ void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
 	InitializeColorBuffer(dev);
 }
 
-void D3D_Primitives::Circle::SetUnderlyingTransform(XMMATRIX * underlying_transform)
+void D3D_Primitives::Circle::SetUnderlyingTransform(XMMATRIX underlying_transform)
 {
-	CalculateTransform(underlying_transform);
+	this->underlying_transform = underlying_transform;
+	CalculateTransform();
 }
 
 XMFLOAT2 D3D_Primitives::Circle::GetPosition()
@@ -83,10 +84,10 @@ void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 	mesh.Render(con, 1);
 }
 
-void D3D_Primitives::Circle::CalculateTransform(XMMATRIX * underlying_transform)
+void D3D_Primitives::Circle::CalculateTransform()
 {
 	XMFLOAT2 scale = XMFLOAT2(radius,radius);
-	transform.CalculateMatrices_Transform_Scale_Translate(underlying_transform, scale, position);
+	transform.CalculateMatrices_Transform_Scale_Translate(&underlying_transform, scale, position);
 }
 
 void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)

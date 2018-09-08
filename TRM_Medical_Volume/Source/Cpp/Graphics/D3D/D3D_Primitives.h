@@ -21,10 +21,10 @@ namespace D3D_Primitives
 		Circle(ID3D11Device* dev);
 		~Circle();
 
-		void SetPosition(XMFLOAT2 pos, XMMATRIX* underlying_transform);
-		void SetRadius(float rad, XMMATRIX* underlying_transform);
+		void SetPosition(XMFLOAT2 pos);
+		void SetRadius(float rad);
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
-		void SetUnderlyingTransform(XMMATRIX* underlying_transform);
+		void SetUnderlyingTransform(XMMATRIX underlying_transform);
 
 		XMFLOAT2 GetPosition();
 		float GetRadius();
@@ -33,7 +33,8 @@ namespace D3D_Primitives
 		void Render(ID3D11DeviceContext* con);
 
 	private:
-		void CalculateTransform(XMMATRIX* underlying_transform);
+		XMMATRIX underlying_transform=XMMatrixIdentity();
+		void CalculateTransform();
 
 		XMFLOAT2 position = XMFLOAT2(0,0);
 		float radius = 100.0f;

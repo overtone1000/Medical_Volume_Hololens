@@ -19,6 +19,11 @@ private:
 public:
 	cvMatScene();
 	~cvMatScene();
+	bool Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters);
+
+	void Window_Resized(int left, int top, int width, int height);
+	void Image_Resized(int width, int height);
+
 	void UpdateTexture();
 	void ResizeTexture(unsigned int width, unsigned int height, DXGI_FORMAT format);
 protected:
@@ -28,4 +33,5 @@ public:
 protected:
 	void MarkRegion();
 	
+	D3D_Primitives::Circle* circ=nullptr;
 };
