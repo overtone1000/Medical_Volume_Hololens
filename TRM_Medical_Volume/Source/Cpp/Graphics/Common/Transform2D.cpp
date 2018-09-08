@@ -39,7 +39,7 @@ bool Transform2D::CalculateMatrices_Transform_Scale_Translate(XMMATRIX * initial
 	return true;
 }
 
-bool Transform2D::UpdateMatrixBuffers(ID3D11Device* dev)
+bool Transform2D::UpdateTransformBuffers(ID3D11Device* dev)
 {
 	//Now that the matrices are calculated, load them into the buffers.
 

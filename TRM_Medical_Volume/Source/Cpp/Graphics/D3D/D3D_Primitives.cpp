@@ -70,9 +70,9 @@ float D3D_Primitives::Circle::GetRadius()
 	return radius;
 }
 
-void D3D_Primitives::Circle::UpdateMatrixBuffers(ID3D11Device * dev)
+void D3D_Primitives::Circle::Update(ID3D11Device * dev)
 {
-	transform.UpdateMatrixBuffers(dev);
+	transform.UpdateTransformBuffers(dev);
 }
 
 void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)

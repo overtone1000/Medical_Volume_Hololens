@@ -167,6 +167,8 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Primitives.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Renderable.h" />
+    <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_RenderableCollection.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\ImageScene.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.h" />
     <ClInclude Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.h" />
@@ -194,6 +196,8 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Engine.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Control.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Primitives.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_Renderable.cpp" />
+    <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\D3D_RenderableCollection.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\ImageScene.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\D3D\TRM_D3D.cpp" />
     <ClCompile Include="..\..\TRM_Medical_Volume\Source\Cpp\Graphics\MediaFoundation\Decoders.cpp" />

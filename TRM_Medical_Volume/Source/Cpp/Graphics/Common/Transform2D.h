@@ -23,7 +23,7 @@ public:
 	TransformMatrices_2D* GetMatricesForCalculations();
 	bool CalculateMatrices_Scale_Translate(XMFLOAT2 scale, XMFLOAT2 displacement);
 	bool CalculateMatrices_Transform_Scale_Translate(XMMATRIX * initial_transform, XMFLOAT2 scale, XMFLOAT2 translate);
-	bool UpdateMatrixBuffers(ID3D11Device* dev);
+	bool UpdateTransformBuffers(ID3D11Device* dev);
 protected:
 	ID3D11Buffer* matrices_buffer = nullptr;
 	TransformMatrices_2D matrices_for_D3D;

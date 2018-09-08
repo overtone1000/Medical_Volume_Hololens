@@ -9,12 +9,13 @@
 #include "..\Common\Transform2D.h"
 #include "..\Common\ShaderSet.h"
 #include "..\Win32\TRM_Win32.h"
+#include "D3D_Renderable.h"
 
 using namespace DirectX;
 
 namespace D3D_Primitives
 {
-	class Circle
+	class Circle : public D3D_Renderable
 	{
 	public:
 		Circle(ID3D11Device* dev);
@@ -28,7 +29,7 @@ namespace D3D_Primitives
 		XMFLOAT2 GetPosition();
 		float GetRadius();
 
-		void UpdateMatrixBuffers(ID3D11Device* dev);
+		void Update(ID3D11Device* dev);
 		void Render(ID3D11DeviceContext* con);
 
 	private:

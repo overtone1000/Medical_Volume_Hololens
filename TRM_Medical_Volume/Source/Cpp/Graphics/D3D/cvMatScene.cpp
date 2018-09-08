@@ -122,7 +122,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]), &(image_to_viewport.GetMatricesForCalculations()->transform));
 		LockEngine();
 		RenderFrame();
-		circ->UpdateMatrixBuffers(this->GetDevice());
+		circ->Update(this->GetDevice());
 		UnlockEngine();
 		break;
 	}
@@ -145,7 +145,7 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		circ->SetRadius(new_radius, &(image_to_viewport.GetMatricesForCalculations()->transform));
 		LockEngine();
 		RenderFrame();
-		circ->UpdateMatrixBuffers(this->GetDevice());
+		circ->Update(this->GetDevice());
 		UnlockEngine();
 	}
 	case WM_PAINT:

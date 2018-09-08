@@ -28,7 +28,6 @@ public:
 	bool Initialize(HWND main_window, HMENU id, WindowObject::WindowObject_Params initial_parameters);
 
 	void Update();
-	void UpdateMatrixBuffers();
 
 	void RenderFrame();
 

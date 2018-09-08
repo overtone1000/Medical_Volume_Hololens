@@ -108,14 +108,10 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 
 void ImageScene::Update()
 {
-}
-
-void ImageScene::UpdateMatrixBuffers()
-{
-	image_to_viewport.UpdateMatrixBuffers(this->GetDevice());
+	image_to_viewport.UpdateTransformBuffers(this->GetDevice());
 	if (circ)
 	{
-		circ->UpdateMatrixBuffers(this->GetDevice());
+		circ->Update(this->GetDevice());
 	}
 }
 
@@ -182,7 +178,7 @@ void ImageScene::Window_Resized(int left, int top, int width, int height)
 	
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	UpdateMatrixBuffers();
+	Update();
 	D3D_Control::Resize(port_left, port_top, port_width, port_height);
 	UnlockEngine();
 }
@@ -196,7 +192,7 @@ void ImageScene::Image_Resized(int width, int height)
 
 	LockEngine();
 	render_frame = true; //immediately notify the render loop that it'll have to render a frame so that it starts waiting on the mutex.
-	UpdateMatrixBuffers();
+	Update();
 	UpdateMeshes(); //only need to resize meshes when image is resized.
 	UnlockEngine();
 }
