@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ImageScene.h"
+#include <numeric>
 
 #include <opencv2/core.hpp>
 

@@ -191,7 +191,7 @@ void cvMatScene::MarkRegion()
 	//cv::Rect r(left,top,right-left,bottom-top);
 	//cv::Mat roi(mat(r)); //creates a pointer matrix "roi" to the original matrix "mat" defined by rectangle r
 
-	cv::Vec4b color = cv::Vec4b(255, 0, 0, 255);
+	std::vector<cv::Vec4b*> pixels;
 
 	float r_squared = pow(radius, 2);
 	for (int x = left; x <= right; x++)
@@ -203,11 +203,60 @@ void cvMatScene::MarkRegion()
 			float dist_squared = pow(x_comp, 2) + pow(y_comp, 2);
 			if (r_squared >= dist_squared)
 			{
-				mat.at<cv::Vec4b>(y,x) = color;
+				pixels.push_back(&(mat.at<cv::Vec4b>(y, x)));
 			}
 		}
 	}
 
+	if (false)
+	{
+		cv::Vec4b color = cv::Vec4b(255, 0, 0, 255);
+		for (auto it = pixels.begin(); it != pixels.end(); it++)
+		{
+			**it = color;
+		}
+	}
+
+	const int dimensions = 3;
+
+	//Calculate the sum of each element
+	unsigned long sum[dimensions];
+	ZeroMemory(sum, sizeof(sum));
+	for (auto it = pixels.begin(); it != pixels.end(); it++)
+	{
+		for (int n = 0; n < dimensions; n++)
+		{
+			sum[n] += (*it)->val[n];
+		}
+	}
+
+	//Calculate the mean of each element
+	double mean[dimensions];
+	ZeroMemory(mean, sizeof(mean));
+	for (int n = 0; n < dimensions; n++)
+	{
+		mean[n] = (double)sum[n] / (double)pixels.size();
+	}
+
+	//Calculate the standard deviation
+	double stddev_sum[dimensions];
+	ZeroMemory(stddev_sum, sizeof(stddev_sum));
+	for (auto it = pixels.begin(); it != pixels.end(); it++)
+	{
+		for (int n = 0; n < dimensions; n++)
+		{
+			stddev_sum[n] += pow((float)(**it)[n]-mean[n],2);
+		}
+	}
+	double stddev[4];
+	ZeroMemory(stddev, sizeof(stddev));
+	for (int n = 0; n < dimensions; n++)
+	{
+		stddev[n] = pow(stddev_sum[n] / (double)pixels.size(),0.5f);
+	}
+
+	TRM::Output::debug("Mean = " + TRM::Strings::tostring(mean[0]) + ", " + TRM::Strings::tostring(mean[1]) + ", " + TRM::Strings::tostring(mean[2]));
+	TRM::Output::debug("StdDev = " + TRM::Strings::tostring(stddev[0]) + ", " + TRM::Strings::tostring(stddev[1]) + ", " + TRM::Strings::tostring(stddev[2]));
 
 	UpdateTexture();
 	RenderFrame();
