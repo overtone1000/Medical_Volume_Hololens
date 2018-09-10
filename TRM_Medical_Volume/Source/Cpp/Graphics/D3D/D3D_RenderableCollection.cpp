@@ -1,6 +1,6 @@
 #include "D3D_RenderableCollection.h"
 
-void D3D_RenderableCollection::Add(D3D_Renderable * new_child)
+void D3D_RenderableCollection::AddChild(D3D_Renderable * new_child)
 {
 	children.insert(new_child);
 }

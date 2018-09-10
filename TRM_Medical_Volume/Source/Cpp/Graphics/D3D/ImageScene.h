@@ -37,6 +37,7 @@ public:
 
 	int ImageWidth();
 	int ImageHeight();
+	DXGI_FORMAT GetTextureFormat();
 	int WindowWidth();
 	int WindowHeight();
 
@@ -47,8 +48,8 @@ public:
 	void SetTextureResourceview(ID3D11ShaderResourceView ** new_resourceview, int image_width, int image_height);
 
 protected:
-	Spaces::Space image_to_window; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
-	Spaces::Space image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
+	Spatial::SpatialTransform image_to_window; //this is really for processing user input. Resulting pixel coordinates could be converted to image coordinates.
+	Spatial::ParentSpace image_to_viewport; //this one is really for the shader. Send image coordinates in the vertex buffer.
 	void CalculateMatrices();
 
 	std::thread render_thread;
@@ -93,3 +94,5 @@ protected:
 
 	D3D_RenderableCollection children;
 };
+
+

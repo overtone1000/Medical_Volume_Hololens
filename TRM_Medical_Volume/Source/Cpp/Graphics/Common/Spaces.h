@@ -7,14 +7,12 @@
 
 using namespace DirectX;
 
-namespace Spaces
+namespace Spatial
 {
 	struct SpatialTransform
 	{
-		//in this context:
-		//image space is 0,0 top left and width,height at bottom right
-		//window space is 0,0 top left and width,height at bottom right
-		//viewport space is -1,1 at top left and 1,-1 at bottom right
+		SpatialTransform();
+		SpatialTransform(XMMATRIX transform);
 		XMMATRIX transform;
 		XMMATRIX inverse;
 	};
@@ -42,6 +40,8 @@ namespace Spaces
 	protected:
 		ID3D11Buffer* matrices_buffer = nullptr;
 		TransformSet matrices;
+	private:
+		bool buffer_needs_updating = true;
 	};
 
 	class ParentSpace;
@@ -54,11 +54,15 @@ namespace Spaces
 	public:
 		bool SetTransform(XMMATRIX new_transform);
 		bool SetParentTransform(XMMATRIX new_parent_transform);
+	private:
+		bool CalculateTransform();
 	};
 
 	class ParentSpace : public Space
 	{
+	private:
 		std::set<ChildSpace*> children;
+	public:
 		void AddChild(ChildSpace* new_child);
 		void RemoveChild(ChildSpace* child_to_remove);
 		bool SetTransform(XMMATRIX new_transform);

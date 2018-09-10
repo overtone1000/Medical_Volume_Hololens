@@ -101,7 +101,8 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 
 void ImageScene::Update()
 {
-	image_to_viewport.UpdateTransformBuffers(this->GetDevice());
+	image_to_viewport.UpdateBuffer(this->GetDevice());
+	//No need to update image_to_window, this is for calculations only.
 	children.Update(this->GetDevice());
 }
 
@@ -192,6 +193,13 @@ int ImageScene::ImageWidth()
 int ImageScene::ImageHeight()
 {
 	return image_height;
+}
+
+DXGI_FORMAT ImageScene::GetTextureFormat()
+{
+	D3D11_SHADER_RESOURCE_VIEW_DESC desc;
+	(**texture_current_resourceview).GetDesc(&desc);
+	return desc.Format;
 }
 
 int ImageScene::WindowWidth()
@@ -319,8 +327,10 @@ void ImageScene::CalculateMatrices()
 
 	scale.y *= -1.0f;
 
-	image_to_viewport.CalculateMatrices_Scale_Translate(scale, displacement);
-	image_to_window.CalculateMatrices_Scale_Translate(XMFLOAT2(win_im_scale, win_im_scale), win_im_displacement);
+	XMMATRIX image_to_viewport_transform = Spatial::SpaceBuilders::Scale_Translate_2D(scale, displacement);
+	image_to_viewport.SetTransform(image_to_viewport_transform);
+	XMMATRIX image_to_window_transform = Spatial::SpaceBuilders::Scale_Translate_2D(XMFLOAT2(win_im_scale, win_im_scale), win_im_displacement);
+	image_to_window=Spatial::SpatialTransform(image_to_window_transform);
 }
 
 
@@ -390,7 +400,7 @@ LRESULT ImageScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		window_pos.m128_f32[0] = xPos;
 		window_pos.m128_f32[1] = yPos;
 
-		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.inverse);
 		TRM::Output::debug("Mouse position in image window " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
 
 

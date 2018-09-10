@@ -55,12 +55,6 @@ void D3D_Primitives::Circle::SetColor(XMFLOAT4 color, ID3D11Device* dev)
 	InitializeColorBuffer(dev);
 }
 
-void D3D_Primitives::Circle::SetUnderlyingTransform(XMMATRIX underlying_transform)
-{
-	this->underlying_transform = underlying_transform;
-	CalculateTransform();
-}
-
 XMFLOAT2 D3D_Primitives::Circle::GetPosition()
 {
 	return position;
@@ -73,21 +67,25 @@ float D3D_Primitives::Circle::GetRadius()
 
 void D3D_Primitives::Circle::Update(ID3D11Device * dev)
 {
-	transform.UpdateTransformBuffers(dev);
+	primitive_space.UpdateBuffer(dev);
 }
 
 void D3D_Primitives::Circle::Render(ID3D11DeviceContext * con)
 {
-	primline_shader.PushToContext(con);
-	con->VSSetConstantBuffers(0, 1, transform.GetMatricesForBuffer());
-	con->PSSetConstantBuffers(0, 1, &color_buf);
-	mesh.Render(con, 1);
+	if (enabled)
+	{
+		primline_shader.PushToContext(con);
+		con->VSSetConstantBuffers(0, 1, primitive_space.GetMatricesForBuffer());
+		con->PSSetConstantBuffers(0, 1, &color_buf);
+		mesh.Render(con, 1);
+	}
 }
 
 void D3D_Primitives::Circle::CalculateTransform()
 {
 	XMFLOAT2 scale = XMFLOAT2(radius,radius);
-	transform.CalculateMatrices_Transform_Scale_Translate(&underlying_transform, scale, position);
+	XMMATRIX child_transform = Spatial::SpaceBuilders::Scale_Translate_2D(scale, position);
+	primitive_space.SetTransform(child_transform);
 }
 
 void D3D_Primitives::Circle::InitializeMesh(ID3D11Device* dev)

@@ -24,8 +24,7 @@ namespace D3D_Primitives
 		void SetPosition(XMFLOAT2 pos);
 		void SetRadius(float rad);
 		void SetColor(XMFLOAT4 color, ID3D11Device* dev);
-		void SetUnderlyingTransform(XMMATRIX underlying_transform);
-
+		
 		XMFLOAT2 GetPosition();
 		float GetRadius();
 
@@ -33,7 +32,6 @@ namespace D3D_Primitives
 		void Render(ID3D11DeviceContext* con);
 
 	private:
-		XMMATRIX underlying_transform=XMMatrixIdentity();
 		void CalculateTransform();
 
 		XMFLOAT2 position = XMFLOAT2(0,0);
@@ -56,9 +54,9 @@ namespace D3D_Primitives
 		};
 		static_assert((sizeof(ColorBuffer) % 16) == 0, "Constant Buffer size must be 16-byte aligned");
 		ColorBuffer color_buf_data;
-		ID3D11Buffer* color_buf=nullptr;
+		ID3D11Buffer* color_buf = nullptr;
 
-		Spaces::Space transform;
+	public:
+		Spatial::ChildSpace primitive_space;
 	};
-	
-};
+}

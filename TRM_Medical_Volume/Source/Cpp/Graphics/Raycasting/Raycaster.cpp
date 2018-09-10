@@ -95,7 +95,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	current_address.counts[2] = (data->depth - 1);
 
 	current_address.slice_pitch = current_address.counts[0]*current_address.counts[1];
-	//Add this address to addresses_data
+	//AddChild this address to addresses_data
 	addresses_data.push_back(current_address);
 
 	for (unsigned int n = 0; n < current_address.counts[0]; n++)
@@ -125,7 +125,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 	current_skip.relative = (data->depth - 1);//The last one in skips is always the dimension-1. skips is one bigger than the counts because it accounts for the outsides
 	current_skip.absolute = current_skip.relative; //For the base layer, these are the same.
 	current_skips.push_back(current_skip);
-														 //Add these skips to skips_data
+														 //AddChild these skips to skips_data
 	skips_data.reserve(skips_data.size() + current_skips.size());
 	for (auto i = current_skips.begin(); i != current_skips.end(); i++)
 	{
@@ -193,7 +193,7 @@ void Raycaster::addminmaxlevel_from_volumedata(Data_3D<float>* data, unsigned in
 						}
 					}
 				}
-				//Add the current minmax to the vector
+				//AddChild the current minmax to the vector
 				minmax_data.push_back(current_minmax);
 			}
 		}
@@ -221,7 +221,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 
 	current_address.slice_pitch = current_address.counts[0]*current_address.counts[1];
 
-	//Add this address to addresses_data
+	//AddChild this address to addresses_data
 	addresses_data.push_back(current_address);
 
 	unsigned int last_level_index = addresses_data.size() - 2;
@@ -256,7 +256,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 	current_skip.absolute = get_skip(last_level_index, 2, current_skip.relative).absolute;
 	current_skips.push_back(current_skip);
 
-												   //Add these skips to skips_data
+												   //AddChild these skips to skips_data
 	skips_data.reserve(skips_data.size() + current_skips.size());
 	for (auto i = current_skips.begin(); i != current_skips.end(); i++)
 	{
@@ -333,7 +333,7 @@ void Raycaster::addminmaxlevel_from_minmaxlevel()
 						}
 					}
 				}
-				//Add the current minmax to the vector
+				//AddChild the current minmax to the vector
 				minmax_data.push_back(current_minmax);
 			}
 		}

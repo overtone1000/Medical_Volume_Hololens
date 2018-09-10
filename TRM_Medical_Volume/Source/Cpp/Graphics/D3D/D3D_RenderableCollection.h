@@ -10,7 +10,7 @@ private:
 	std::set<D3D_Renderable*> children;
 
 public:
-	void Add(D3D_Renderable* new_child);
+	void AddChild(D3D_Renderable* new_child);
 	void Remove(D3D_Renderable* child_to_remove);
 
 	void Update(ID3D11Device* device);

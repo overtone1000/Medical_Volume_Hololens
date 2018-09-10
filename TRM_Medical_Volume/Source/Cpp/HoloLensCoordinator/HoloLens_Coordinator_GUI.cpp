@@ -33,24 +33,21 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		DeleteMenu(top, 0, MF_BYPOSITION);
 	}
 
-	//Add menu bar items
+	//AddChild menu bar items
 	video = CreateMenu();
-
 	AppendMenuW(top, MF_POPUP, (UINT_PTR)video, L"Video");
-
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_device_parent.menu, L"Device");
-
 	AppendMenuW(video, MF_POPUP, (UINT_PTR)mi_stream_parent.menu, L"Stream");
-
 	AppendMenuW(video, MF_SEPARATOR, NULL, NULL);
-
 	AppendMenuW(video, MF_UNCHECKED, PAUSE_STREAM, L"Pause");
-
 	AppendMenuW(video, MF_SEPARATOR, NULL, NULL);
-
 	AppendMenuW(video, MF_UNCHECKED, SAVE_TO_FILE, L"Save to File");
-
 	AppendMenuW(video, MF_UNCHECKED, LOAD_FROM_FILE, L"Load from File");
+
+	interaction = CreateMenu();
+	AppendMenuW(top, MF_POPUP, (UINT_PTR)interaction, L"Interaction");
+	AppendMenuW(interaction, MF_UNCHECKED, PLACE_ROI, L"Region of Interest");
+	AppendMenuW(interaction, MF_UNCHECKED, CHANGE_THRESHOLD, L"Change Thresohold");
 
 
 	INITCOMMONCONTROLSEX  ccinit;
@@ -136,7 +133,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		// and subitem members of the structure are valid.
 		lvc.mask = LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM;
 
-		// Add the columns.
+		// AddChild the columns.
 		std::vector<std::wstring> columns;
 		columns.push_back(L"Resolution");
 		columns.push_back(L"Format");
@@ -389,13 +386,20 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 			scene_raw.UnlockEngine();
 
 			image_for_manipulation = scene_raw.GetMat()->clone();
-			*(scene_manipulated.GetMat()) = ManipulateImage();
-			scene_manipulated.LockEngine();
-			scene_manipulated.UpdateTexture();
-			scene_manipulated.RenderFrame();
-			scene_manipulated.UnlockEngine();
+
+			StartManipulation();
+			image_available_for_manipulation = true;
 			
 			break;
+		}
+		case PLACE_ROI:
+		{
+			scene_raw.PlaceCircularROI();
+			break;
+		}
+		case CHANGE_THRESHOLD:
+		{
+			scene_manipulated.SendMessagesToHandler(this);
 		}
 		default:
 			if (mi_device_parent.Contains_wmId(wmId))
@@ -465,6 +469,52 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 	}
 	
 	return 0;
+}
+
+LRESULT HoloLens_Coordinator_GUI::ProcessChildMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+{
+	switch (msg)
+	{
+	case WM_LBUTTONDOWN:
+	{
+		drag_initialized = true;
+		last_mouse_drag_pos[0] = GET_X_LPARAM(lParam);
+		last_mouse_drag_pos[1] = GET_Y_LPARAM(lParam);
+		break;
+	}
+	case WM_LBUTTONUP:
+	{
+		drag_initialized = false;
+		break;
+	}
+	case WM_MOUSEMOVE:
+	{
+		if (drag_initialized)
+		{
+			int this_mouse_drag_pos[2] = {GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
+			int delta[2] =
+			{
+				this_mouse_drag_pos[0] - last_mouse_drag_pos[0],
+				this_mouse_drag_pos[1] - last_mouse_drag_pos[1]
+			};
+
+			if (wParam & MK_LBUTTON)
+			{
+				coef += delta[0] * 0.05;
+			}
+
+			last_mouse_drag_pos[0] = this_mouse_drag_pos[0];
+			last_mouse_drag_pos[1] = this_mouse_drag_pos[1];
+
+			coef = std::max(coef, 0.0f);
+
+			image_available_for_manipulation = true;
+		}
+		break;
+	}
+	}
+
+	return DefSubclassProc(hWnd, msg, wParam, lParam);
 }
 
 void HoloLens_Coordinator_GUI::Update()
@@ -597,11 +647,12 @@ void HoloLens_Coordinator_GUI::ManipulationLoop()
 	TRM::Output::debug("Starting manipulation.");
 
 	*(scene_manipulated.GetMat()) = scene_raw.GetMat()->clone();
-	scene_manipulated.ResizeTexture(mfg.GetImageWidth(), mfg.GetImageHeight(), mfg.Uncompressed_DXGI_Format);
+	//scene_manipulated.ResizeTexture(mfg.GetImageWidth(), mfg.GetImageHeight(), mfg.Uncompressed_DXGI_Format);
+	scene_manipulated.ResizeTexture(scene_raw.ImageWidth(), scene_raw.ImageHeight(), scene_raw.GetTextureFormat());
 
 	TRM::Output::debug("Starting manipulation loop.");
 	//int loopcount = 0;
-	while (continue_acquisition)
+	while (continue_manipulation)
 	{
 		//TRM::Output::debug("Continuing.");
 		if (image_available_for_manipulation)
@@ -690,22 +741,30 @@ cv::Mat HoloLens_Coordinator_GUI::ManipulateImage()
 		*/
 
 		cv::Mat binary_mask;
-		cv::inRange(initial_image, cv::Scalar(nonred_low, nonred_low, red_low, 0), cv::Scalar(nonred_high, nonred_high, red_high, 255), binary_mask);
 
+		cv::Scalar low_boundary = mean - std_dev*coef;
+		cv::Scalar high_boundary = mean + std_dev*coef;
+		low_boundary[3] = 0;
+		high_boundary[3] = 255;
+
+		cv::inRange(initial_image, 
+			low_boundary,
+			high_boundary,
+			binary_mask);
+
+		//Keypoint Detection. This will probably be used later once masking has been refined.
+		/*
 		std::vector<cv::KeyPoint> keypoints;
 		detector->detect(binary_mask, keypoints);
 
-		cv::drawKeypoints(
-			binary_mask,
-			keypoints,
-			manipulated_image,
-			cv::Scalar(0, 255, 0, 255),
-			cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
+		cv::drawKeypoints(binary_mask, keypoints, manipulated_image, cv::Scalar(0, 255, 0, 255), cv::DrawMatchesFlags::DRAW_RICH_KEYPOINTS);
 
-		//cv::cvtColor(manipulated_image, manipulated_image, cv::COLOR_RGB2BGRA);
 		cv::cvtColor(manipulated_image, manipulated_image, CV_8U, 4);
-
 		manipulated_image = initial_image + manipulated_image;
+		*/
+
+		manipulated_image = cv::Mat::zeros(manipulated_image.size(), manipulated_image.type());
+		initial_image.copyTo(manipulated_image, binary_mask);
 
 		//Convert the binary mask to grayscale for bitwise operations
 		//cv::cvtColor(binary_mask, binary_mask, cv::COLOR_GRAY2BGRA);

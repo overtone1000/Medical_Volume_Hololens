@@ -26,10 +26,12 @@
 #define LOAD_FROM_FILE 205
 #define IMAGE_SCENE 206
 #define PAUSE_STREAM 207
+#define PLACE_ROI 208
+#define CHANGE_THRESHOLD 209
 
 #define DEVICE_ID_START 1001 //Start numbering for devices and streams at 1001.
 
-class HoloLens_Coordinator_GUI : public HoloLens_Coordinator
+class HoloLens_Coordinator_GUI : public HoloLens_Coordinator, protected cvMatScene::WMHandler
 {
 
 protected:
@@ -52,6 +54,7 @@ protected:
 	HMENU video;
 	MenuParent mi_device_parent;
 	MenuParent mi_stream_parent;
+	HMENU interaction;
 
 	bool stream_paused = false;
 
@@ -84,6 +87,8 @@ public:
 
 	bool Initialize(HWND main_window);
 	LRESULT HandleWM(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
+	LRESULT ProcessChildMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
 	void Update();
 	void Repaint();
 	void Resize(int width, int height);
@@ -114,14 +119,14 @@ private:
 	std::thread image_thread;
 	std::thread manipulation_thread;
 
+	bool drag_initialized = false;
+	int last_mouse_drag_pos[2];
+
 	//std::vector<unsigned char> image_data;
 	//cv::Mat initial_image;
 	//cv::Mat manipulated_image;
 	cv::Ptr<cv::SimpleBlobDetector> detector;
-	int red_low = 125;
-	int red_high = 255;
-	int nonred_low = 0;
-	int nonred_high = 150;
-
-
+	cv::Scalar mean = cv::Scalar(184.093, 132.92, 223.653); //cv::Scalar(0, 0, 125, 0); //BGRA
+	cv::Scalar std_dev = cv::Scalar(7.36871, 9.34917, 7.3221); //cv::Scalar(150,150,255,255); //BGRA
+	float coef = 1.0f;
 };

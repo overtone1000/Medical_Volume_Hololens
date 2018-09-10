@@ -31,37 +31,11 @@ bool cvMatScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 	}
 	
 	circ = new D3D_Primitives::Circle(this->GetDevice());
-	children.Add(circ);
-	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
-	
-	LockEngine();
-	RenderFrame();
-	circ->Update(this->GetDevice());
-	UnlockEngine();
+	circ->Disable();
+	children.AddChild(circ); //Make the circle a child of the renderable collection
+	image_to_viewport.AddChild(&(circ->primitive_space)); //Also make the circle a child of the parent space
 
 	return true;
-}
-
-void cvMatScene::Window_Resized(int left, int top, int width, int height)
-{
-	ImageScene::Window_Resized(left, top, width, height);
-	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
-
-	LockEngine();
-	RenderFrame();
-	circ->Update(this->GetDevice());
-	UnlockEngine();
-}
-
-void cvMatScene::Image_Resized(int width, int height)
-{
-	ImageScene::Image_Resized(width,height);
-	circ->SetUnderlyingTransform(image_to_viewport.GetMatricesForCalculations()->transform);
-
-	LockEngine();
-	RenderFrame();
-	circ->Update(this->GetDevice());
-	UnlockEngine();
 }
 
 void cvMatScene::UpdateTexture()
@@ -143,34 +117,53 @@ void cvMatScene::ResizeTexture(unsigned int width, unsigned int height, DXGI_FOR
 
 LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+	if (imode == SendWM_To_Handler)
+	{
+		return handler->ProcessChildMessage(hWnd, msg, wParam, lParam);
+	}
 	switch (msg)
 	{
 	case WM_LBUTTONDOWN:
 	{
-		MarkRegion();
+		break;
 	}
 	case WM_LBUTTONUP:
-		TRM::Output::debug("Static control left button up.");
-		break;
+	{
+		switch (imode)
+		{
+		case PlacingCircularROI:
+		{
+			MarkRegion();
+			imode = None;
+		}
+		}
+	}
 	case WM_MOUSEMOVE:
 	{
 		int xPos = GET_X_LPARAM(lParam);
 		int yPos = GET_Y_LPARAM(lParam);
-		TRM::Output::debug("Mouse position in static window " + TRM::Strings::tostring(xPos) + "x" + TRM::Strings::tostring(yPos));
 
-		XMVECTOR window_pos = XMVectorZero();
+		XMVECTOR window_pos;
 		window_pos.m128_f32[0] = xPos;
 		window_pos.m128_f32[1] = yPos;
+		window_pos.m128_f32[2] = 0.0f;
+		window_pos.m128_f32[3] = 1.0f;
 
-		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.GetMatricesForCalculations()->inverse);
-		TRM::Output::debug("Mouse position in image " + TRM::Strings::tostring(image_pos.m128_f32[0]) + "x" + TRM::Strings::tostring(image_pos.m128_f32[1]));
+		XMVECTOR image_pos = DirectX::XMVector2Transform(window_pos, image_to_window.inverse);
 
-		circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]));
-		LockEngine();
-		RenderFrame();
-		circ->Update(this->GetDevice());
-		UnlockEngine();
-		break;
+		switch (imode)
+		{
+		case PlacingCircularROI:
+		{
+			circ->SetPosition(XMFLOAT2(image_pos.m128_f32[0], image_pos.m128_f32[1]));
+			LockEngine();
+			RenderFrame();
+			circ->Update(this->GetDevice());
+			UnlockEngine();
+			break;
+		}
+		}
+		
 	}
 	case WM_MOUSEWHEEL:
 	{
@@ -212,6 +205,18 @@ LRESULT cvMatScene::ProcessWindowsMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 cv::Mat * cvMatScene::GetMat()
 {
 	return &mat;
+}
+
+void cvMatScene::PlaceCircularROI()
+{
+	this->imode = PlacingCircularROI;
+	circ->Enable();
+}
+
+void cvMatScene::SendMessagesToHandler(WMHandler* handler)
+{
+	this->imode = SendWM_To_Handler;
+	this->handler = handler;
 }
 
 void cvMatScene::MarkRegion()
