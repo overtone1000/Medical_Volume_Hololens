@@ -148,8 +148,8 @@ void ImageStream::Render(ID3D11DeviceContext * deviceContext, HolographicCameraP
 	//t_shader.PushToContext(deviceContext);
 	//mesh_image.Render(deviceContext, 2);
 	
-	deviceContext->PSSetShaderResources(0, 1, &(nv12_resources.srv_NV12_luma));
-	deviceContext->PSSetShaderResources(1, 1, &(nv12_resources.srv_NV12_chroma));
+	deviceContext->PSSetShaderResources(0, 1, &(nv12_resources.srv_luma));
+	deviceContext->PSSetShaderResources(1, 1, &(nv12_resources.srv_chroma));
 	//TRM::Output::debug("Rendering NV12 texture.");
 	tNV12_shader_hl.PushToContext(deviceContext);
 	mesh_image.Render(deviceContext, 2);
@@ -1301,9 +1301,9 @@ bool ImageStream::ProcessH264Output()
 
 		if (valid_image_acquired)
 		{
-			nv12_resources.image_data_buffer_mutex_NV12.lock();
-			success = MF_Functions::sample_to_array_uncompressedgeneric(&(nv12_resources.imagedata_NV12), pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
-			nv12_resources.image_data_buffer_mutex_NV12.unlock();
+			nv12_resources.image_data_mutex.lock();
+			success = MF_Functions::sample_to_array_uncompressedgeneric(&(nv12_resources.image_data), pNV12data.pSample, MFVideoFormat_NV12, image_width, image_height);
+			nv12_resources.image_data_mutex.unlock();
 
 			if (!success)
 			{
