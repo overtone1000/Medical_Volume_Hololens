@@ -28,6 +28,7 @@
 #define PAUSE_STREAM 207
 #define PLACE_ROI 208
 #define CHANGE_THRESHOLD 209
+#define ENABLE_MANIPULATION 210
 
 #define DEVICE_ID_START 1001 //Start numbering for devices and streams at 1001.
 
@@ -56,7 +57,10 @@ protected:
 	MenuParent mi_stream_parent;
 	HMENU interaction;
 
+	HMENU manipulation;
+
 	bool stream_paused = false;
+	bool manipulation_enabled = false;
 
 	Control connect_button;
 	Control IP_box;
@@ -103,7 +107,10 @@ private:
 public:
 	void StartImageAcquisition();
 	void StartManipulation();
+	void StopManipulation();
+
 	void StartImageStream();
+	void StopImageStream();
 
 private:
 
@@ -118,6 +125,7 @@ private:
 
 	std::thread image_thread;
 	std::thread manipulation_thread;
+	std::thread stream_thread;
 
 	bool drag_initialized = false;
 	int last_mouse_drag_pos[2];

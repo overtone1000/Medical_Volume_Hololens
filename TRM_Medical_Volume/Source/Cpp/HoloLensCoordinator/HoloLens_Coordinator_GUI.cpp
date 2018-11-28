@@ -49,6 +49,9 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	AppendMenuW(interaction, MF_UNCHECKED, PLACE_ROI, L"Region of Interest");
 	AppendMenuW(interaction, MF_UNCHECKED, CHANGE_THRESHOLD, L"Change Thresohold");
 
+	manipulation = CreateMenu();
+	AppendMenuW(top, MF_POPUP, (UINT_PTR)manipulation, L"Manipulation");//
+	AppendMenuW(manipulation, MF_UNCHECKED, ENABLE_MANIPULATION, L"Enabled");
 
 	INITCOMMONCONTROLSEX  ccinit;
 	ccinit.dwICC = ICC_INTERNET_CLASSES | ICC_LISTVIEW_CLASSES;
@@ -400,6 +403,36 @@ LRESULT HoloLens_Coordinator_GUI::HandleWM(HWND hWnd, UINT message, WPARAM wPara
 		case CHANGE_THRESHOLD:
 		{
 			scene_manipulated.SendMessagesToHandler(this);
+			break;
+		}
+		case ENABLE_MANIPULATION:
+		{
+			manipulation_enabled = !manipulation_enabled;
+
+			MENUITEMINFOW info;
+			ZeroMemory(&info, sizeof(info));
+			info.cbSize = sizeof(MENUITEMINFOW);
+			info.fMask = MIIM_STATE;
+
+			if (manipulation_enabled)
+			{
+				TRM::Output::debug("Stopping image manipulation.");
+				info.fState = MFS_CHECKED;
+				StartManipulation();
+			}
+			else
+			{
+				TRM::Output::debug("Starting image manipulation.");
+				info.fState = MFS_UNCHECKED;
+				StopManipulation();
+			}
+
+			bool result = SetMenuItemInfoW(manipulation, ENABLE_MANIPULATION, false, &info);
+			if (!result)
+			{
+				TRM::Output::debug(TRM::Strings::tohex(GetLastError()));
+			}
+			break;
 		}
 		default:
 			if (mi_device_parent.Contains_wmId(wmId))
@@ -599,7 +632,8 @@ void HoloLens_Coordinator_GUI::AcquisitionLoop()
 	*(scene_raw.GetMat()) = cv::Mat(mfg.GetImageHeight(), mfg.GetImageWidth(), CV_8UC4, cv::Scalar(0, 0, 0, 255));
 	image_for_manipulation = scene_raw.GetMat()->clone();
 	image_available_for_manipulation = false;
-	StartManipulation();
+	
+	//StartManipulation();
 
 	TRM::Output::debug("Starting acquisition loop.");
 	//int loopcount = 0;
@@ -697,6 +731,11 @@ void HoloLens_Coordinator_GUI::StartManipulation()
 	manipulation_thread = std::thread(&HoloLens_Coordinator_GUI::ManipulationLoop, this);
 }
 
+void HoloLens_Coordinator_GUI::StopManipulation()
+{
+	continue_manipulation = false;
+}
+
 void HoloLens_Coordinator_GUI::StartImageStream()
 {
 	DWORD CurAddress;
@@ -714,6 +753,15 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 		TRM::Strings::tostring(IPPart2) + '.' +
 		TRM::Strings::tostring(IPPart3) + '.' +
 		TRM::Strings::tostring(IPPart4);
+
+	continue_stream = false;
+	if (stream_thread.joinable())
+	{
+		stream_thread.join();
+	}
+
+	continue_stream = true;
+	stream_thread = std::thread(&HoloLens_Coordinator_GUI::StreamImage_Loop, this, IP_as_string);
 }
 
 cv::Mat HoloLens_Coordinator_GUI::ManipulateImage()
