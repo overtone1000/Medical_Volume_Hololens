@@ -11,6 +11,7 @@ HoloLens_Coordinator_GUI::~HoloLens_Coordinator_GUI()
 bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 {
 	this->main_window = application_main_window;
+	this->LoadState();
 
 	LOGFONTW font_params;
 	ZeroMemory(&font_params, sizeof(font_params));
@@ -233,7 +234,11 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 			return false;
 		}
 		SendMessage(IP_box.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
-		LPARAM ip_initial MAKEIPADDRESS(192, 168, 1, 30);
+		LPARAM ip_initial MAKEIPADDRESS(
+			state.IP_address[0],
+			state.IP_address[1],
+			state.IP_address[2],
+			state.IP_address[3]);
 		SendMessage(IP_box.Handle(), IPM_SETADDRESS, 0, ip_initial);
 	}
 
@@ -744,16 +749,18 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 	LRESULT SM = SendMessage(IP_box.Handle(), IPM_GETADDRESS, 0,
 		(LPARAM)(LPDWORD)&CurAddress);
 
-	int IPPart1 = FIRST_IPADDRESS((LPARAM)CurAddress);
-	int IPPart2 = SECOND_IPADDRESS((LPARAM)CurAddress);
-	int IPPart3 = THIRD_IPADDRESS((LPARAM)CurAddress);
-	int IPPart4 = FOURTH_IPADDRESS((LPARAM)CurAddress);
+	state.IP_address[0] = FIRST_IPADDRESS((LPARAM)CurAddress);
+	state.IP_address[1] = SECOND_IPADDRESS((LPARAM)CurAddress);
+	state.IP_address[2] = THIRD_IPADDRESS((LPARAM)CurAddress);
+	state.IP_address[3] = FOURTH_IPADDRESS((LPARAM)CurAddress);
+
+	SaveState();
 
 	std::string IP_as_string =
-		TRM::Strings::tostring(IPPart1) + '.' +
-		TRM::Strings::tostring(IPPart2) + '.' +
-		TRM::Strings::tostring(IPPart3) + '.' +
-		TRM::Strings::tostring(IPPart4);
+		TRM::Strings::tostring(state.IP_address[0]) + '.' +
+		TRM::Strings::tostring(state.IP_address[1]) + '.' +
+		TRM::Strings::tostring(state.IP_address[2]) + '.' +
+		TRM::Strings::tostring(state.IP_address[3]);
 
 	continue_stream = false;
 	if (stream_thread.joinable())
@@ -772,35 +779,71 @@ void HoloLens_Coordinator_GUI::StopImageStream()
 }
 
 
+void HoloLens_Coordinator_GUI::SaveState()
+{
+	std::ofstream file;
+
+	//Delete the file if it exists
+	if (TRM::FileSystem::fileexists(statefile.c_str()))
+	{
+		std::remove(statefile.c_str());
+	}
+
+	//Open in binary mode (no character type processing such as newline)
+	file.open(statefile, std::ios::binary);
+
+	file.write((char*)&state, sizeof(state));
+
+	//Close when finished
+	file.close();
+}
+
+void HoloLens_Coordinator_GUI::LoadState()
+{
+	std::ifstream file;
+
+	//Delete the file if it exists
+	if (TRM::FileSystem::fileexists(statefile.c_str()))
+	{
+		//Open in binary mode (no character type processing such as newline)
+		file.open(statefile, std::ios::binary);
+
+		file.read((char*)&state, sizeof(state));
+
+		//Close when finished
+		file.close();
+	}
+}
+
 void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
 {
-	int current_n = 0;
-	int current_color = 0;
+	//int current_n = 0;
+	//int current_color = 0;
 
-	bool continue_loop = true;
+	//bool continue_loop = true;
 	bool initialize_TCP = true;
-	bool image_grab_successful;
+	//bool image_grab_successful;
 
-	int target_millis_between_frames = 1000 / mfg.GetMaxFrameRate();
-	if (target_millis_between_frames > 100)
-	{
-		target_millis_between_frames = 100;
-	}
-	TRM::Time::stopwatch sw_total;
-	sw_total.start();
+	//int target_millis_between_frames = 1000 / mfg.GetMaxFrameRate();
+	//if (target_millis_between_frames > 100)
+	//{
+	//	target_millis_between_frames = 100;
+	//}
+	//TRM::Time::stopwatch sw_total;
+	//sw_total.start();
 
-	TRM::Time::stopwatch sw_image_grab;
-	TRM::Time::stopwatch sw_tcp;
-	TRM::Time::stopwatch sw_idle;
+	//TRM::Time::stopwatch sw_image_grab;
+	//TRM::Time::stopwatch sw_tcp;
+	//TRM::Time::stopwatch sw_idle;
 
-	int this_millis_between_frames;
+	//int this_millis_between_frames;
 
 	TCP::CommandHeader ch;
 
-	TRM::Time::stopwatch sw_message;
-	sw_message.start();
-	int message_millis = 5000;
-	int framecount = 0;
+	//TRM::Time::stopwatch sw_message;
+	//sw_message.start();
+	//int message_millis = 5000;
+	//int framecount = 0;
 
 	//Fix IP address in case it came across as a URL
 	if (IP_address.substr(0, 7) == "http://")
@@ -814,7 +857,7 @@ void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
 
 	//int bytes_per_frame=0;
 
-	while (continue_loop)
+	while (continue_stream)
 	{
 		if (initialize_TCP)
 		{
@@ -864,11 +907,11 @@ void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
 
 		else // if sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
 		{
-			sw_idle.stop();
+			//sw_idle.stop();
 
 			//Save elapsed and reset sw_total to start counting time against the next iteration
-			this_millis_between_frames = sw_total.elapsed();
-			sw_total.reset();
+			//this_millis_between_frames = sw_total.elapsed();
+			//sw_total.reset();
 
 			if (mfg.New_Asynchronous_Image_Available())
 			{
@@ -880,12 +923,12 @@ void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
 
 				ch.command_length = thisimage.length;
 
-				sw_image_grab.stop();
+				//sw_image_grab.stop();
 
-				framecount++;
+				//framecount++;
 
-				sw_tcp.start();
-				//initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
+				//sw_tcp.start();
+				
 				if (!tcp_connection_good)
 				{
 					initialize_TCP = true;
@@ -894,24 +937,24 @@ void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
 				{
 					udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
 				}
-				sw_tcp.stop();
+				//sw_tcp.stop();
 
-				int messagetime = sw_message.elapsed();
-				if (messagetime > message_millis)
-				{
-					//Console output was slowing down TCP comm, so moved to another thread.
-					Async_TCP_Output(framecount, thisimage.length * 8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+				//int messagetime = sw_message.elapsed();
+				//if (messagetime > message_millis)
+				//{
+				//	//Console output was slowing down TCP comm, so moved to another thread.
+				//	Async_TCP_Output(framecount, thisimage.length * 8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
 
-					sw_message.reset();
-					sw_image_grab.reset();
-					sw_tcp.reset();
-					sw_idle.reset();
-					framecount = 0;
-				}
+				//	sw_message.reset();
+				//	sw_image_grab.reset();
+				//	sw_tcp.reset();
+				//	sw_idle.reset();
+				//	framecount = 0;
+				//}
 			}
 			else
 			{
-				sw_image_grab.start();
+				//sw_image_grab.start();
 			}
 		}
 	}

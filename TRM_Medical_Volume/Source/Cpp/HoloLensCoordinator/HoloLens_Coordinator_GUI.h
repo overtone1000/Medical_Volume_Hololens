@@ -7,6 +7,8 @@
 #include "..\Graphics\D3D\cvMatScene.h"
 #include "..\Graphics\D3D\D3D_Control.h"
 
+#include <fstream>
+
 #include <CommCtrl.h> //for IP Address Control
 #pragma comment(lib, "Comctl32.lib") //for IP Address Control
 #include <wingdi.h> //for SetBkMode function
@@ -113,6 +115,14 @@ public:
 	void StopImageStream();
 
 private:
+	struct CoordinatorState
+	{
+		int IP_address[4] = { 192,168,1,30 };
+	};
+	CoordinatorState state;
+	const std::string statefile = "state.bin";
+	void SaveState();
+	void LoadState();
 
 	void StreamLoop2(std::string IP_address);
 	cv::Mat ManipulateImage();
