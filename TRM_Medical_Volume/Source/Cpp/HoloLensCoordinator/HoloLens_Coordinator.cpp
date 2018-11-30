@@ -120,7 +120,7 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 		{
 			tcp_client.CloseConnections();
 			udp_client.CloseConnections();
-			
+
 			tcp_client.StartTCPClient(IP_address, ImageStream_TCPConstants::TCP_Port);
 
 			ch.command = ImageStream_TCPConstants::Commands::handshake;
@@ -128,8 +128,8 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 			bool initialization_success = false;
 			initialization_success = tcp_client.SendToServer(ch, nullptr);
 
-			if (initialization_success) 
-			{ 
+			if (initialization_success)
+			{
 				mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
 
 				ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
@@ -158,7 +158,7 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 					break;
 				}
 
-				initialize_TCP = false; 
+				initialize_TCP = false;
 			}
 		}
 
@@ -179,7 +179,7 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 				sw_image_grab.stop();
 
 				framecount++;
-				
+
 				sw_tcp.start();
 				//initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
 				if (!tcp_connection_good)
@@ -191,7 +191,7 @@ int HoloLens_Coordinator::StreamImage_Loop(std::string IP_address)
 					udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
 				}
 				sw_tcp.stop();
-				
+
 				int messagetime = sw_message.elapsed();
 				if (messagetime > message_millis)
 				{

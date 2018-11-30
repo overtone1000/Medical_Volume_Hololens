@@ -636,18 +636,26 @@ void HoloLens_Coordinator_GUI::AcquisitionLoop()
 	//StartManipulation();
 
 	TRM::Output::debug("Starting acquisition loop.");
-	//int loopcount = 0;
+	
+	
 	while (continue_acquisition)
 	{
-		//TRM::Output::debug("Continuing.");
-		if (mfg.New_Asynchronous_Image_Available())
+	
+		if (!(continue_stream && tcp_connection_good))//In this case, this loop should tell the image grabber when to acquire the next image
 		{
-			//TRM::Output::debug("Image available.");
-			std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
-			
-			//memcpy(image_data.data(), raw_image->data(), raw_image->size());
+			if (mfg.New_Asynchronous_Image_Available())
+			{
+				image_ready_for_display = true; //it should also tell itself an image is ready for display, which is handled below.
+				std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
+				memcpy(scene_raw.GetMat()->data, raw_image->data(), raw_image->size());
 
-			memcpy(scene_raw.GetMat()->data, raw_image->data(), raw_image->size());
+				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
+			}
+		}
+
+		if (image_ready_for_display)
+		{
+			image_ready_for_display = false;
 
 			if (!image_available_for_manipulation)
 			{
@@ -659,13 +667,6 @@ void HoloLens_Coordinator_GUI::AcquisitionLoop()
 			scene_raw.UpdateTexture();
 			scene_raw.RenderFrame();
 			scene_raw.UnlockEngine();
-
-			MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
-			//TRM::Output::debug("Image acquired.");
-		}
-		else
-		{
-			std::this_thread::yield();
 		}
 	}
 
@@ -761,8 +762,161 @@ void HoloLens_Coordinator_GUI::StartImageStream()
 	}
 
 	continue_stream = true;
-	stream_thread = std::thread(&HoloLens_Coordinator_GUI::StreamImage_Loop, this, IP_as_string);
+	//StreamImage_Loop
+	stream_thread = std::thread(&HoloLens_Coordinator_GUI::StreamLoop2, this, IP_as_string); //TODO Can't just use this function as is. They both pull images from mfg using GetCurrentImageDataAndAcquireNext. Need to modify the existing function.
 }
+
+void HoloLens_Coordinator_GUI::StopImageStream()
+{
+	continue_stream = false;
+}
+
+
+void HoloLens_Coordinator_GUI::StreamLoop2(std::string IP_address)
+{
+	int current_n = 0;
+	int current_color = 0;
+
+	bool continue_loop = true;
+	bool initialize_TCP = true;
+	bool image_grab_successful;
+
+	int target_millis_between_frames = 1000 / mfg.GetMaxFrameRate();
+	if (target_millis_between_frames > 100)
+	{
+		target_millis_between_frames = 100;
+	}
+	TRM::Time::stopwatch sw_total;
+	sw_total.start();
+
+	TRM::Time::stopwatch sw_image_grab;
+	TRM::Time::stopwatch sw_tcp;
+	TRM::Time::stopwatch sw_idle;
+
+	int this_millis_between_frames;
+
+	TCP::CommandHeader ch;
+
+	TRM::Time::stopwatch sw_message;
+	sw_message.start();
+	int message_millis = 5000;
+	int framecount = 0;
+
+	//Fix IP address in case it came across as a URL
+	if (IP_address.substr(0, 7) == "http://")
+	{
+		IP_address = IP_address.substr(7, IP_address.length() - 7);
+	}
+	if (IP_address.substr(IP_address.length() - 1, 1) == "/")
+	{
+		IP_address = IP_address.substr(0, IP_address.length() - 1);
+	}
+
+	//int bytes_per_frame=0;
+
+	while (continue_loop)
+	{
+		if (initialize_TCP)
+		{
+			tcp_client.CloseConnections();
+			udp_client.CloseConnections();
+
+			tcp_client.StartTCPClient(IP_address, ImageStream_TCPConstants::TCP_Port);
+
+			ch.command = ImageStream_TCPConstants::Commands::handshake;
+			ch.command_length = 0;
+			bool initialization_success = false;
+			initialization_success = tcp_client.SendToServer(ch, nullptr);
+
+			if (initialization_success)
+			{
+				mfg.Start_Asynchronous_Acquisition(user_selected_output_format);
+
+				ch.command = ImageStream_TCPConstants::Commands::set_image_parameters;
+				std::vector<int> param_data(2);
+				ch.command_length = sizeof(int)*param_data.size();
+				param_data[0] = mfg.GetResizedImageWidth();
+				param_data[1] = mfg.GetResizedImageHeight();
+				tcp_client.SendToServer(ch, (char*)param_data.data());
+
+				asynchronous_maintain(&tcp_client);
+				udp_client.StartUDPSender(IP_address, ImageStream_TCPConstants::UDP_Port);
+
+				switch (user_selected_output_format)
+				{
+				case MF_Grabber::ImageStream_OutputFormat::NV12:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataNV12;
+					break;
+				case MF_Grabber::ImageStream_OutputFormat::H264:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataH264;
+					break;
+				case MF_Grabber::ImageStream_OutputFormat::MJPG:
+					ch.command = ImageStream_TCPConstants::Commands::update_image_dataMJPG;
+					break;
+				default:
+					return;
+					break;
+				}
+
+				initialize_TCP = false;
+			}
+		}
+
+		else // if sw_total.elapsed() >= target_millis_between_frames) //Should NOT throttle framerate this way.
+		{
+			sw_idle.stop();
+
+			//Save elapsed and reset sw_total to start counting time against the next iteration
+			this_millis_between_frames = sw_total.elapsed();
+			sw_total.reset();
+
+			if (mfg.New_Asynchronous_Image_Available())
+			{
+				std::vector<unsigned char>* raw_image = mfg.GetCurrentImageUncompressedBackbufferData();
+				memcpy(scene_raw.GetMat()->data, raw_image->data(), raw_image->size());
+				image_ready_for_display = true;
+
+				MF_Grabber::Image_For_Comm thisimage = mfg.GetCurrentImageDataAndAcquireNext();
+
+				ch.command_length = thisimage.length;
+
+				sw_image_grab.stop();
+
+				framecount++;
+
+				sw_tcp.start();
+				//initialize_TCP = !tcp_client.SendToServer(ch, (char*)(thisimage.imagedata->data()));
+				if (!tcp_connection_good)
+				{
+					initialize_TCP = true;
+				}
+				else
+				{
+					udp_client.SendCommand(ch, (char*)(thisimage.imagedata->data()));
+				}
+				sw_tcp.stop();
+
+				int messagetime = sw_message.elapsed();
+				if (messagetime > message_millis)
+				{
+					//Console output was slowing down TCP comm, so moved to another thread.
+					Async_TCP_Output(framecount, thisimage.length * 8, messagetime, sw_image_grab.elapsed(), sw_tcp.elapsed(), sw_idle.elapsed());
+
+					sw_message.reset();
+					sw_image_grab.reset();
+					sw_tcp.reset();
+					sw_idle.reset();
+					framecount = 0;
+				}
+			}
+			else
+			{
+				sw_image_grab.start();
+			}
+		}
+	}
+}
+
 
 cv::Mat HoloLens_Coordinator_GUI::ManipulateImage()
 {

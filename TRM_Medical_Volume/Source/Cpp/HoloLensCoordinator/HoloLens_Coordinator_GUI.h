@@ -114,12 +114,13 @@ public:
 
 private:
 
+	void StreamLoop2(std::string IP_address);
 	cv::Mat ManipulateImage();
 	bool continue_stream = false;
 	bool continue_acquisition = false;
-
+	
 	cv::Mat image_for_manipulation;
-
+	bool image_ready_for_display = false;
 	bool image_available_for_manipulation = false;
 	bool continue_manipulation = false;
 
