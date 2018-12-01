@@ -18,7 +18,7 @@
 #include <opencv2/imgproc.hpp> //color space conversion
 #include <opencv2/features2d.hpp> //blob detection
 #include <opencv2/highgui.hpp> //image saving and loading
-//#pragma comment(lib, "opencv_world342d.lib") //This was instead added to the project linker sections
+#pragma comment(lib, "opencv_world342d.lib")
 
 #define DEVICE_COMBOBOX_ID 200
 #define CONNECT_BUTTON_ID 201
