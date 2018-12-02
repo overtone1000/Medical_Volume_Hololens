@@ -128,7 +128,8 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
     </PostBuildEvent>
     <PreBuildEvent>
       <Command>echo
-xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"</Command>
+xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
+xcopy /y /d "..\..\..\Holographic_Testing02_SpatialMapping\cpp\Assets\splash-sdk.scale-400.png" "$(OutDir)"</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -172,7 +173,8 @@ xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342d.dll" "$(OutDir)"
     </PostBuildEvent>
     <PreBuildEvent>
       <Command>echo
-xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342.dll" "$(OutDir)"</Command>
+xcopy /y /d  "C:\opencv_342\build\x64\vc15\bin\opencv_world342.dll" "$(OutDir)"
+xcopy /y /d "C:\Users\Tyler\Documents\Visual Studio 2017\Projects\Medical_Volume_Hololens\Holographic_Testing02_SpatialMapping\cpp\Assets\splash-sdk.scale-400.png" "$(OutDir)"</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

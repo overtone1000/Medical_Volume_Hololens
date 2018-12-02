@@ -27,13 +27,13 @@
         }
         "Entry"
         {
-        "MsmKey" = "8:_B55C332BA56E437E8CAA001CACDA7F10"
+        "MsmKey" = "8:_8E1945AA3E974C648BA30065807D6779"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
         "Entry"
         {
-        "MsmKey" = "8:_EF5436A05BA74A01BECCB11BAF6A7752"
+        "MsmKey" = "8:_B3321BE88FC64D0CAD854BF7EBE73EBD"
         "OwnerKey" = "8:_UNDEFINED"
         "MsmSig" = "8:_UNDEFINED"
         }
@@ -136,7 +136,7 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             }
-            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_B55C332BA56E437E8CAA001CACDA7F10"
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_8E1945AA3E974C648BA30065807D6779"
             {
             "SourcePath" = "8:..\\Medical_Holographics_Desktop\\small.ico"
             "TargetName" = "8:small.ico"
@@ -156,7 +156,7 @@
             "IsDependency" = "11:FALSE"
             "IsolateTo" = "8:"
             }
-            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_EF5436A05BA74A01BECCB11BAF6A7752"
+            "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_B3321BE88FC64D0CAD854BF7EBE73EBD"
             {
             "SourcePath" = "8:..\\Medical_Holographics_Desktop\\Medical_Holographics_Desktop.ico"
             "TargetName" = "8:Medical_Holographics_Desktop.ico"
@@ -244,7 +244,7 @@
         "Name" = "8:Microsoft Visual Studio"
         "ProductName" = "8:Medical Holographics Desktop"
         "ProductCode" = "8:{3DE03E28-7D01-482F-B11F-82A2D94C0F18}"
-        "PackageCode" = "8:{40D02159-1A7B-4AC6-A224-DD6860918F63}"
+        "PackageCode" = "8:{26914A83-AC7C-40FA-A766-143BAC951F09}"
         "UpgradeCode" = "8:{A39CFE34-21BD-41FE-8B00-C900C90BEF0A}"
         "AspNetVersion" = "8:2.0.50727.0"
         "RestartWWWService" = "11:FALSE"
@@ -375,7 +375,7 @@
             "Target" = "8:_31C45E52E7F3490E885F0DD379F33DE9"
             "Folder" = "8:_71C4ABF6DF464140A4A33ABFAD0D4D7F"
             "WorkingFolder" = "8:_54CA6DD5AE5D4E1E9611A4A6FE60AED7"
-            "Icon" = "8:_B55C332BA56E437E8CAA001CACDA7F10"
+            "Icon" = "8:_8E1945AA3E974C648BA30065807D6779"
             "Feature" = "8:"
             }
         }
@@ -803,6 +803,35 @@
             "ShowKeyOutput" = "11:TRUE"
                 "ExcludeFilters"
                 {
+                }
+            }
+            "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_43D64D18C21B4370AF661D422BE841A6"
+            {
+            "SourcePath" = "8:"
+            "TargetName" = "8:"
+            "Tag" = "8:"
+            "Folder" = "8:_54CA6DD5AE5D4E1E9611A4A6FE60AED7"
+            "Condition" = "8:"
+            "Transitive" = "11:FALSE"
+            "Vital" = "11:TRUE"
+            "ReadOnly" = "11:FALSE"
+            "Hidden" = "11:FALSE"
+            "System" = "11:FALSE"
+            "Permanent" = "11:FALSE"
+            "SharedLegacy" = "11:FALSE"
+            "PackageAs" = "3:1"
+            "Register" = "3:1"
+            "Exclude" = "11:FALSE"
+            "IsDependency" = "11:FALSE"
+            "IsolateTo" = "8:"
+            "ProjectOutputGroupRegister" = "3:1"
+            "OutputConfiguration" = "8:"
+            "OutputGroupCanonicalName" = "8:ContentFiles"
+            "OutputProjectGuid" = "8:{A52C4A20-9346-414E-A2C1-2538AAD13DD8}"
+            "ShowKeyOutput" = "11:TRUE"
+                "ExcludeFilters"
+                {
+                "ExcludeFilter" = "8:*.ico"
                 }
             }
         }
