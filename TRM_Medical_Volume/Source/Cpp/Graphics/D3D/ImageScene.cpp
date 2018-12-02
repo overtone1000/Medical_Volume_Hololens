@@ -66,6 +66,7 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 		ps_filename, 
 		vs_filename))
 	{
+		throw std::invalid_argument("Couldn't create shaders.");
 		return false;
 	}
 
@@ -80,11 +81,12 @@ bool ImageScene::Initialize(HWND main_window, HMENU id, WindowObject::WindowObje
 
 
 	//Create Texture from file
-	std::wstring image_file = dir + L"..\\..\\..\\Holographic_Testing02_SpatialMapping\\cpp\\Assets\\splash-sdk.scale-400.png";
+	std::wstring image_file = dir + L"splash-sdk.scale-400.png";
 	bool result;
 	result = TRM::D3D::Textures::Create2DTextureFromFile(this->GetDevice(), image_file, &texture_screensave, &texture_screensave_resourceview);
 	if (!result)
 	{
+		throw std::invalid_argument("Couldn't create 2D Texture from file.");
 		TRM::Output::debug("Coulnd't create texture from file.");
 		return false;
 	}

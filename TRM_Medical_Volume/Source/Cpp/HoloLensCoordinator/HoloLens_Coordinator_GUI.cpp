@@ -10,9 +10,13 @@ HoloLens_Coordinator_GUI::~HoloLens_Coordinator_GUI()
 
 bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 {
+
 	this->main_window = application_main_window;
+
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Loading state.");
 	this->LoadState();
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating font.");
 	LOGFONTW font_params;
 	ZeroMemory(&font_params, sizeof(font_params));
 	font_params.lfHeight = font_height;
@@ -25,6 +29,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		TRM::Output::debug("Font creation failed.");
 	}
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating menus.");
 	HMENU top = GetMenu(application_main_window);
 
 	//Clear the menu
@@ -68,6 +73,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	Control::Control_Params c_params;
 	c_params.parent_handle = main_window;
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Updating device list.");
 	UpdateDeviceList();
 
 	/*
@@ -178,6 +184,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 	}
 	*/
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating compression combobox.");
 	//Compression combobox label
 	{
 		wo_params.left = column_1_left;
@@ -219,6 +226,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		SendMessage(comp_cb.Handle(), CB_SETCURSEL, (WPARAM)user_selected_output_format, (LPARAM)0);
 	}
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating IP box.");
 	//IP box
 	{
 		c_params.class_name = WC_IPADDRESS;
@@ -242,6 +250,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		SendMessage(IP_box.Handle(), IPM_SETADDRESS, 0, ip_initial);
 	}
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating connect button.");
 	//Connect button
 	{
 		c_params.class_name = L"BUTTON";
@@ -259,6 +268,7 @@ bool HoloLens_Coordinator_GUI::Initialize(HWND application_main_window)
 		SendMessage(connect_button.Handle(), WM_SETFONT, (WPARAM)default_font, (LPARAM)MAKELONG(TRUE, 0));
 	}
 
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Creating image window.");
 	//Image window (creates its own control)
 	{
 		wo_params.left = column_2_left;

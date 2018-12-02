@@ -29,45 +29,60 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                      _In_ LPWSTR    lpCmdLine,
                      _In_ int       nCmdShow)
 {
-    UNREFERENCED_PARAMETER(hPrevInstance);
-    UNREFERENCED_PARAMETER(lpCmdLine);
-
-    // TODO: Place code here.
-
-    // Initialize_Components global strings
-    LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
-    LoadStringW(hInstance, IDC_MEDICAL_HOLOGRAPHICS_DESKTOP, szWindowClass, MAX_LOADSTRING);
-    MyRegisterClass(hInstance);
-
-    // Perform application initialization:
-    if (!InitInstance (hInstance, nCmdShow))
-    {
-        return FALSE;
-    }
-
-    HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_MEDICAL_HOLOGRAPHICS_DESKTOP));
-
-    MSG msg;
-
-    // Main message loop:
-	bool continue_loop = true;
-	while (continue_loop)
+	TRM::Output::console("Starting Medical Holographics Desktop.");
+	//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Starting");
+	try
 	{
-		if (GetMessage(&msg, nullptr, 0, 0))
+		UNREFERENCED_PARAMETER(hPrevInstance);
+		UNREFERENCED_PARAMETER(lpCmdLine);
+
+		
+		//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Initializing Components");
+		// Initialize_Components global strings
+		LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
+		LoadStringW(hInstance, IDC_MEDICAL_HOLOGRAPHICS_DESKTOP, szWindowClass, MAX_LOADSTRING);
+		MyRegisterClass(hInstance);
+
+		//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Initialization Application");
+		// Perform application initialization:
+		if (!InitInstance(hInstance, nCmdShow))
 		{
-			if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+			TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Couldn't initialize application instance.");
+			return FALSE;
+		}
+
+		HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_MEDICAL_HOLOGRAPHICS_DESKTOP));
+
+		MSG msg;
+
+		//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Starting main message loop");
+		// Main message loop:
+		bool continue_loop = true;
+		while (continue_loop)
+		{
+			if (GetMessage(&msg, nullptr, 0, 0))
 			{
-				TranslateMessage(&msg);
-				DispatchMessage(&msg);
+				if (!TranslateAccelerator(msg.hwnd, hAccelTable, &msg))
+				{
+					TranslateMessage(&msg);
+					DispatchMessage(&msg);
+				}
+			}
+			else
+			{
+				continue_loop = false;
 			}
 		}
-		else
-		{
-			continue_loop = false;
-		}
-	}
 
-    return (int) msg.wParam;
+		//TRM::Win32Common::ShowTaskDialog(L"Medical Holographics Desktop", L"Exiting main message loop");
+		return (int)msg.wParam;
+	}
+	catch (const std::exception& e)
+	{
+		TRM::Output::console(e.what());
+		TRM::Win32Common::ShowTaskDialog(L"Error", TRM::Strings::towstring(e.what()));
+		return EXIT_FAILURE;
+	}
 }
 
 
